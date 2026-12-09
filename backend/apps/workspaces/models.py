@@ -50,6 +50,26 @@ class Workspace(BaseModel):
         return f"Workspace({self.slug})"
 
 
+class Invite(BaseModel):
+    """Одноразовое приглашение барбера (раздел 3.2 спецификации).
+
+    Админ создаёт приглашение и отправляет ссылку t.me/<бот>?start=inv_<токен>.
+    В БД хранится только SHA-256 токена — утечка базы не даёт рабочих ссылок.
+    """
+
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_by_telegram_id = models.BigIntegerField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.ForeignKey(
+        "identity.TelegramUser", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    workspace = models.ForeignKey(Workspace, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self) -> str:
+        return f"Invite({self.id})"
+
+
 class BookingSettings(TenantModel):
     """Правила записи барбера (раздел 4.1 спецификации)."""
 

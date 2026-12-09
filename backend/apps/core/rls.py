@@ -3,6 +3,17 @@
 from django.db import migrations
 
 _POLICY_EXPR = "workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid"
+_OWN_ROWS_EXPR = "telegram_user_id = NULLIF(current_setting('app.telegram_user_id', true), '')::uuid"
+
+
+def allow_reading_own_rows(table: str) -> migrations.RunSQL:
+    """Дополнительная политика: пользователь может ЧИТАТЬ строки, где он сам указан
+    в telegram_user_id, в любом рабочем пространстве (см. tenant.own_records_context).
+    Политики PostgreSQL складываются через ИЛИ; на запись эта политика не действует."""
+    return migrations.RunSQL(
+        sql=f"CREATE POLICY own_rows_read ON {table} FOR SELECT USING ({_OWN_ROWS_EXPR})",
+        reverse_sql=f"DROP POLICY IF EXISTS own_rows_read ON {table}",
+    )
 
 
 def enable_tenant_rls(table: str) -> migrations.RunSQL:

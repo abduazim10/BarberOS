@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from django.db import models
+
+from apps.core.models import TenantModel
+
+
+class PhoneSource(models.TextChoices):
+    TELEGRAM = "telegram", "Подтверждён Telegram"
+    BARBER = "barber", "Введён барбером"
+
+
+class CreatedBy(models.TextChoices):
+    CLIENT = "client", "Клиент сам"
+    BARBER = "barber", "Барбер вручную"
+
+
+class Client(TenantModel):
+    """Карточка клиента у конкретного барбера (раздел 7 спецификации).
+
+    Один человек может быть клиентом нескольких барберов — у каждого своя карточка,
+    и барбер видит только свои. Таблица под RLS; сам клиент может читать свои карточки
+    во всех пространствах через политику own_rows_read.
+    """
+
+    telegram_user = models.ForeignKey(
+        "identity.TelegramUser", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    name = models.CharField(max_length=128)
+    phone = models.CharField(max_length=20, blank=True)
+    phone_source = models.CharField(max_length=16, choices=PhoneSource.choices, blank=True)
+    notes = models.TextField(blank=True)
+    is_blocked = models.BooleanField(default=False)
+    blocked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.CharField(max_length=16, choices=CreatedBy.choices, default=CreatedBy.CLIENT)
+
+    class Meta(TenantModel.Meta):
+        constraints = [
+            # Один Telegram-аккаунт — одна карточка у одного барбера. Телефон не уникален:
+            # барбер может завести дубли (решение D16).
+            models.UniqueConstraint(
+                fields=["workspace", "telegram_user"],
+                condition=models.Q(telegram_user__isnull=False),
+                name="client_unique_telegram_per_workspace",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Client({self.name})"

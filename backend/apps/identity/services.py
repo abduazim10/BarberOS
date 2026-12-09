@@ -5,6 +5,7 @@ import logging
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from django.conf import settings
 from django.db import transaction
@@ -12,7 +13,7 @@ from django.utils import timezone
 
 from apps.audit.services import record_event
 
-from .init_data import InitDataError, ValidatedInitData, validate_init_data
+from .init_data import InitDataError, validate_init_data
 from .models import AuthSession, Language, TelegramUser
 from .roles import is_admin
 
@@ -33,22 +34,88 @@ def _language_from_code(code: str) -> str:
     return Language.UZ if code.lower().startswith("uz") else Language.RU
 
 
-def upsert_telegram_user(data: ValidatedInitData) -> TelegramUser:
-    tg = data.user
+class TelegramProfile(Protocol):
+    """Данные пользователя, которые прислал Telegram (из initData или из апдейта бота)."""
+
+    @property
+    def id(self) -> int: ...
+    @property
+    def first_name(self) -> str: ...
+    @property
+    def last_name(self) -> str: ...
+    @property
+    def username(self) -> str: ...
+    @property
+    def language_code(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class BotUserProfile:
+    """Профиль из апдейта бота (aiogram User) в виде, который понимает upsert_telegram_user."""
+
+    id: int
+    first_name: str = ""
+    last_name: str = ""
+    username: str = ""
+    language_code: str = ""
+
+
+def upsert_telegram_user(profile: TelegramProfile, *, mark_auth: bool = False) -> TelegramUser:
+    """Найти пользователя по Telegram ID или создать его. Имя и username обновляются всегда,
+    язык — только при создании: дальше его выбирает сам пользователь."""
     user, created = TelegramUser.objects.select_for_update().get_or_create(
-        telegram_id=tg.id,
+        telegram_id=profile.id,
         defaults={
-            "first_name": tg.first_name,
-            "last_name": tg.last_name,
-            "username": tg.username,
-            "language": _language_from_code(tg.language_code),
+            "first_name": profile.first_name[:128],
+            "last_name": profile.last_name[:128],
+            "username": profile.username[:64],
+            "language": _language_from_code(profile.language_code),
         },
     )
     if not created:
-        # Имя и username обновляем, язык — нет: его пользователь выбирает сам.
-        user.first_name, user.last_name, user.username = tg.first_name, tg.last_name, tg.username
-    user.last_auth_at = timezone.now()
+        user.first_name = profile.first_name[:128]
+        user.last_name = profile.last_name[:128]
+        user.username = profile.username[:64]
+    if mark_auth:
+        user.last_auth_at = timezone.now()
     user.save()
+    return user
+
+
+class ContactRejected(Exception):
+    """Контакт не принят: прислан чужой номер или номер в неверном формате."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+MIN_PHONE_DIGITS = 9
+MAX_PHONE_DIGITS = 15  # предел формата E.164
+
+
+def normalize_phone(raw: str) -> str | None:
+    """Привести номер к формату E.164 (+998901234567). Telegram иногда присылает без «+»."""
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if not MIN_PHONE_DIGITS <= len(digits) <= MAX_PHONE_DIGITS:
+        return None
+    return "+" + digits
+
+
+def save_own_contact(user: TelegramUser, contact_owner_telegram_id: int | None, raw_phone: str) -> TelegramUser:
+    """Сохранить телефон из кнопки «Отправить мой контакт».
+
+    Принимаем только СВОЙ контакт: Telegram указывает в контакте user_id его владельца.
+    Пересланный чужой контакт отклоняется — иначе можно было бы назваться чужим номером.
+    """
+    if contact_owner_telegram_id != user.telegram_id:
+        raise ContactRejected("not_own_contact")
+    phone = normalize_phone(raw_phone)
+    if phone is None:
+        raise ContactRejected("bad_phone")
+    user.phone = phone
+    user.phone_verified_at = timezone.now()
+    user.save(update_fields=["phone", "phone_verified_at", "updated_at"])
     return user
 
 
@@ -65,7 +132,7 @@ def login_with_init_data(init_data: str, ip: str | None, user_agent: str) -> Iss
         logger.warning("initData отклонён: %s", exc.reason)
         raise
 
-    user = upsert_telegram_user(validated)
+    user = upsert_telegram_user(validated.user, mark_auth=True)
     admin = is_admin(user)
     ttl = settings.ADMIN_SESSION_TTL_SECONDS if admin else settings.SESSION_TTL_SECONDS
     token = secrets.token_urlsafe(32)

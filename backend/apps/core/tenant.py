@@ -75,3 +75,19 @@ def tenant_context(workspace_id: uuid.UUID) -> Iterator[None]:
         else:
             _current_workspace.reset(token)
             _set_db_setting(previous)
+
+
+@contextmanager
+def own_records_context(telegram_user_id: uuid.UUID) -> Iterator[None]:
+    """Разрешить пользователю читать СВОИ строки во всех рабочих пространствах.
+
+    Нужно клиенту, который ходит к нескольким барберам: «к кому записаться», «мои записи».
+    Работает через отдельную RLS-политику «только чтение своих строк» (app.telegram_user_id).
+    Чужие строки и запись в чужие пространства по-прежнему недоступны.
+    """
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.telegram_user_id', %s, true)", [str(telegram_user_id)])
+        yield
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('app.telegram_user_id', '', true)")

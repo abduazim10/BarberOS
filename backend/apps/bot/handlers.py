@@ -1,0 +1,138 @@
+"""Telegram-часть бота (aiogram 3): принять апдейт → вызвать сценарий из flows.py →
+отправить ответы. Бизнес-логики здесь нет.
+
+Сценарии синхронные (Django ORM), поэтому вызываются через sync_to_async.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from aiogram import Bot, F, Router
+from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    Message,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+    User,
+    WebAppInfo,
+)
+from asgiref.sync import sync_to_async
+from django.db import close_old_connections
+
+from apps.identity.services import BotUserProfile
+
+from . import flows
+from .replies import Button, ButtonKind, Reply
+
+router = Router(name="barberos")
+# Бот работает только в личных чатах: в группах он молчит.
+router.message.filter(F.chat.type == "private")
+
+
+# --- Обработчики ---------------------------------------------------------------------
+
+
+@router.message(CommandStart())
+async def on_start(message: Message, command: CommandObject, bot: Bot) -> None:
+    if message.from_user is None:
+        return
+    replies = await _run(flows.handle_start, _profile(message.from_user), command.args or "", await _context(bot))
+    await _send(bot, message.from_user.id, replies)
+
+
+@router.message(Command("language"))
+async def on_language_command(message: Message, bot: Bot) -> None:
+    if message.from_user is None:
+        return
+    replies = await _run(flows.handle_language_command, _profile(message.from_user))
+    await _send(bot, message.from_user.id, replies)
+
+
+@router.message(F.contact)
+async def on_contact(message: Message, bot: Bot) -> None:
+    if message.from_user is None or message.contact is None:
+        return
+    contact = message.contact
+    replies = await _run(
+        flows.handle_contact, _profile(message.from_user), contact.user_id, contact.phone_number, await _context(bot)
+    )
+    await _send(bot, message.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(flows.CALLBACK_LANGUAGE))
+async def on_language_chosen(query: CallbackQuery, bot: Bot) -> None:
+    language = (query.data or "").removeprefix(flows.CALLBACK_LANGUAGE)
+    replies = await _run(flows.handle_language_choice, _profile(query.from_user), language, await _context(bot))
+    await query.answer()
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(flows.CALLBACK_BARBER))
+async def on_barber_chosen(query: CallbackQuery, bot: Bot) -> None:
+    # callback_data можно подделать, но сценарий заново проверяет барбера по slug,
+    # как если бы клиент открыл его ссылку, — лишнего доступа это не даёт.
+    slug = (query.data or "").removeprefix(flows.CALLBACK_BARBER)
+    replies = await _run(flows.handle_pick_barber, _profile(query.from_user), slug, await _context(bot))
+    await query.answer()
+    await _send(bot, query.from_user.id, replies)
+
+
+# --- Вспомогательное -------------------------------------------------------------------
+
+
+def _profile(user: User) -> BotUserProfile:
+    return BotUserProfile(
+        id=user.id,
+        first_name=user.first_name or "",
+        last_name=user.last_name or "",
+        username=user.username or "",
+        language_code=user.language_code or "",
+    )
+
+
+async def _context(bot: Bot) -> flows.BotContext:
+    me = await bot.me()  # aiogram кэширует ответ getMe
+    return flows.BotContext(bot_username=me.username or "")
+
+
+async def _run(flow: Callable[..., list[Reply]], *args: Any) -> list[Reply]:
+    """Выполнить синхронный сценарий в отдельном потоке со свежим подключением к БД."""
+
+    def call() -> list[Reply]:
+        close_old_connections()
+        try:
+            return flow(*args)
+        finally:
+            close_old_connections()
+
+    return await sync_to_async(call, thread_sensitive=True)()
+
+
+async def _send(bot: Bot, chat_id: int, replies: list[Reply]) -> None:
+    for reply in replies:
+        await bot.send_message(chat_id, reply.text, reply_markup=_markup(reply))
+
+
+def _markup(reply: Reply) -> InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | None:
+    if reply.request_contact_button:
+        button = KeyboardButton(text=reply.request_contact_button, request_contact=True)
+        return ReplyKeyboardMarkup(keyboard=[[button]], resize_keyboard=True, one_time_keyboard=True)
+    if reply.remove_keyboard:
+        return ReplyKeyboardRemove()
+    if reply.buttons:
+        return InlineKeyboardMarkup(inline_keyboard=[[_inline_button(b) for b in row] for row in reply.buttons])
+    return None
+
+
+def _inline_button(button: Button) -> InlineKeyboardButton:
+    if button.kind is ButtonKind.URL:
+        return InlineKeyboardButton(text=button.text, url=button.value)
+    if button.kind is ButtonKind.WEB_APP:
+        return InlineKeyboardButton(text=button.text, web_app=WebAppInfo(url=button.value))
+    return InlineKeyboardButton(text=button.text, callback_data=button.value)

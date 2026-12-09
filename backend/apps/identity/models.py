@@ -22,9 +22,22 @@ class TelegramUser(BaseModel):
     phone_verified_at = models.DateTimeField(null=True, blank=True)
     bot_blocked_at = models.DateTimeField(null=True, blank=True)
     last_auth_at = models.DateTimeField(null=True, blank=True)
+    # Когда пользователь сам выбрал язык. Пока пусто — бот при первом /start предложит выбор.
+    language_chosen_at = models.DateTimeField(null=True, blank=True)
+    # Ссылка /start, которую нужно продолжить после выбора языка или отправки контакта
+    # (например, «b_aziz» или «inv_...»). Хранится в БД, чтобы пережить перезапуск бота.
+    pending_start_payload = models.CharField(max_length=64, blank=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(telegram_id__gt=0), name="tg_user_id_positive")]
+
+    @property
+    def full_name(self) -> str:
+        return " ".join(part for part in (self.first_name, self.last_name) if part).strip()
+
+    @property
+    def has_verified_phone(self) -> bool:
+        return bool(self.phone and self.phone_verified_at)
 
     def __str__(self) -> str:
         return f"TelegramUser({self.telegram_id})"

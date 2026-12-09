@@ -8,7 +8,9 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
-environ.Env.read_env(BASE_DIR.parent / ".env", overwrite=False)
+# Тесты (config/settings_test.py) не читают .env, чтобы не зависеть от локальных настроек и секретов.
+if not env.bool("DJANGO_SKIP_DOTENV", default=False):
+    environ.Env.read_env(BASE_DIR.parent / ".env", overwrite=False)
 
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
 
@@ -30,7 +32,9 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.identity",
     "apps.workspaces",
+    "apps.clients",
     "apps.audit",
+    "apps.bot",
 ]
 
 MIDDLEWARE = [
@@ -116,6 +120,18 @@ ADMIN_TELEGRAM_IDS = frozenset(int(x) for x in env.list("ADMIN_TELEGRAM_IDS", de
 INIT_DATA_MAX_AGE_SECONDS = env.int("INIT_DATA_MAX_AGE_SECONDS", default=600)
 SESSION_TTL_SECONDS = env.int("SESSION_TTL_SECONDS", default=12 * 3600)
 ADMIN_SESSION_TTL_SECONDS = env.int("ADMIN_SESSION_TTL_SECONDS", default=30 * 60)
+
+# Username бота без @ — нужен для ссылок вида t.me/<бот>?start=...
+TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")
+# Адрес Mini App (появится на этапе 5). Пока пусто — кнопки «Открыть» в боте не показываются.
+MINI_APP_URL = env("MINI_APP_URL", default="")
+# Username администратора без @ — для кнопки «Я мастер — хочу подключиться».
+ADMIN_CONTACT_USERNAME = env("ADMIN_CONTACT_USERNAME", default="")
+# Webhook (production). Секрет проверяется в заголовке X-Telegram-Bot-Api-Secret-Token.
+TELEGRAM_WEBHOOK_URL = env("TELEGRAM_WEBHOOK_URL", default="")
+TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")
+# Сколько дней действует приглашение барбера (раздел 3.2 спецификации).
+INVITE_TTL_DAYS = env.int("INVITE_TTL_DAYS", default=7)
 
 # --- Безопасность ----------------------------------------------------------------
 SECURE_CONTENT_TYPE_NOSNIFF = True

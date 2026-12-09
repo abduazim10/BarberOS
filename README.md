@@ -26,6 +26,20 @@ docker compose up --build
 - Документация API (в режиме отладки): http://localhost:8000/api/docs/
 - Проверки: `/health/live`, `/health/ready`
 
+## Telegram-бот
+
+Логика диалогов — `backend/apps/bot/flows.py` (обычный Django-код, покрыт тестами),
+доставка сообщений через aiogram — `handlers.py`, запуск — `telegram_app.py`.
+
+```powershell
+python manage.py runbot             # локально: polling, публичный HTTPS не нужен
+python manage.py runbot --webhook   # production: webhook за Nginx (нужны TELEGRAM_WEBHOOK_URL и _SECRET)
+python manage.py create_invite      # одноразовая ссылка-приглашение барбера (до админ-панели)
+```
+
+Ссылки бота: `?start=inv_<токен>` — регистрация барбера, `?start=b_<slug>` — запись к барберу,
+`/start` без параметра — домашний экран (админ / барбер / выбор барбера / информация о продукте).
+
 ## База данных и изоляция
 
 - `barberos_owner` — владелец таблиц: миграции и тесты.

@@ -7,3 +7,4 @@ psycopg[binary]>=3.2,<4
 redis>=5,<7
 sentry-sdk>=2,<3
 gunicorn>=22,<24
+aiogram>=3.13,<4

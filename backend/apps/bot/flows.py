@@ -1,0 +1,247 @@
+"""Сценарии бота: что ответить на /start, контакт, выбор языка и т. д.
+
+Это обычный синхронный Django-код без aiogram: на вход — кто написал и что прислал,
+на выход — список ответов Reply. Telegram-часть (handlers.py) только доставляет ответы.
+
+Маршрутизация /start (раздел 3.1 спецификации):
+    /start inv_<токен>  → регистрация барбера по приглашению
+    /start b_<slug>     → клиент пришёл по ссылке барбера
+    /start              → домашний экран: админ / барбер / выбор барбера / инфоблок
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from dataclasses import dataclass
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from apps.clients.services import bookable_barbers_of, get_or_create_client_card, is_blocked_by
+from apps.identity.models import TelegramUser
+from apps.identity.roles import is_admin
+from apps.identity.services import BotUserProfile, ContactRejected, save_own_contact, upsert_telegram_user
+from apps.workspaces.invites import INVITE_PAYLOAD_PREFIX, InviteError, ensure_invite_usable, redeem_invite
+from apps.workspaces.models import Workspace, WorkspaceStatus
+
+from .replies import Button, Reply, callback, link, web_app
+from .texts import SUPPORTED_LANGUAGES, t
+
+BARBER_PAYLOAD_PREFIX = "b_"
+CALLBACK_LANGUAGE = "lang:"
+CALLBACK_BARBER = "barber:"
+
+# Telegram пропускает в start-параметре только такие символы, длина до 64.
+_VALID_PAYLOAD = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+@dataclass(frozen=True)
+class BotContext:
+    """Сведения о самом боте, нужные для ссылок вида t.me/<бот>?start=..."""
+
+    bot_username: str
+
+
+# --- Точки входа (их вызывает handlers.py) ----------------------------------------
+
+
+@transaction.atomic
+def handle_start(profile: BotUserProfile, payload: str, ctx: BotContext) -> list[Reply]:
+    user = upsert_telegram_user(profile)
+    payload = payload if _VALID_PAYLOAD.match(payload or "") else ""
+    _remember_pending(user, payload)
+    if user.language_chosen_at is None:
+        return [_language_prompt(user.language)]
+    return _continue(user, payload, ctx)
+
+
+@transaction.atomic
+def handle_language_choice(profile: BotUserProfile, language: str, ctx: BotContext) -> list[Reply]:
+    if language not in SUPPORTED_LANGUAGES:
+        return []
+    user = upsert_telegram_user(profile)
+    user.language = language
+    user.language_chosen_at = timezone.now()
+    user.save(update_fields=["language", "language_chosen_at", "updated_at"])
+    return [Reply(t("language_saved", language)), *_continue(user, user.pending_start_payload, ctx)]
+
+
+@transaction.atomic
+def handle_language_command(profile: BotUserProfile) -> list[Reply]:
+    user = upsert_telegram_user(profile)
+    return [_language_prompt(user.language)]
+
+
+@transaction.atomic
+def handle_contact(
+    profile: BotUserProfile, contact_owner_telegram_id: int | None, phone: str, ctx: BotContext
+) -> list[Reply]:
+    user = upsert_telegram_user(profile)
+    try:
+        save_own_contact(user, contact_owner_telegram_id, phone)
+    except ContactRejected as rejected:
+        text_key = "contact_not_own" if rejected.reason == "not_own_contact" else "contact_bad_phone"
+        return [Reply(t(text_key, user.language), request_contact_button=t("btn_send_contact", user.language))]
+    confirmation = Reply(t("contact_saved", user.language), remove_keyboard=True)
+    return [confirmation, *_continue(user, user.pending_start_payload, ctx)]
+
+
+@transaction.atomic
+def handle_pick_barber(profile: BotUserProfile, slug: str, ctx: BotContext) -> list[Reply]:
+    """Клиент выбрал барбера из списка «К кому записаться в этот раз?»."""
+    user = upsert_telegram_user(profile)
+    return _barber_link_flow(user, slug, ctx)
+
+
+# --- Маршрутизация -------------------------------------------------------------------
+
+
+def _continue(user: TelegramUser, payload: str, ctx: BotContext) -> list[Reply]:
+    if payload.startswith(INVITE_PAYLOAD_PREFIX):
+        return _invite_flow(user, payload.removeprefix(INVITE_PAYLOAD_PREFIX))
+    if payload.startswith(BARBER_PAYLOAD_PREFIX):
+        return _barber_link_flow(user, payload.removeprefix(BARBER_PAYLOAD_PREFIX), ctx)
+    _forget_pending(user)
+    return _home(user, ctx)
+
+
+def _invite_flow(user: TelegramUser, token: str) -> list[Reply]:
+    lang = user.language
+    try:
+        ensure_invite_usable(token, user)
+        if not user.has_verified_phone:
+            # Сначала телефон; после контакта сценарий продолжится с этой же ссылки.
+            _remember_pending(user, INVITE_PAYLOAD_PREFIX + token)
+            return [Reply(t("ask_contact_barber", lang), request_contact_button=t("btn_send_contact", lang))]
+        redeem_invite(token, user)
+    except InviteError as error:
+        _forget_pending(user)
+        return [Reply(t(f"invite_{error.reason}", lang))]
+    _forget_pending(user)
+    return [Reply(_with_note(t("invite_ok", lang), _cabinet_note(lang)), buttons=_cabinet_buttons(lang))]
+
+
+def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Reply]:
+    lang = user.language
+    workspace = Workspace.objects.filter(slug__iexact=slug).first()
+    if workspace is None:
+        return _finish(user, Reply(t("link_not_found", lang)))
+    if workspace.owner_id == user.id:
+        return _finish(user, Reply(t("own_link", lang)))
+    if workspace.status == WorkspaceStatus.PENDING_ACTIVATION:
+        return _finish(user, Reply(t("barber_not_open", lang)))
+    if workspace.status != WorkspaceStatus.ACTIVE:
+        return _finish(user, Reply(t("barber_unavailable", lang)))
+    if not user.has_verified_phone:
+        _remember_pending(user, BARBER_PAYLOAD_PREFIX + workspace.slug)
+        text = t("ask_contact_client", lang, name=html.escape(workspace.display_name))
+        return [Reply(text, request_contact_button=t("btn_send_contact", lang))]
+    if is_blocked_by(workspace, user):
+        return _finish(user, Reply(t("client_blocked", lang)))
+    get_or_create_client_card(workspace, user)
+    return _finish(user, _barber_card(workspace, lang))
+
+
+def _home(user: TelegramUser, ctx: BotContext) -> list[Reply]:
+    """Домашний экран для /start без ссылки. Человек может быть сразу и админом,
+    и барбером, и клиентом — показываем всё, что к нему относится."""
+    lang = user.language
+    replies: list[Reply] = []
+    if is_admin(user):
+        replies.append(Reply(t("admin_home", lang), buttons=_mini_app_buttons("btn_admin", lang, mode="admin")))
+    own_workspace = Workspace.objects.filter(owner=user).first()
+    if own_workspace is not None:
+        replies.append(_barber_home(own_workspace, lang, ctx))
+    barbers = bookable_barbers_of(user)
+    if len(barbers) == 1:
+        replies.append(_barber_card(barbers[0], lang))
+    elif len(barbers) > 1:
+        rows = [[callback(barber.display_name, CALLBACK_BARBER + barber.slug)] for barber in barbers]
+        replies.append(Reply(t("choose_barber", lang), buttons=rows))
+    if not replies:
+        replies.append(_info_block(lang))
+    return replies
+
+
+# --- Готовые ответы ---------------------------------------------------------------
+
+
+def _language_prompt(lang: str) -> Reply:
+    buttons = [[callback("Русский", CALLBACK_LANGUAGE + "ru"), callback("O‘zbekcha", CALLBACK_LANGUAGE + "uz")]]
+    return Reply(t("choose_language", lang), buttons=buttons)
+
+
+def _info_block(lang: str) -> Reply:
+    rows: list[list[Button]] = []
+    if settings.ADMIN_CONTACT_USERNAME:
+        rows.append([link(t("btn_i_am_master", lang), f"https://t.me/{settings.ADMIN_CONTACT_USERNAME}")])
+    rows.append([callback("Русский", CALLBACK_LANGUAGE + "ru"), callback("O‘zbekcha", CALLBACK_LANGUAGE + "uz")])
+    return Reply(t("info_block", lang), buttons=rows)
+
+
+def _barber_card(workspace: Workspace, lang: str) -> Reply:
+    text = t("barber_card", lang, name=html.escape(workspace.display_name))
+    if not settings.MINI_APP_URL:
+        return Reply(_with_note(text, t("booking_soon", lang)))
+    button = web_app(t("btn_book", lang), _mini_app_url(mode="client", barber=workspace.slug))
+    return Reply(text, buttons=[[button]])
+
+
+def _barber_home(workspace: Workspace, lang: str, ctx: BotContext) -> Reply:
+    if workspace.status == WorkspaceStatus.ACTIVE:
+        text = t("barber_home_active", lang, link=html.escape(client_link(workspace, ctx)))
+    elif workspace.status == WorkspaceStatus.PENDING_ACTIVATION:
+        text = t("barber_home_pending", lang)
+    else:
+        return Reply(t("barber_home_stopped", lang))
+    return Reply(_with_note(text, _cabinet_note(lang)), buttons=_cabinet_buttons(lang))
+
+
+def client_link(workspace: Workspace, ctx: BotContext) -> str:
+    """Ссылка, которую барбер отправляет клиентам."""
+    return f"https://t.me/{ctx.bot_username}?start={BARBER_PAYLOAD_PREFIX}{workspace.slug}"
+
+
+def _cabinet_buttons(lang: str) -> list[list[Button]]:
+    return _mini_app_buttons("btn_cabinet", lang, mode="barber")
+
+
+def _cabinet_note(lang: str) -> str:
+    # Пока Mini App нет (этап 5), честно пишем, что кабинет скоро откроется.
+    return "" if settings.MINI_APP_URL else t("cabinet_soon", lang)
+
+
+def _mini_app_buttons(text_key: str, lang: str, mode: str) -> list[list[Button]]:
+    if not settings.MINI_APP_URL:
+        return []
+    return [[web_app(t(text_key, lang), _mini_app_url(mode=mode))]]
+
+
+def _mini_app_url(**params: str) -> str:
+    return f"{settings.MINI_APP_URL}?{urlencode(params)}"
+
+
+def _with_note(text: str, note: str) -> str:
+    return f"{text}\n\n{note}" if note else text
+
+
+# --- Отложенная ссылка /start ---------------------------------------------------------
+
+
+def _remember_pending(user: TelegramUser, payload: str) -> None:
+    if user.pending_start_payload != payload:
+        user.pending_start_payload = payload
+        user.save(update_fields=["pending_start_payload", "updated_at"])
+
+
+def _forget_pending(user: TelegramUser) -> None:
+    _remember_pending(user, "")
+
+
+def _finish(user: TelegramUser, reply: Reply) -> list[Reply]:
+    """Сценарий ссылки завершён (успешно или нет) — больше её не продолжаем."""
+    _forget_pending(user)
+    return [reply]
