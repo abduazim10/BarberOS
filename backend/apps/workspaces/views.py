@@ -1,56 +1,71 @@
 from __future__ import annotations
 
-from typing import Any
+from uuid import UUID
 
-from rest_framework import serializers
+from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core import tenant
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 
-from .models import BookingSettings
-from .services import get_booking_settings, update_booking_settings
+from .barber_api import BarberScopedMixin, current_workspace
+from .models import WorkspacePhoto
+from .photos import add_photo, delete_photo
+from .serializers import BookingSettingsSerializer, PhotoSerializer, PhotoUploadSerializer, ProfileSerializer
+from .services import get_booking_settings, update_booking_settings, update_profile
 
 
-class BarberScopedMixin:
-    """Для endpoint-ов барбера: после проверки прав включает контекст его workspace.
-
-    Запрос уже идёт в транзакции (ATOMIC_REQUESTS), поэтому set_config(..., true)
-    живёт ровно до конца запроса; TenantResetMiddleware сбрасывает contextvar.
-    """
+class ProfileView(BarberScopedMixin, APIView):
+    """GET / PATCH /api/v1/barber/profile — профиль барбера и место работы."""
 
     permission_classes = [IsBarber]
 
-    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
-        super().initial(request, *args, **kwargs)  # type: ignore[misc]
-        tenant.activate(request.workspace.id)  # type: ignore[attr-defined]
+    def get(self, request: Request) -> Response:
+        return Response(ProfileSerializer(current_workspace(request)).data)
+
+    def patch(self, request: Request) -> Response:
+        workspace = current_workspace(request)
+        serializer = ProfileSerializer(workspace, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        updated = update_profile(request_user(request), workspace, dict(serializer.validated_data))
+        return Response(ProfileSerializer(updated).data)
 
 
-class BookingSettingsSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BookingSettings
-        fields = ["slot_step_min", "min_lead_min", "max_advance_days"]
+class PhotoListView(BarberScopedMixin, APIView):
+    """GET / POST /api/v1/barber/photos — фото барбера и места (POST: multipart, поле image)."""
 
-    def validate_slot_step_min(self, value: int) -> int:
-        if not 5 <= value <= 120 or value % 5:
-            raise serializers.ValidationError("Шаг — от 5 до 120 минут, кратно 5")
-        return value
+    permission_classes = [IsBarber]
+    parser_classes = [MultiPartParser]
 
-    def validate_min_lead_min(self, value: int) -> int:
-        if value > 7 * 24 * 60:
-            raise serializers.ValidationError("Не больше 7 дней")
-        return value
+    def get(self, request: Request) -> Response:
+        return Response(PhotoSerializer(WorkspacePhoto.objects.all(), many=True).data)
 
-    def validate_max_advance_days(self, value: int) -> int:
-        if not 1 <= value <= 365:
-            raise serializers.ValidationError("От 1 до 365 дней")
-        return value
+    def post(self, request: Request) -> Response:
+        serializer = PhotoUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        photo = add_photo(request_user(request), serializer.validated_data["image"])
+        return Response(PhotoSerializer(photo).data, status=status.HTTP_201_CREATED)
+
+
+class PhotoDetailView(BarberScopedMixin, APIView):
+    """DELETE /api/v1/barber/photos/<id>."""
+
+    permission_classes = [IsBarber]
+
+    def delete(self, request: Request, photo_id: UUID) -> Response:
+        # Менеджер и RLS видят только фото этого барбера: чужой ID → 404.
+        photo = get_object_or_404(WorkspacePhoto.objects.all(), pk=photo_id)
+        delete_photo(request_user(request), photo)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class BookingSettingsView(BarberScopedMixin, APIView):
+    """GET / PATCH /api/v1/barber/booking-settings — правила записи."""
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:

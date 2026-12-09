@@ -31,6 +31,23 @@ def create_workspace(owner: TelegramUser, slug: str, display_name: str) -> Works
     return workspace
 
 
+def update_profile(actor: TelegramUser, workspace: Workspace, changes: dict[str, Any]) -> Workspace:
+    """Изменить профиль и место работы барбера. Значения уже проверены сериализатором."""
+    before = {field: getattr(workspace, field) for field in changes}
+    for field, value in changes.items():
+        setattr(workspace, field, value)
+    workspace.save(update_fields=[*changes.keys(), "updated_at"])
+    record_event(
+        action="workspace.profile_updated",
+        actor_telegram_id=actor.telegram_id,
+        workspace_id=workspace.id,
+        object_type="workspace",
+        object_id=str(workspace.id),
+        details={"before": before, "after": changes},
+    )
+    return workspace
+
+
 def get_booking_settings() -> BookingSettings:
     """Настройки текущего workspace (контекст обязателен)."""
     return BookingSettings.objects.get()

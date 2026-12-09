@@ -40,6 +40,23 @@ python manage.py create_invite      # одноразовая ссылка-при
 Ссылки бота: `?start=inv_<токен>` — регистрация барбера, `?start=b_<slug>` — запись к барберу,
 `/start` без параметра — домашний экран (админ / барбер / выбор барбера / информация о продукте).
 
+## API кабинета барбера
+
+Все запросы — с `Authorization: Bearer <токен>` (выдаётся `POST /api/v1/auth/telegram`).
+Чужие ID дают 404: и код, и PostgreSQL (RLS) видят только данные текущего барбера.
+
+| Метод | Адрес | Что делает |
+|---|---|---|
+| GET, PATCH | `/api/v1/barber/profile` | Профиль и место: имя, описание, адрес, точка на карте, часовой пояс, адрес ссылки |
+| GET, POST | `/api/v1/barber/photos` | Фото (POST — multipart, поле `image`; до 6 фото, до 8 МБ) |
+| DELETE | `/api/v1/barber/photos/<id>` | Удалить фото |
+| GET, POST | `/api/v1/barber/services` | Услуги |
+| GET, PATCH, DELETE | `/api/v1/barber/services/<id>` | Услуга (DELETE — в архив) |
+| GET, PUT | `/api/v1/barber/schedule` | Недельный график целиком (`{"days": [...]}`) |
+| GET, POST | `/api/v1/barber/time-off` | Выходные и отпуска |
+| DELETE | `/api/v1/barber/time-off/<id>` | Удалить выходной |
+| GET, PATCH | `/api/v1/barber/booking-settings` | Шаг сетки, минимальное время до записи, горизонт |
+
 ## База данных и изоляция
 
 - `barberos_owner` — владелец таблиц: миграции и тесты.

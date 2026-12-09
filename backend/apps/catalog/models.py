@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from django.db import models
+
+from apps.core.models import TenantModel
+
+
+class PrepaymentType(models.TextChoices):
+    NONE = "none", "Без предоплаты"
+    FIXED = "fixed", "Фиксированная сумма"
+    PERCENT = "percent", "Процент от цены"
+
+
+# Границы значений. Это технические рамки от опечаток, а не бизнес-правила:
+# барбер сам решает, сколько стоит и длится услуга, в этих пределах.
+MIN_DURATION_MIN = 5
+MAX_DURATION_MIN = 12 * 60
+DURATION_STEP_MIN = 5
+MAX_BUFFER_MIN = 120
+MAX_PRICE = 100_000_000
+
+
+class Service(TenantModel):
+    """Услуга барбера (раздел 7 спецификации).
+
+    Удаление — мягкое (archived_at): на услугу будут ссылаться прошлые записи,
+    а в записи копируются название, цена и длительность на момент записи.
+    """
+
+    name = models.CharField(max_length=128)
+    description = models.CharField(max_length=1000, blank=True)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
+    duration_min = models.PositiveSmallIntegerField()
+    buffer_before_min = models.PositiveSmallIntegerField(default=0)
+    buffer_after_min = models.PositiveSmallIntegerField(default=0)
+    # Предоплата действует только на тарифе 2; проверка тарифа появится вместе с подписками.
+    prepayment_type = models.CharField(max_length=8, choices=PrepaymentType.choices, default=PrepaymentType.NONE)
+    prepayment_value = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["sort_order", "created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(price__gte=0, price__lte=MAX_PRICE), name="service_price_range"),
+            models.CheckConstraint(
+                condition=models.Q(duration_min__gte=MIN_DURATION_MIN, duration_min__lte=MAX_DURATION_MIN),
+                name="service_duration_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(buffer_before_min__lte=MAX_BUFFER_MIN, buffer_after_min__lte=MAX_BUFFER_MIN),
+                name="service_buffer_range",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(prepayment_type="none", prepayment_value__isnull=True)
+                    | models.Q(prepayment_type="fixed", prepayment_value__gt=0)
+                    | models.Q(prepayment_type="percent", prepayment_value__gte=1, prepayment_value__lte=100)
+                ),
+                name="service_prepayment_consistent",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Service({self.name})"

@@ -33,6 +33,8 @@ INSTALLED_APPS = [
     "apps.identity",
     "apps.workspaces",
     "apps.clients",
+    "apps.catalog",
+    "apps.schedule",
     "apps.audit",
     "apps.bot",
 ]
@@ -89,6 +91,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Загруженные фото мест. В production их раздаёт Nginx (или объектное хранилище).
+MEDIA_URL = "/media/"
+MEDIA_ROOT = env.path("MEDIA_ROOT", default=BASE_DIR / "media")
+# Лимит размера тела запроса с файлом (фото до 8 МБ).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 # --- API -------------------------------------------------------------------------
 REST_FRAMEWORK = {

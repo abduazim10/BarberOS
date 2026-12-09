@@ -33,6 +33,12 @@ class Workspace(BaseModel):
     status = models.CharField(
         max_length=24, choices=WorkspaceStatus.choices, default=WorkspaceStatus.PENDING_ACTIVATION
     )
+    # Профиль и место работы (раздел 3.2 спецификации). Барбер заполняет их в кабинете.
+    description = models.CharField(max_length=1000, blank=True)
+    place_description = models.CharField(max_length=1000, blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     timezone = models.CharField(max_length=64, default="Asia/Tashkent")
     currency = models.CharField(max_length=3, default="UZS")
     active_until = models.DateTimeField(null=True, blank=True)
@@ -43,6 +49,12 @@ class Workspace(BaseModel):
             models.UniqueConstraint(Lower("slug"), name="workspace_slug_unique_ci"),
             models.CheckConstraint(
                 condition=models.Q(slug__regex=r"^[a-z0-9][a-z0-9_]{2,31}$"), name="workspace_slug_format"
+            ),
+            # Точка на карте задаётся целиком: либо обе координаты, либо ни одной.
+            models.CheckConstraint(
+                condition=models.Q(latitude__isnull=True, longitude__isnull=True)
+                | models.Q(latitude__gte=-90, latitude__lte=90, longitude__gte=-180, longitude__lte=180),
+                name="workspace_coordinates_valid",
             ),
         ]
 
@@ -68,6 +80,24 @@ class Invite(BaseModel):
 
     def __str__(self) -> str:
         return f"Invite({self.id})"
+
+
+def workspace_photo_path(instance: WorkspacePhoto, filename: str) -> str:
+    # Имя файла случайное: исходное имя от пользователя не используем.
+    return f"workspaces/{instance.workspace_id}/{instance.id}.jpg"
+
+
+class WorkspacePhoto(TenantModel):
+    """Фото барбера или его места работы. Первое по порядку — обложка в карточке."""
+
+    image = models.ImageField(upload_to=workspace_photo_path)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["sort_order", "created_at"]
+
+    def __str__(self) -> str:
+        return f"WorkspacePhoto({self.id})"
 
 
 class BookingSettings(TenantModel):

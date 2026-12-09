@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import re
+import zoneinfo
+from typing import Any
+
+from django.conf import settings
+from rest_framework import serializers
+
+from .models import BookingSettings, Workspace, WorkspacePhoto
+
+SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{2,31}$")
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    """Профиль барбера и его места работы."""
+
+    client_link = serializers.SerializerMethodField()
+    # Объявлено явно, чтобы приводить адрес к нижнему регистру ДО проверки формата
+    # (иначе валидатор модели отклонил бы «Aziz_Cuts» раньше validate_slug).
+    slug = serializers.CharField(max_length=32, required=False)
+
+    class Meta:
+        model = Workspace
+        fields = [
+            "slug",
+            "display_name",
+            "description",
+            "place_description",
+            "address",
+            "latitude",
+            "longitude",
+            "timezone",
+            "status",
+            "active_until",
+            "client_link",
+        ]
+        read_only_fields = ["status", "active_until", "client_link"]
+
+    def get_client_link(self, workspace: Workspace) -> str | None:
+        if not settings.TELEGRAM_BOT_USERNAME:
+            return None
+        return f"https://t.me/{settings.TELEGRAM_BOT_USERNAME}?start=b_{workspace.slug}"
+
+    def validate_slug(self, value: str) -> str:
+        slug = value.lower()
+        if not SLUG_PATTERN.match(slug):
+            raise serializers.ValidationError("Только латиница, цифры и _, от 3 до 32 символов, не с _")
+        taken = Workspace.objects.filter(slug__iexact=slug)
+        if self.instance is not None:
+            taken = taken.exclude(pk=self.instance.pk)  # свой текущий адрес занятым не считается
+        if taken.exists():
+            raise serializers.ValidationError("Этот адрес уже занят")
+        return slug
+
+    def validate_display_name(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Укажите имя")
+        return value.strip()
+
+    def validate_timezone(self, value: str) -> str:
+        if value not in zoneinfo.available_timezones():
+            raise serializers.ValidationError("Неизвестный часовой пояс")
+        return value
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        latitude = attrs.get("latitude", getattr(self.instance, "latitude", None))
+        longitude = attrs.get("longitude", getattr(self.instance, "longitude", None))
+        if (latitude is None) != (longitude is None):
+            raise serializers.ValidationError({"latitude": "Укажите обе координаты точки на карте"})
+        if latitude is not None and not -90 <= latitude <= 90:
+            raise serializers.ValidationError({"latitude": "Широта от -90 до 90"})
+        if longitude is not None and not -180 <= longitude <= 180:
+            raise serializers.ValidationError({"longitude": "Долгота от -180 до 180"})
+        return attrs
+
+
+class PhotoSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WorkspacePhoto
+        fields = ["id", "url", "sort_order"]
+        read_only_fields = fields
+
+    def get_url(self, photo: WorkspacePhoto) -> str:
+        return photo.image.url
+
+
+class PhotoUploadSerializer(serializers.Serializer):
+    image = serializers.FileField()
+
+
+class BookingSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BookingSettings
+        fields = ["slot_step_min", "min_lead_min", "max_advance_days"]
+
+    def validate_slot_step_min(self, value: int) -> int:
+        if not 5 <= value <= 120 or value % 5:
+            raise serializers.ValidationError("Шаг — от 5 до 120 минут, кратно 5")
+        return value
+
+    def validate_min_lead_min(self, value: int) -> int:
+        if value > 7 * 24 * 60:
+            raise serializers.ValidationError("Не больше 7 дней")
+        return value
+
+    def validate_max_advance_days(self, value: int) -> int:
+        if not 1 <= value <= 365:
+            raise serializers.ValidationError("От 1 до 365 дней")
+        return value

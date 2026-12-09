@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
+
+from django.core.serializers.json import DjangoJSONEncoder
 
 from apps.core.middleware import request_id_var
 
@@ -25,7 +28,8 @@ def record_event(
         workspace_id=workspace_id,
         object_type=object_type,
         object_id=object_id,
-        details=details or {},
+        # Деньги (Decimal), даты и время приводим к строкам, чтобы их можно было сохранить в JSON.
+        details=json.loads(json.dumps(details or {}, cls=DjangoJSONEncoder)),
         ip=ip,
         request_id=request_id_var.get(),
     )

@@ -7,13 +7,19 @@ urlpatterns = [
     path("health/live", LiveView.as_view(), name="health-live"),
     path("health/ready", ReadyView.as_view(), name="health-ready"),
     path("api/v1/auth/", include("apps.identity.urls")),
+    # Кабинет барбера: профиль, фото, услуги, график, правила записи.
     path("api/v1/barber/", include("apps.workspaces.urls")),
+    path("api/v1/barber/", include("apps.catalog.urls")),
+    path("api/v1/barber/", include("apps.schedule.urls")),
 ]
 
 if settings.DEBUG:
+    from django.conf.urls.static import static
     from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
     from rest_framework.permissions import AllowAny
 
+    # Загруженные фото в режиме отладки отдаёт Django; в production — Nginx.
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += [
         path("api/schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="schema"),
         path(
