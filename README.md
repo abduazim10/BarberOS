@@ -1,4 +1,4 @@
-# Elvori
+# BarberOS
 
 Онлайн-запись к мастерам-одиночкам через Telegram-бот и Mini App.
 Спецификация: [docs/SPEC_v1.1.md](docs/SPEC_v1.1.md).
@@ -28,8 +28,8 @@ docker compose up --build
 
 ## База данных и изоляция
 
-- `elvori_owner` — владелец таблиц: миграции и тесты.
-- `elvori_app` — роль приложения: только данные, без обхода RLS.
+- `barberos_owner` — владелец таблиц: миграции и тесты.
+- `barberos_app` — роль приложения: только данные, без обхода RLS.
 - Каждая таблица с `workspace_id` защищена Row Level Security: строки видны только
   при установленном `app.workspace_id`. Без него запрос возвращает 0 строк.
 
@@ -40,18 +40,18 @@ docker compose up --build
 
 ```powershell
 docker compose up -d postgres
-docker compose run --rm -e DATABASE_URL=postgres://elvori_owner:<пароль>@postgres:5432/elvori backend pytest
+docker compose run --rm -e DATABASE_URL=postgres://barberos_owner:<пароль>@postgres:5432/barberos backend pytest
 ```
 
 Без Docker подойдёт любой локальный PostgreSQL 16, если создать в нём роль для тестов:
 
 ```sql
-CREATE ROLE elvori_owner LOGIN PASSWORD 'elvori_owner' NOSUPERUSER CREATEDB NOBYPASSRLS;
-CREATE DATABASE elvori OWNER elvori_owner;
+CREATE ROLE barberos_owner LOGIN PASSWORD 'barberos_owner' NOSUPERUSER CREATEDB NOBYPASSRLS;
+CREATE DATABASE barberos OWNER barberos_owner;
 ```
 
 ```powershell
-$env:DJANGO_DEBUG="true"; $env:DATABASE_URL="postgres://elvori_owner:elvori_owner@localhost:5432/elvori"; pytest
+$env:DJANGO_DEBUG="true"; $env:DATABASE_URL="postgres://barberos_owner:barberos_owner@localhost:5432/barberos"; pytest
 ```
 
 Проверки качества: `ruff check .`, `ruff format --check .`, `mypy .`,

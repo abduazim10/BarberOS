@@ -56,12 +56,12 @@ TEMPLATES = [
 ]
 
 # --- База данных -------------------------------------------------------------
-# Приложение подключается ролью elvori_app (без обхода RLS).
-# Миграции — ролью elvori_owner (см. docker/entrypoint.sh).
+# Приложение подключается ролью barberos_app (без обхода RLS).
+# Миграции — ролью barberos_owner (см. docker/entrypoint.sh).
 DATABASES = {
     "default": env.db(
         "DATABASE_URL",
-        default="postgres://elvori_owner:elvori_owner@localhost:5432/elvori",
+        default="postgres://barberos_owner:barberos_owner@localhost:5432/barberos",
     )
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
@@ -102,7 +102,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Elvori API",
+    "TITLE": "BarberOS API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }

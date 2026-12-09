@@ -23,7 +23,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
     env:
       # Тесты идут ролью без SUPERUSER/BYPASSRLS, иначе RLS не проверяется.
-      DATABASE_URL: postgres://elvori_owner:elvori_owner@localhost:5432/elvori
+      DATABASE_URL: postgres://barberos_owner:barberos_owner@localhost:5432/barberos
       DJANGO_DEBUG: "true"
     steps:
       - uses: actions/checkout@v4
@@ -37,8 +37,8 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE elvori_owner LOGIN PASSWORD 'elvori_owner' NOSUPERUSER CREATEDB NOBYPASSRLS;
-          CREATE DATABASE elvori OWNER elvori_owner;
+          CREATE ROLE barberos_owner LOGIN PASSWORD 'barberos_owner' NOSUPERUSER CREATEDB NOBYPASSRLS;
+          CREATE DATABASE barberos OWNER barberos_owner;
           SQL
       - run: pip install -r requirements-dev.txt
       - name: Lint

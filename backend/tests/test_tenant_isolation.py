@@ -24,7 +24,7 @@ def test_tests_run_as_role_subject_to_rls() -> None:
     with connection.cursor() as cursor:
         cursor.execute("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
         is_super, bypass = cursor.fetchone()
-    assert not is_super and not bypass, "Запускайте тесты ролью без SUPERUSER и BYPASSRLS (elvori_owner)"
+    assert not is_super and not bypass, "Запускайте тесты ролью без SUPERUSER и BYPASSRLS (barberos_owner)"
 
 
 def test_manager_without_context_fails_closed(make_workspace) -> None:  # type: ignore[no-untyped-def]
