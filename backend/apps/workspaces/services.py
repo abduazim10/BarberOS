@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from typing import Any
+
+from django.db import transaction
+
+from apps.audit.services import record_event
+from apps.core import tenant
+from apps.identity.models import TelegramUser
+
+from .models import BookingSettings, Workspace
+
+
+@transaction.atomic
+def create_workspace(owner: TelegramUser, slug: str, display_name: str) -> Workspace:
+    """Создать рабочее пространство барбера с настройками записи по умолчанию.
+
+    Используется регистрацией по приглашению (этап 2)."""
+    workspace = Workspace(owner=owner, slug=slug.lower(), display_name=display_name)
+    workspace.full_clean()
+    workspace.save()
+    with tenant.tenant_context(workspace.id):
+        BookingSettings.objects.create(workspace=workspace)
+    record_event(
+        action="workspace.created",
+        actor_telegram_id=owner.telegram_id,
+        workspace_id=workspace.id,
+        object_type="workspace",
+        object_id=str(workspace.id),
+    )
+    return workspace
+
+
+def get_booking_settings() -> BookingSettings:
+    """Настройки текущего workspace (контекст обязателен)."""
+    return BookingSettings.objects.get()
+
+
+def update_booking_settings(
+    actor: TelegramUser, settings_obj: BookingSettings, changes: dict[str, Any]
+) -> BookingSettings:
+    before = {field: getattr(settings_obj, field) for field in changes}
+    for field, value in changes.items():
+        setattr(settings_obj, field, value)
+    settings_obj.save(update_fields=[*changes.keys(), "updated_at"])
+    record_event(
+        action="booking_settings.updated",
+        actor_telegram_id=actor.telegram_id,
+        workspace_id=settings_obj.workspace_id,
+        object_type="booking_settings",
+        object_id=str(settings_obj.id),
+        details={"before": before, "after": changes},
+    )
+    return settings_obj
