@@ -33,6 +33,11 @@ class Client(TenantModel):
     is_blocked = models.BooleanField(default=False)
     blocked_at = models.DateTimeField(null=True, blank=True)
     created_by = models.CharField(max_length=16, choices=CreatedBy.choices, default=CreatedBy.CLIENT)
+    # Ссылка привязки к Telegram для клиента, которого барбер завёл вручную (раздел 3.13).
+    # В БД только SHA-256 токена; после привязки или 5 неудачных сверок номера поле очищается.
+    link_token_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    link_failed_attempts = models.PositiveSmallIntegerField(default=0)
+    linked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta(TenantModel.Meta):
         constraints = [

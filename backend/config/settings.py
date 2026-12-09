@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.clients",
     "apps.catalog",
     "apps.schedule",
+    "apps.booking",
     "apps.audit",
     "apps.bot",
 ]
@@ -110,7 +111,11 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"auth": env("THROTTLE_AUTH", default="20/min")},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": env("THROTTLE_AUTH", default="20/min"),
+        # Создание записей клиентом: защита от скрипта, который занимает все слоты.
+        "booking": env("THROTTLE_BOOKING", default="20/min"),
+    },
     "UNAUTHENTICATED_USER": None,
 }
 

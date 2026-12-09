@@ -10,6 +10,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.booking import services as booking
 from apps.core.exceptions import DomainError
 from apps.identity.models import TelegramUser
 from apps.workspaces.models import Workspace
@@ -23,9 +24,12 @@ def today_for(workspace: Workspace) -> date:
 
 
 def replace_week(actor: TelegramUser, workspace: Workspace, days: list[dict[str, Any]]) -> list[WorkPattern]:
-    """Заменить недельный график целиком одной транзакцией."""
-    # Проверку «на этот день уже есть записи» добавим вместе с записями (этап 4, раздел 4.4).
+    """Заменить недельный график целиком одной транзакцией.
+
+    Уже созданные записи остаются как есть: новый график влияет только на новые записи.
+    """
     with transaction.atomic():
+        booking.lock_schedule(workspace.id)  # не пересчитывать слоты, пока меняется неделя
         WorkPattern.objects.all().delete()
         created = [WorkPattern.objects.create(**day) for day in days]
     record_event(
@@ -39,6 +43,16 @@ def replace_week(actor: TelegramUser, workspace: Workspace, days: list[dict[str,
 
 
 def add_time_off(actor: TelegramUser, workspace: Workspace, data: dict[str, Any]) -> TimeOff:
+    # Блокировка расписания: параллельно никто не запишется на эти дни, пока мы проверяем.
+    booking.lock_schedule(workspace.id)
+    conflicts = _appointments_on_days(workspace, data["starts_on"], data["ends_on"])
+    if conflicts:
+        # Раздел 4.4: записи автоматически не отменяем — барбер сначала переносит или отменяет их сам.
+        raise DomainError(
+            "time_off_conflicts",
+            "На эти дни уже есть записи. Перенесите или отмените их, затем отметьте выходной.",
+            details={"appointments": booking.describe(conflicts, zoneinfo.ZoneInfo(workspace.timezone))},
+        )
     if TimeOff.objects.filter(starts_on__lte=data["ends_on"], ends_on__gte=data["starts_on"]).exists():
         raise DomainError("time_off_overlap", "Этот период пересекается с уже отмеченным выходным")
     try:
@@ -57,6 +71,13 @@ def add_time_off(actor: TelegramUser, workspace: Workspace, data: dict[str, Any]
         details=data,
     )
     return time_off
+
+
+def _appointments_on_days(workspace: Workspace, first_day: date, last_day: date) -> list[Any]:
+    tz = zoneinfo.ZoneInfo(workspace.timezone)
+    return [
+        item for item in booking.upcoming_appointments() if first_day <= item.start_at.astimezone(tz).date() <= last_day
+    ]
 
 
 def delete_time_off(actor: TelegramUser, time_off: TimeOff) -> None:

@@ -6,6 +6,7 @@
 Маршрутизация /start (раздел 3.1 спецификации):
     /start inv_<токен>  → регистрация барбера по приглашению
     /start b_<slug>     → клиент пришёл по ссылке барбера
+    /start c_<...>      → клиент, заведённый барбером вручную, подключается к боту (раздел 3.13)
     /start              → домашний экран: админ / барбер / выбор барбера / инфоблок
 """
 
@@ -20,6 +21,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from apps.clients.linking import LinkOutcome, redeem_client_link
+from apps.clients.manual import CLIENT_LINK_PREFIX
 from apps.clients.services import bookable_barbers_of, get_or_create_client_card, is_blocked_by
 from apps.identity.models import TelegramUser
 from apps.identity.roles import is_admin
@@ -104,8 +107,42 @@ def _continue(user: TelegramUser, payload: str, ctx: BotContext) -> list[Reply]:
         return _invite_flow(user, payload.removeprefix(INVITE_PAYLOAD_PREFIX))
     if payload.startswith(BARBER_PAYLOAD_PREFIX):
         return _barber_link_flow(user, payload.removeprefix(BARBER_PAYLOAD_PREFIX), ctx)
+    if payload.startswith(CLIENT_LINK_PREFIX):
+        return _client_link_flow(user, payload)
     _forget_pending(user)
     return _home(user, ctx)
+
+
+def _client_link_flow(user: TelegramUser, payload: str) -> list[Reply]:
+    """Клиент, которого барбер завёл вручную, подключается к боту по ссылке (раздел 3.13)."""
+    lang = user.language
+    if not user.has_verified_phone:
+        _remember_pending(user, payload)
+        return [Reply(t("ask_contact_client_link", lang), request_contact_button=t("btn_send_contact", lang))]
+
+    result = redeem_client_link(payload, user)
+    _forget_pending(user)
+    workspace = result.workspace
+    if result.outcome is LinkOutcome.INVALID or workspace is None:
+        return [Reply(t("client_link_invalid", lang))]
+    if result.outcome is LinkOutcome.OWN_LINK:
+        return [Reply(t("client_link_own", lang))]
+
+    barber = workspace.owner
+    client_name = html.escape(result.client_name)
+    if result.outcome in (LinkOutcome.LINKED, LinkOutcome.MERGED):
+        return [
+            Reply(t("client_linked", lang, name=html.escape(workspace.display_name))),
+            _barber_card(workspace, lang),
+            Reply(t("barber_client_linked", barber.language, name=client_name), chat_id=barber.telegram_id),
+        ]
+    barber_text_key = (
+        "barber_client_link_blocked" if result.outcome is LinkOutcome.LINK_BLOCKED else "barber_client_link_mismatch"
+    )
+    return [
+        Reply(t("client_link_mismatch", lang)),
+        Reply(t(barber_text_key, barber.language, name=client_name), chat_id=barber.telegram_id),
+    ]
 
 
 def _invite_flow(user: TelegramUser, token: str) -> list[Reply]:

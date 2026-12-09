@@ -56,6 +56,25 @@ python manage.py create_invite      # одноразовая ссылка-при
 | GET, POST | `/api/v1/barber/time-off` | Выходные и отпуска |
 | DELETE | `/api/v1/barber/time-off/<id>` | Удалить выходной |
 | GET, PATCH | `/api/v1/barber/booking-settings` | Шаг сетки, минимальное время до записи, горизонт |
+| GET, POST | `/api/v1/barber/clients` | База клиентов (`?q=` поиск); POST — клиент вручную (имя, телефон по желанию) |
+| GET, PATCH | `/api/v1/barber/clients/<id>` | Карточка: имя, заметки |
+| POST | `/api/v1/barber/clients/<id>/link` · `unlink` · `block` · `unblock` | Ссылка привязки к Telegram, отвязка, блокировка |
+| GET | `/api/v1/barber/availability?service_id=&date_from=&date_to=` | Свободное время (по правилам клиента) |
+| GET, POST | `/api/v1/barber/appointments` | Календарь за период; POST — ручная запись (Idempotency-Key) |
+| POST | `/api/v1/barber/appointments/<id>/reschedule` · `cancel` | Перенос в любое время; отмена с обязательной причиной |
+
+### API клиента (Mini App)
+
+Нужен телефон, подтверждённый контактом в боте. Время передаётся с часовым поясом
+(`2026-12-14T11:00:00+05:00`); время без пояса отклоняется.
+
+| Метод | Адрес | Что делает |
+|---|---|---|
+| GET | `/api/v1/client/barbers/<slug>` | Карточка барбера: место, фото, услуги |
+| GET | `/api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to=` | Свободное время (до 14 дней) |
+| POST | `/api/v1/client/barbers/<slug>/appointments` | Записаться (Idempotency-Key) |
+| GET | `/api/v1/client/appointments?when=upcoming\|past` | Мои записи у всех барберов |
+| POST | `/api/v1/client/appointments/<id>/reschedule` · `cancel` | Перенос не позднее чем за 12 ч, отмена — за 24 ч |
 
 ## База данных и изоляция
 

@@ -16,6 +16,21 @@ def allow_reading_own_rows(table: str) -> migrations.RunSQL:
     )
 
 
+def allow_reading_rows_of_own_client_cards(table: str) -> migrations.RunSQL:
+    """Клиент может ЧИТАТЬ строки, привязанные к его карточкам клиента (client_id),
+    у любых барберов — например, свои записи. Карточки ищутся с учётом их собственной
+    политики own_rows_read, поэтому чужие карточки в подзапрос не попадают."""
+    # Имя таблицы задаёт миграция, а не пользователь, — подстановка в SQL здесь безопасна.
+    own_client = (
+        f"EXISTS (SELECT 1 FROM clients_client c WHERE c.id = {table}.client_id "  # noqa: S608
+        f"AND c.telegram_user_id = NULLIF(current_setting('app.telegram_user_id', true), '')::uuid)"
+    )
+    return migrations.RunSQL(
+        sql=f"CREATE POLICY own_client_rows_read ON {table} FOR SELECT USING ({own_client})",
+        reverse_sql=f"DROP POLICY IF EXISTS own_client_rows_read ON {table}",
+    )
+
+
 def enable_tenant_rls(table: str) -> migrations.RunSQL:
     """Включить RLS с политикой изоляции по workspace_id.
 

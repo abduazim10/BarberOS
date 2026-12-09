@@ -17,6 +17,27 @@ class BaseModel(models.Model):
         abstract = True
 
 
+class IdempotencyRecord(models.Model):
+    """Ответ на запрос с заголовком Idempotency-Key (см. core/idempotency.py).
+
+    scope включает Telegram-пользователя, поэтому чужой ключ не даёт доступа к чужому ответу.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    scope = models.CharField(max_length=128)
+    key = models.CharField(max_length=64)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField(default=0)
+    response = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["scope", "key"], name="idempotency_unique_key")]
+
+    def __str__(self) -> str:
+        return f"IdempotencyRecord({self.scope}, {self.key})"
+
+
 class TenantManager(models.Manager[Any]):
     """Менеджер по умолчанию для данных барбера: только строки текущего workspace.
 

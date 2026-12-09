@@ -32,6 +32,9 @@ class Reply:
     request_contact_button: str = ""
     # Убрать клавиатуру с кнопкой контакта (после того как контакт получен).
     remove_keyboard: bool = False
+    # Кому отправить. None — в тот же чат, откуда пришло сообщение.
+    # Пример: уведомить барбера, что клиент подключился по его ссылке.
+    chat_id: int | None = None
 
 
 def callback(text: str, data: str) -> Button:

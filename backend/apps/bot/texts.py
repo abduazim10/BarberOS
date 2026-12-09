@@ -96,6 +96,43 @@ TEXTS: dict[str, dict[str, str]] = {
         "Obuna to‘langanidan so‘ng administrator uni faollashtiradi. "
         "Hozircha profil, xizmatlar va ish jadvalini sozlashingiz mumkin.",
     },
+    # --- Привязка клиента, заведённого барбером вручную (раздел 3.13) ----------------
+    "ask_contact_client_link": {
+        "ru": "Мастер пригласил вас подключиться к BarberOS — так вы будете видеть свои записи "
+        "и получать напоминания.\nПоделитесь номером телефона кнопкой ниже.",
+        "uz": "Usta sizni BarberOS’ga ulanishga taklif qildi — shunda yozuvlaringizni ko‘rasiz "
+        "va eslatmalar olasiz.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
+    },
+    "client_linked": {
+        "ru": "Готово! Вы подключены к мастеру <b>{name}</b>. Напоминания о записях будут приходить сюда.",
+        "uz": "Tayyor! Siz <b>{name}</b> ustasiga ulandingiz. Yozuvlar haqidagi eslatmalar shu yerga keladi.",
+    },
+    "client_link_mismatch": {
+        "ru": "Эта ссылка предназначена другому номеру телефона. Обратитесь к мастеру.",
+        "uz": "Bu havola boshqa telefon raqami uchun. Usta bilan bog‘laning.",
+    },
+    "client_link_invalid": {
+        "ru": "Ссылка недействительна или уже использована. Попросите мастера прислать новую.",
+        "uz": "Havola yaroqsiz yoki allaqachon ishlatilgan. Ustadan yangisini so‘rang.",
+    },
+    "client_link_own": {
+        "ru": "Это ссылка для вашего клиента — отправьте её ему.",
+        "uz": "Bu mijozingiz uchun havola — uni mijozga yuboring.",
+    },
+    "barber_client_linked": {
+        "ru": "Клиент <b>{name}</b> подключился к боту. Теперь он будет получать напоминания.",
+        "uz": "<b>{name}</b> mijozi botga ulandi. Endi u eslatmalar oladi.",
+    },
+    "barber_client_link_mismatch": {
+        "ru": "Кто-то с другим номером пытался открыть ссылку клиента <b>{name}</b>. Привязка не выполнена.",
+        "uz": "Boshqa raqamli kimdir <b>{name}</b> mijozining havolasini ochmoqchi bo‘ldi. Ulanish amalga oshmadi.",
+    },
+    "barber_client_link_blocked": {
+        "ru": "Ссылка клиента <b>{name}</b> заблокирована: 5 попыток с чужим номером. "
+        "Если нужно, выпустите новую в кабинете.",
+        "uz": "<b>{name}</b> mijozining havolasi bloklandi: begona raqamdan 5 ta urinish. "
+        "Kerak bo‘lsa, kabinetda yangisini yarating.",
+    },
     "invite_not_found": {
         "ru": "Приглашение не найдено. Попросите администратора прислать новую ссылку.",
         "uz": "Taklif topilmadi. Administratordan yangi havola so‘rang.",

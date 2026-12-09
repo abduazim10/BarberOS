@@ -18,9 +18,13 @@ class DomainError(exceptions.APIException):
 
     status_code: int = status.HTTP_400_BAD_REQUEST
 
-    def __init__(self, code: str, message: str, http_status: int | None = None) -> None:
+    def __init__(
+        self, code: str, message: str, http_status: int | None = None, details: dict[str, Any] | None = None
+    ) -> None:
         super().__init__(detail=message, code=code)
         self.error_code = code
+        # Дополнительные данные для клиента, например список мешающих записей.
+        self.details = details
         if http_status is not None:
             self.status_code = http_status
 
@@ -45,6 +49,8 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
         body["fields"] = exc.detail
     else:
         body["message"] = str(exc.detail)
+    if isinstance(exc, DomainError) and exc.details:
+        body["details"] = exc.details
 
     headers: dict[str, str] = {}
     if auth_header := getattr(exc, "auth_header", None):

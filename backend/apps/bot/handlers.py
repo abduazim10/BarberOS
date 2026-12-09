@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -29,6 +31,8 @@ from apps.identity.services import BotUserProfile
 
 from . import flows
 from .replies import Button, ButtonKind, Reply
+
+logger = logging.getLogger(__name__)
 
 router = Router(name="barberos")
 # Бот работает только в личных чатах: в группах он молчит.
@@ -116,7 +120,15 @@ async def _run(flow: Callable[..., list[Reply]], *args: Any) -> list[Reply]:
 
 async def _send(bot: Bot, chat_id: int, replies: list[Reply]) -> None:
     for reply in replies:
-        await bot.send_message(chat_id, reply.text, reply_markup=_markup(reply))
+        if reply.chat_id is None or reply.chat_id == chat_id:
+            await bot.send_message(chat_id, reply.text, reply_markup=_markup(reply))
+            continue
+        # Сообщение другому человеку (например, барберу). Он мог заблокировать бота —
+        # это не должно мешать ответить тому, кто написал.
+        try:
+            await bot.send_message(reply.chat_id, reply.text, reply_markup=_markup(reply))
+        except TelegramAPIError:
+            logger.warning("Не удалось отправить уведомление в чат %s", reply.chat_id, exc_info=True)
 
 
 def _markup(reply: Reply) -> InlineKeyboardMarkup | ReplyKeyboardMarkup | ReplyKeyboardRemove | None:

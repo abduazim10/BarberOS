@@ -7,10 +7,14 @@ urlpatterns = [
     path("health/live", LiveView.as_view(), name="health-live"),
     path("health/ready", ReadyView.as_view(), name="health-ready"),
     path("api/v1/auth/", include("apps.identity.urls")),
-    # Кабинет барбера: профиль, фото, услуги, график, правила записи.
+    # Кабинет барбера: профиль, фото, услуги, график, правила записи, клиенты, записи.
     path("api/v1/barber/", include("apps.workspaces.urls")),
     path("api/v1/barber/", include("apps.catalog.urls")),
     path("api/v1/barber/", include("apps.schedule.urls")),
+    path("api/v1/barber/", include("apps.clients.urls")),
+    path("api/v1/barber/", include("apps.booking.urls_barber")),
+    # Клиент в Mini App: карточка барбера, свободное время, запись, мои записи.
+    path("api/v1/client/", include("apps.booking.urls_client")),
 ]
 
 if settings.DEBUG:

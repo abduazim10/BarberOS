@@ -1,0 +1,148 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Any
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from django.http import QueryDict
+from rest_framework import serializers
+
+from apps.workspaces.models import Workspace
+
+from .models import Appointment
+
+MAX_RANGE_DAYS = 62
+
+
+class AwareDateTimeField(serializers.DateTimeField):
+    """Дата и время ОБЯЗАТЕЛЬНО с часовым поясом (2026-12-10T15:00:00+05:00).
+
+    Без пояса «15:00» можно понять по-разному (Ташкент или UTC) — такую запись отклоняем.
+    """
+
+    def enforce_timezone(self, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise serializers.ValidationError("Укажите время с часовым поясом, например 2026-12-10T15:00:00+05:00")
+        return super().enforce_timezone(value)
+
+
+class DateRangeSerializer(serializers.Serializer):
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["date_to"] < attrs["date_from"]:
+            raise serializers.ValidationError({"date_to": "Конец периода раньше начала"})
+        if (attrs["date_to"] - attrs["date_from"]).days >= MAX_RANGE_DAYS:
+            raise serializers.ValidationError({"date_to": f"Период — не больше {MAX_RANGE_DAYS} дней"})
+        return attrs
+
+
+def parse_days(query: QueryDict, max_days: int = MAX_RANGE_DAYS) -> list[date]:
+    """?date_from=...&date_to=... → список дней (с проверкой периода)."""
+    serializer = DateRangeSerializer(data=query)
+    serializer.is_valid(raise_exception=True)
+    first, last = serializer.validated_data["date_from"], serializer.validated_data["date_to"]
+    if (last - first).days >= max_days:
+        raise serializers.ValidationError({"date_to": f"Период — не больше {max_days} дней"})
+    return [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
+
+
+def parse_uuid(query: QueryDict, name: str) -> UUID:
+    """UUID из параметра запроса; неверное значение → ошибка 400, а не 500."""
+    field = serializers.UUIDField()
+    try:
+        return field.to_internal_value(query.get(name, ""))
+    except serializers.ValidationError as error:
+        raise serializers.ValidationError({name: error.detail}) from error
+
+
+def availability_payload(workspace: Workspace, starts_by_day: dict[date, list[datetime]]) -> dict[str, Any]:
+    """Свободное время по дням; время — по часам барбера, с часовым поясом."""
+    tz = ZoneInfo(workspace.timezone)
+    return {
+        "timezone": workspace.timezone,
+        "days": [
+            {"date": day.isoformat(), "starts": [moment.astimezone(tz).isoformat() for moment in starts]}
+            for day, starts in starts_by_day.items()
+        ],
+    }
+
+
+class ClientShortSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    phone = serializers.CharField()
+    has_telegram = serializers.SerializerMethodField()
+
+    def get_has_telegram(self, client: Any) -> bool:
+        return client.telegram_user_id is not None
+
+
+class AppointmentSerializer(serializers.ModelSerializer):
+    """Запись глазами барбера."""
+
+    client = ClientShortSerializer()
+
+    class Meta:
+        model = Appointment
+        fields = [
+            "id",
+            "client",
+            "service_id",
+            "service_name",
+            "price",
+            "duration_min",
+            "start_at",
+            "end_at",
+            "status",
+            "created_by",
+            "cancelled_by",
+            "cancel_reason",
+            "version",
+        ]
+
+
+class MyAppointmentSerializer(serializers.ModelSerializer):
+    """Запись глазами клиента: без чужих данных, с именем барбера."""
+
+    barber = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Appointment
+        fields = [
+            "id",
+            "barber",
+            "service_name",
+            "price",
+            "duration_min",
+            "start_at",
+            "end_at",
+            "status",
+            "cancelled_by",
+            "cancel_reason",
+        ]
+
+    def get_barber(self, appointment: Appointment) -> dict[str, str]:
+        workspace = self.context["workspaces"][appointment.workspace_id]
+        return {"slug": workspace.slug, "display_name": workspace.display_name, "timezone": workspace.timezone}
+
+
+class BarberCreateAppointmentSerializer(serializers.Serializer):
+    client_id = serializers.UUIDField()
+    service_id = serializers.UUIDField()
+    start_at = AwareDateTimeField()
+
+
+class ClientCreateAppointmentSerializer(serializers.Serializer):
+    service_id = serializers.UUIDField()
+    start_at = AwareDateTimeField()
+
+
+class RescheduleSerializer(serializers.Serializer):
+    start_at = AwareDateTimeField()
+
+
+class CancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
