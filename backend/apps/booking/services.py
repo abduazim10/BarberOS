@@ -22,6 +22,7 @@ from apps.audit.services import record_event
 from apps.catalog.models import Service
 from apps.clients.models import Client
 from apps.core.exceptions import DomainError
+from apps.notifications import appointments as notify
 from apps.schedule.models import TimeOff, WorkPattern
 from apps.workspaces.models import BookingSettings, Workspace
 
@@ -34,6 +35,7 @@ from .models import (
     AppointmentEventType,
     AppointmentStatus,
     Party,
+    PaymentMethod,
 )
 
 # Правила клиента (раздел 3.6): перенос — не позднее чем за 12 часов, отмена — за 24 часа.
@@ -134,6 +136,7 @@ def create_appointment(
         )
         _save_without_overlap(appointment)
         _log(appointment, AppointmentEventType.CREATED, by, actor_telegram_id, to_status=appointment.status)
+        notify.appointment_created(appointment, workspace, by)
     return appointment
 
 
@@ -171,6 +174,7 @@ def reschedule_appointment(
             old_start_at=old_start,
             new_start_at=appointment.start_at,
         )
+        notify.appointment_rescheduled(appointment, workspace, old_start, by)
     return appointment
 
 
@@ -203,6 +207,43 @@ def cancel_appointment(
             to_status=appointment.status,
             reason=reason,
         )
+        notify.appointment_cancelled(appointment, Workspace.objects.get(pk=appointment.workspace_id), by)
+    return appointment
+
+
+def mark_attendance(
+    appointment: Appointment, *, came: bool, payment_method: str = "", actor_telegram_id: int | None
+) -> Appointment:
+    """Барбер отметил, пришёл ли клиент (раздел 3.8): «завершена» с оплатой или «неявка».
+
+    Отметить можно только подтверждённую запись и только после её начала.
+    Повторное нажатие кнопки ничего не меняет (ошибка already_marked).
+    """
+    if came and payment_method not in PaymentMethod.values:
+        raise DomainError("payment_method_required", "Укажите способ оплаты")
+    with transaction.atomic():
+        appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
+        if appointment.status in (AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW):
+            raise DomainError("already_marked", "Эта запись уже отмечена")
+        if appointment.status != AppointmentStatus.CONFIRMED:
+            raise DomainError("not_markable", "Эту запись нельзя отметить")
+        if timezone.now() < appointment.start_at:
+            raise DomainError("mark_too_early", "Отметить приход можно после начала записи")
+        previous_status = appointment.status
+        appointment.status = AppointmentStatus.COMPLETED if came else AppointmentStatus.NO_SHOW
+        appointment.payment_method = payment_method if came else ""
+        appointment.attendance_marked_at = timezone.now()
+        appointment.version += 1
+        appointment.save()
+        _log(
+            appointment,
+            AppointmentEventType.ATTENDANCE_MARKED,
+            Party.BARBER,
+            actor_telegram_id,
+            from_status=previous_status,
+            to_status=appointment.status,
+        )
+        notify.attendance_marked(appointment)
     return appointment
 
 

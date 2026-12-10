@@ -30,12 +30,13 @@ from apps.identity.services import BotUserProfile, ContactRejected, save_own_con
 from apps.workspaces.invites import INVITE_PAYLOAD_PREFIX, InviteError, ensure_invite_usable, redeem_invite
 from apps.workspaces.models import Workspace, WorkspaceStatus
 
+from . import callbacks
 from .replies import Button, Reply, callback, link, web_app
 from .texts import SUPPORTED_LANGUAGES, t
 
 BARBER_PAYLOAD_PREFIX = "b_"
-CALLBACK_LANGUAGE = "lang:"
-CALLBACK_BARBER = "barber:"
+CALLBACK_LANGUAGE = callbacks.LANGUAGE
+CALLBACK_BARBER = callbacks.PICK_BARBER
 
 # Telegram пропускает в start-параметре только такие символы, длина до 64.
 _VALID_PAYLOAD = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -48,12 +49,22 @@ class BotContext:
     bot_username: str
 
 
+def bot_user(profile: BotUserProfile) -> TelegramUser:
+    """Пользователь, который сейчас пишет боту. Раз он пишет — значит, бот не заблокирован:
+    снимаем отметку, и уведомления ему снова будут отправляться."""
+    user = upsert_telegram_user(profile)
+    if user.bot_blocked_at is not None:
+        user.bot_blocked_at = None
+        user.save(update_fields=["bot_blocked_at", "updated_at"])
+    return user
+
+
 # --- Точки входа (их вызывает handlers.py) ----------------------------------------
 
 
 @transaction.atomic
 def handle_start(profile: BotUserProfile, payload: str, ctx: BotContext) -> list[Reply]:
-    user = upsert_telegram_user(profile)
+    user = bot_user(profile)
     payload = payload if _VALID_PAYLOAD.match(payload or "") else ""
     _remember_pending(user, payload)
     if user.language_chosen_at is None:
@@ -65,7 +76,7 @@ def handle_start(profile: BotUserProfile, payload: str, ctx: BotContext) -> list
 def handle_language_choice(profile: BotUserProfile, language: str, ctx: BotContext) -> list[Reply]:
     if language not in SUPPORTED_LANGUAGES:
         return []
-    user = upsert_telegram_user(profile)
+    user = bot_user(profile)
     user.language = language
     user.language_chosen_at = timezone.now()
     user.save(update_fields=["language", "language_chosen_at", "updated_at"])
@@ -74,7 +85,7 @@ def handle_language_choice(profile: BotUserProfile, language: str, ctx: BotConte
 
 @transaction.atomic
 def handle_language_command(profile: BotUserProfile) -> list[Reply]:
-    user = upsert_telegram_user(profile)
+    user = bot_user(profile)
     return [_language_prompt(user.language)]
 
 
@@ -82,7 +93,7 @@ def handle_language_command(profile: BotUserProfile) -> list[Reply]:
 def handle_contact(
     profile: BotUserProfile, contact_owner_telegram_id: int | None, phone: str, ctx: BotContext
 ) -> list[Reply]:
-    user = upsert_telegram_user(profile)
+    user = bot_user(profile)
     try:
         save_own_contact(user, contact_owner_telegram_id, phone)
     except ContactRejected as rejected:
@@ -95,7 +106,7 @@ def handle_contact(
 @transaction.atomic
 def handle_pick_barber(profile: BotUserProfile, slug: str, ctx: BotContext) -> list[Reply]:
     """Клиент выбрал барбера из списка «К кому записаться в этот раз?»."""
-    user = upsert_telegram_user(profile)
+    user = bot_user(profile)
     return _barber_link_flow(user, slug, ctx)
 
 

@@ -169,6 +169,86 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "admin_home": {"ru": "Вы администратор BarberOS.", "uz": "Siz BarberOS administratorisiz."},
     "btn_admin": {"ru": "Админ-панель", "uz": "Admin panel"},
+    # --- Уведомления о записях (раздел 6) -----------------------------------------
+    "notify_new_appointment": {
+        "ru": "Новая запись\n<b>{client}</b> · {service}\n{when}",
+        "uz": "Yangi yozuv\n<b>{client}</b> · {service}\n{when}",
+    },
+    "btn_cancel_appointment": {"ru": "Отменить", "uz": "Bekor qilish"},
+    "notify_confirmed": {
+        "ru": "Вы записаны к мастеру <b>{barber}</b>\n{service}\n{when}{address}",
+        "uz": "Siz <b>{barber}</b> ustasiga yozildingiz\n{service}\n{when}{address}",
+    },
+    "notify_rescheduled_by_client": {
+        "ru": "<b>{client}</b> перенёс(ла) запись\n{service}\nБыло: {old}\nСтало: {when}",
+        "uz": "<b>{client}</b> yozuvni ko‘chirdi\n{service}\nAvval: {old}\nEndi: {when}",
+    },
+    "notify_rescheduled_by_barber": {
+        "ru": "Мастер <b>{barber}</b> перенёс вашу запись\n{service}\nБыло: {old}\nСтало: {when}{address}",
+        "uz": "<b>{barber}</b> ustasi yozuvingizni ko‘chirdi\n{service}\nAvval: {old}\nEndi: {when}{address}",
+    },
+    "notify_cancelled_by_client": {
+        "ru": "<b>{client}</b> отменил(а) запись\n{service}\n{when}",
+        "uz": "<b>{client}</b> yozuvni bekor qildi\n{service}\n{when}",
+    },
+    "notify_cancelled_by_barber": {
+        "ru": "Мастер <b>{barber}</b> отменил вашу запись\n{service}\n{when}\nПричина: {reason}",
+        "uz": "<b>{barber}</b> ustasi yozuvingizni bekor qildi\n{service}\n{when}\nSabab: {reason}",
+    },
+    "reminder_24h": {
+        "ru": "Напоминание: завтра в {time} — {service} у мастера <b>{barber}</b>{address}",
+        "uz": "Eslatma: ertaga soat {time} da — {service}, usta <b>{barber}</b>{address}",
+    },
+    "reminder_2h": {
+        "ru": "Через 2 часа, в {time} — {service} у мастера <b>{barber}</b>{address}",
+        "uz": "2 soatdan keyin, soat {time} da — {service}, usta <b>{barber}</b>{address}",
+    },
+    # --- «Клиент пришёл?» и оплата (раздел 3.8) -------------------------------------
+    "attendance_question": {
+        "ru": "Клиент пришёл?\n<b>{client}</b> · {service}\n{when}",
+        "uz": "Mijoz keldimi?\n<b>{client}</b> · {service}\n{when}",
+    },
+    "btn_yes": {"ru": "Да", "uz": "Ha"},
+    "btn_no": {"ru": "Нет", "uz": "Yo‘q"},
+    "ask_payment": {"ru": "Как клиент оплатил?", "uz": "Mijoz qanday to‘ladi?"},
+    "btn_cash": {"ru": "Наличные", "uz": "Naqd"},
+    "btn_card": {"ru": "Карта", "uz": "Karta"},
+    "marked_completed_cash": {
+        "ru": "Готово: визит завершён, оплата наличными.",
+        "uz": "Tayyor: tashrif yakunlandi, naqd to‘lov.",
+    },
+    "marked_completed_card": {
+        "ru": "Готово: визит завершён, оплата картой.",
+        "uz": "Tayyor: tashrif yakunlandi, karta orqali to‘lov.",
+    },
+    "marked_no_show": {"ru": "Отмечено: клиент не пришёл.", "uz": "Belgilandi: mijoz kelmadi."},
+    "already_marked": {"ru": "Эта запись уже отмечена.", "uz": "Bu yozuv allaqachon belgilangan."},
+    "mark_too_early": {
+        "ru": "Отметить приход можно после начала записи.",
+        "uz": "Kelganini yozuv boshlangandan keyin belgilash mumkin.",
+    },
+    "appointment_not_found": {"ru": "Запись не найдена.", "uz": "Yozuv topilmadi."},
+    # --- Отмена записи барбером из бота -------------------------------------------
+    "ask_cancel_reason": {
+        "ru": "Напишите причину отмены одним сообщением — её получит клиент.",
+        "uz": "Bekor qilish sababini bitta xabarda yozing — uni mijoz oladi.",
+    },
+    "btn_keep_appointment": {"ru": "Не отменять", "uz": "Bekor qilmaslik"},
+    "appointment_kept": {"ru": "Хорошо, запись остаётся.", "uz": "Yaxshi, yozuv qoladi."},
+    "appointment_cancelled_by_you": {"ru": "Запись отменена.", "uz": "Yozuv bekor qilindi."},
+    "client_will_be_notified": {
+        "ru": "Клиент получит сообщение с причиной.",
+        "uz": "Mijoz sabab bilan xabar oladi.",
+    },
+    "cannot_cancel": {"ru": "Эту запись уже нельзя отменить.", "uz": "Bu yozuvni endi bekor qilib bo‘lmaydi."},
+    "reason_too_short": {
+        "ru": "Напишите причину текстом — её получит клиент.",
+        "uz": "Sababni matn bilan yozing — uni mijoz oladi.",
+    },
+    "use_buttons": {
+        "ru": "Пользуйтесь кнопками под сообщениями или командой /start.",
+        "uz": "Xabarlar ostidagi tugmalardan yoki /start buyrug‘idan foydalaning.",
+    },
 }
 
 SUPPORTED_LANGUAGES = ("ru", "uz")

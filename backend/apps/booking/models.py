@@ -43,6 +43,13 @@ class Party(models.TextChoices):
     SYSTEM = "system", "Система"
 
 
+class PaymentMethod(models.TextChoices):
+    """Как клиент оплатил визит (раздел 3.8). Сумму вручную не вводят: цена − предоплата."""
+
+    CASH = "cash", "Наличные"
+    CARD = "card", "Карта"
+
+
 class TsTzRange(Func):
     """PostgreSQL tstzrange(начало, конец, '[)') — интервал времени для проверки пересечений."""
 
@@ -77,6 +84,9 @@ class Appointment(TenantModel):
     version = models.PositiveIntegerField(default=1)
     # Сколько раз запись переносил сам клиент (лимит — CLIENT_RESCHEDULE_LIMIT, решение D19).
     client_reschedule_count = models.PositiveSmallIntegerField(default=0)
+    # Отметка прихода (раздел 3.8): когда барбер ответил и как клиент оплатил.
+    attendance_marked_at = models.DateTimeField(null=True, blank=True)
+    payment_method = models.CharField(max_length=8, choices=PaymentMethod.choices, blank=True)
 
     class Meta(TenantModel.Meta):
         ordering = ["start_at"]
@@ -111,6 +121,7 @@ class AppointmentEventType(models.TextChoices):
     CREATED = "created", "Создана"
     RESCHEDULED = "rescheduled", "Перенесена"
     CANCELLED = "cancelled", "Отменена"
+    ATTENDANCE_MARKED = "attendance", "Отмечен приход"
 
 
 class AppointmentEvent(TenantModel):

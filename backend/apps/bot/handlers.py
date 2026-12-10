@@ -27,9 +27,10 @@ from aiogram.types import (
 from asgiref.sync import sync_to_async
 from django.db import close_old_connections
 
+from apps.booking.models import PaymentMethod
 from apps.identity.services import BotUserProfile
 
-from . import flows
+from . import barber_actions, callbacks, flows
 from .replies import Button, ButtonKind, Reply
 
 logger = logging.getLogger(__name__)
@@ -87,7 +88,65 @@ async def on_barber_chosen(query: CallbackQuery, bot: Bot) -> None:
     await _send(bot, query.from_user.id, replies)
 
 
+# --- Кнопки барбера: отмена с причиной, «Клиент пришёл?», оплата ----------------------
+
+
+@router.callback_query(F.data.startswith(callbacks.CANCEL_APPOINTMENT))
+async def on_cancel_request(query: CallbackQuery, bot: Bot) -> None:
+    appointment_id = (query.data or "").removeprefix(callbacks.CANCEL_APPOINTMENT)
+    replies = await _run(barber_actions.handle_cancel_request, _profile(query.from_user), appointment_id)
+    await query.answer()
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data == callbacks.KEEP_APPOINTMENT)
+async def on_keep(query: CallbackQuery, bot: Bot) -> None:
+    replies = await _run(barber_actions.handle_keep, _profile(query.from_user))
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(callbacks.ATTENDED) | F.data.startswith(callbacks.NO_SHOW))
+async def on_attendance(query: CallbackQuery, bot: Bot) -> None:
+    data = query.data or ""
+    came = data.startswith(callbacks.ATTENDED)
+    appointment_id = data.removeprefix(callbacks.ATTENDED if came else callbacks.NO_SHOW)
+    replies = await _run(barber_actions.handle_attendance, _profile(query.from_user), appointment_id, came)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(callbacks.PAID_CASH) | F.data.startswith(callbacks.PAID_CARD))
+async def on_payment(query: CallbackQuery, bot: Bot) -> None:
+    data = query.data or ""
+    cash = data.startswith(callbacks.PAID_CASH)
+    appointment_id = data.removeprefix(callbacks.PAID_CASH if cash else callbacks.PAID_CARD)
+    method = PaymentMethod.CASH if cash else PaymentMethod.CARD
+    replies = await _run(barber_actions.handle_payment, _profile(query.from_user), appointment_id, method)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+# Последним: любой другой текст. Если барбер отменяет запись — это причина отмены.
+@router.message(F.text & ~F.text.startswith("/"))
+async def on_text(message: Message, bot: Bot) -> None:
+    if message.from_user is None or message.text is None:
+        return
+    replies = await _run(barber_actions.handle_text, _profile(message.from_user), message.text)
+    await _send(bot, message.from_user.id, replies)
+
+
 # --- Вспомогательное -------------------------------------------------------------------
+
+
+async def _answer_and_remove_buttons(query: CallbackQuery) -> None:
+    """Убрать кнопки с нажатого сообщения, чтобы на них не нажимали повторно."""
+    await query.answer()
+    if isinstance(query.message, Message):
+        try:
+            await query.message.edit_reply_markup(reply_markup=None)
+        except TelegramAPIError:
+            pass  # сообщение слишком старое или кнопки уже убраны — не страшно
 
 
 def _profile(user: User) -> BotUserProfile:

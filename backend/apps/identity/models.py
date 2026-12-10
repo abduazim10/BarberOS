@@ -27,6 +27,9 @@ class TelegramUser(BaseModel):
     # Ссылка /start, которую нужно продолжить после выбора языка или отправки контакта
     # (например, «b_aziz» или «inv_...»). Хранится в БД, чтобы пережить перезапуск бота.
     pending_start_payload = models.CharField(max_length=64, blank=True)
+    # Действие, которое ждёт следующего текстового сообщения в боте.
+    # Сейчас одно: «cancel:<id записи>» — барбер нажал [Отменить] и должен написать причину.
+    pending_action = models.CharField(max_length=64, blank=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(telegram_id__gt=0), name="tg_user_id_positive")]
