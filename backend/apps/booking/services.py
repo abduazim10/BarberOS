@@ -22,10 +22,13 @@ from apps.audit.services import record_event
 from apps.catalog.models import Service
 from apps.clients.models import Client
 from apps.core.exceptions import DomainError
+from apps.finance.models import MoneyKind, MoneyMethod
+from apps.finance.services import prepaid_amount, record_once
 from apps.notifications import appointments as notify
 from apps.schedule.models import TimeOff, WorkPattern
 from apps.workspaces.models import BookingSettings, Workspace
 
+from . import payments
 from .availability import BookingWindow, Schedule, ServiceTiming, WorkDay, free_starts
 from .models import (
     CHANGEABLE_STATUSES,
@@ -121,6 +124,8 @@ def create_appointment(
         _ensure_start_allowed(workspace, timing, start_at, by, exclude=None)
         visit_start, visit_end = timing.visit(start_at)
         blocked_from, blocked_to = timing.blocked(start_at)
+        # Предоплата — только когда записывается сам клиент, у барбера тариф 2 и указана карта (3.5, п. 8).
+        prepayment = payments.prepayment_for(service) if by == Party.CLIENT and workspace.has_prepayment else None
         appointment = Appointment(
             client=client,
             service=service,
@@ -131,7 +136,9 @@ def create_appointment(
             end_at=visit_end,
             blocked_from=blocked_from,
             blocked_to=blocked_to,
-            status=AppointmentStatus.CONFIRMED,  # предоплата появится на этапе 7
+            status=AppointmentStatus.AWAITING_PAYMENT if prepayment else AppointmentStatus.CONFIRMED,
+            prepayment_amount=prepayment,
+            hold_expires_at=timezone.now() + payments.hold_until(workspace) if prepayment else None,
             created_by=by,
         )
         _save_without_overlap(appointment)
@@ -235,6 +242,11 @@ def mark_attendance(
         appointment.attendance_marked_at = timezone.now()
         appointment.version += 1
         appointment.save()
+        if came:
+            # В доходы — цена на момент записи минус внесённая предоплата (раздел 3.8).
+            method = MoneyMethod.CASH if payment_method == PaymentMethod.CASH else MoneyMethod.CARD
+            amount = appointment.price - prepaid_amount(appointment)
+            record_once(appointment, MoneyKind.PAYMENT, method, amount, appointment.attendance_marked_at)
         _log(
             appointment,
             AppointmentEventType.ATTENDANCE_MARKED,

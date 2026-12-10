@@ -135,6 +135,7 @@ export function BarberApp({ lang, onLanguage }: Props) {
         <ServiceForm
           service={step.service}
           lang={lang}
+          prepaymentAvailable={Boolean(current.plan?.has_prepayment)}
           onBack={back}
           onSaved={() => {
             refresh();

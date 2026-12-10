@@ -115,6 +115,11 @@ export const api = {
     });
   },
 
+  /** «Я оплатил»: бот попросит в чате чек; статус сменится, когда чек придёт. */
+  claimPayment(appointmentId: string): Promise<MyAppointment> {
+    return request("POST", `/api/v1/client/appointments/${appointmentId}/payment-claim`);
+  },
+
   cancel(appointmentId: string): Promise<MyAppointment> {
     return request("POST", `/api/v1/client/appointments/${appointmentId}/cancel`, { body: {} });
   },

@@ -20,6 +20,26 @@ WORKING_STATUSES = frozenset({WorkspaceStatus.PENDING_ACTIVATION, WorkspaceStatu
 slug_validator = RegexValidator(r"^[a-z0-9][a-z0-9_]{2,31}$", "Только латиница, цифры и _, от 3 до 32 символов")
 
 
+class PlanCode(models.TextChoices):
+    TARIFF_1 = "TARIFF_1", "Тариф 1"
+    TARIFF_2 = "TARIFF_2", "Тариф 2 (с предоплатой)"
+
+
+class Plan(BaseModel):
+    """Тариф подписки (раздел 1.4). Отличаются только предоплатой; цену задаёт админ."""
+
+    code = models.CharField(max_length=16, choices=PlanCode.choices, unique=True)
+    name = models.CharField(max_length=64)
+    price = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    has_prepayment = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return f"Plan({self.code})"
+
+
+DEFAULT_PAYMENT_WINDOW_MIN = 20
+
+
 class Workspace(BaseModel):
     """Рабочее пространство одного барбера — граница изоляции данных (tenant).
 
@@ -43,6 +63,19 @@ class Workspace(BaseModel):
     currency = models.CharField(max_length=3, default="UZS")
     active_until = models.DateTimeField(null=True, blank=True)
     stopped_at = models.DateTimeField(null=True, blank=True)
+    # Тариф выбирает админ при активации (этап 9). Пока не выбран — работает как тариф 1.
+    plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    # Карта для предоплаты (раздел 3.5). Её видят клиенты, поэтому это не секрет,
+    # но в журнале номер хранится только маскированным.
+    card_number = models.CharField(max_length=16, blank=True)
+    card_holder = models.CharField(max_length=64, blank=True)
+    # Сколько минут клиент держит время, пока оплачивает (меняет админ для каждого барбера, D6).
+    payment_window_min = models.PositiveSmallIntegerField(default=DEFAULT_PAYMENT_WINDOW_MIN)
+
+    @property
+    def has_prepayment(self) -> bool:
+        """Предоплата работает: тариф 2 и указана карта, на которую переводить."""
+        return bool(self.plan and self.plan.has_prepayment and self.card_number)
 
     class Meta:
         constraints = [
@@ -55,6 +88,10 @@ class Workspace(BaseModel):
                 condition=models.Q(latitude__isnull=True, longitude__isnull=True)
                 | models.Q(latitude__gte=-90, latitude__lte=90, longitude__gte=-180, longitude__lte=180),
                 name="workspace_coordinates_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(payment_window_min__gte=5, payment_window_min__lte=1440),
+                name="workspace_payment_window_range",
             ),
         ]
 

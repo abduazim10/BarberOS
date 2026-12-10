@@ -71,6 +71,9 @@ export const barberApi = {
     request<BarberAppointment>("POST", `${BASE}/appointments/${id}/reschedule`, { body: { start_at: startAt } }),
   cancel: (id: string, reason: string) =>
     request<BarberAppointment>("POST", `${BASE}/appointments/${id}/cancel`, { body: { reason } }),
+  decidePayment: (id: string, arrived: boolean) =>
+    request<BarberAppointment>("POST", `${BASE}/appointments/${id}/payment`, { body: { arrived } }),
+  markRefunded: (id: string) => request<BarberAppointment>("POST", `${BASE}/appointments/${id}/refund`),
   markAttendance: (id: string, came: boolean, paymentMethod: "" | "cash" | "card") =>
     request<BarberAppointment>("POST", `${BASE}/appointments/${id}/attendance`, {
       body: { came, payment_method: paymentMethod },

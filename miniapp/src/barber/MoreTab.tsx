@@ -57,6 +57,7 @@ export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
         </div>
       )}
       {profile.status === "pending_activation" && <Notice tone="info">{bt("pending_notice", lang)}</Notice>}
+      {profile.plan?.has_prepayment && !profile.card_number && <Notice>{bt("no_card_warning", lang)}</Notice>}
 
       {items.map(({ screen, label }) => (
         <button key={screen} type="button" className="list-row" onClick={() => onOpen(screen)}>

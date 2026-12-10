@@ -13,6 +13,7 @@ import { BarberScreen } from "./BarberScreen";
 import { ConfirmScreen } from "./ConfirmScreen";
 import { DoneScreen } from "./DoneScreen";
 import { MyAppointmentsScreen } from "./MyAppointmentsScreen";
+import { PayScreen } from "./PayScreen";
 import { navigate, serviceOfAppointment, type Step } from "./navigation";
 import { ServicesScreen } from "./ServicesScreen";
 import { TimeScreen } from "./TimeScreen";
@@ -115,7 +116,14 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
           lang={lang}
           onBack={back}
           onDone={(appointment) =>
-            dispatch({ type: "reset", step: { name: "done", appointment, rescheduled: Boolean(step.reschedule) } })
+            dispatch({
+              type: "reset",
+              // С предоплатой сразу показываем реквизиты; без неё — «Вы записаны».
+              step:
+                appointment.status === "awaiting_payment"
+                  ? { name: "pay", appointment }
+                  : { name: "done", appointment, rescheduled: Boolean(step.reschedule) },
+            })
           }
         />
       );
@@ -129,12 +137,15 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
           onHome={() => dispatch({ type: "reset", step: home })}
         />
       );
+    case "pay":
+      return <PayScreen appointment={step.appointment} lang={lang} onBack={stack.length > 1 ? back : undefined} />;
     case "my":
       return (
         <MyAppointmentsScreen
           lang={lang}
           onBack={stack.length > 1 ? back : slug ? () => dispatch({ type: "reset", step: home }) : undefined}
           onReschedule={startReschedule}
+          onPay={(appointment) => dispatch({ type: "open", step: { name: "pay", appointment } })}
         />
       );
   }

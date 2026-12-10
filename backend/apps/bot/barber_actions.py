@@ -39,7 +39,7 @@ MAX_REASON_LENGTH = 500
 @transaction.atomic
 def handle_cancel_request(profile: BotUserProfile, appointment_id: str) -> list[Reply]:
     user = bot_user(profile)
-    found = _own_appointment(user, appointment_id)
+    found = own_appointment(user, appointment_id)
     if isinstance(found, Reply):
         return [found]
     _, appointment = found
@@ -71,7 +71,7 @@ def handle_text(profile: BotUserProfile, text: str) -> list[Reply]:
 
     appointment_id = user.pending_action.removeprefix(CANCEL_ACTION_PREFIX)
     _clear_pending(user)
-    found = _own_appointment(user, appointment_id)
+    found = own_appointment(user, appointment_id)
     if isinstance(found, Reply):
         return [found]
     workspace, appointment = found
@@ -93,7 +93,7 @@ def handle_text(profile: BotUserProfile, text: str) -> list[Reply]:
 def handle_attendance(profile: BotUserProfile, appointment_id: str, came: bool) -> list[Reply]:
     user = bot_user(profile)
     lang = user.language
-    found = _own_appointment(user, appointment_id)
+    found = own_appointment(user, appointment_id)
     if isinstance(found, Reply):
         return [found]
     workspace, appointment = found
@@ -115,7 +115,7 @@ def handle_attendance(profile: BotUserProfile, appointment_id: str, came: bool) 
 @transaction.atomic
 def handle_payment(profile: BotUserProfile, appointment_id: str, payment_method: str) -> list[Reply]:
     user = bot_user(profile)
-    found = _own_appointment(user, appointment_id)
+    found = own_appointment(user, appointment_id)
     if isinstance(found, Reply):
         return [found]
     workspace, appointment = found
@@ -155,7 +155,7 @@ def _markable_error(appointment: Appointment, lang: str) -> Reply | None:
 # --- Поиск записи барбера ----------------------------------------------------------------
 
 
-def _own_appointment(user: TelegramUser, appointment_id: str) -> tuple[Workspace, Appointment] | Reply:
+def own_appointment(user: TelegramUser, appointment_id: str) -> tuple[Workspace, Appointment] | Reply:
     """Запись из кабинета этого барбера или готовый ответ «не найдено» / «подписка остановлена»."""
     lang = user.language
     workspace = Workspace.objects.filter(owner=user).first()

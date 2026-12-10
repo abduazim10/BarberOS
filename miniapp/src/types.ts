@@ -28,8 +28,8 @@ export interface Service {
   description: string;
   price: string;
   duration_min: number;
-  prepayment_type: "none" | "fixed" | "percent";
-  prepayment_value: string | null;
+  /** Сколько внести заранее (тариф 2); null — предоплата не нужна. Считает сервер. */
+  prepayment_amount: string | null;
 }
 
 export interface BarberCard {
@@ -78,4 +78,9 @@ export interface MyAppointment {
   cancel_reason: string;
   /** Остался ли у клиента перенос этой записи (переносить можно один раз). */
   can_reschedule: boolean;
+  prepayment_amount: string | null;
+  /** До какого момента нужно оплатить (статус «ожидает оплаты»). */
+  hold_expires_at: string | null;
+  /** Реквизиты для перевода — только пока запись ждёт оплату. */
+  payment: { card_number: string; card_holder: string } | null;
 }

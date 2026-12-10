@@ -5,6 +5,7 @@ from .views_client import (
     ClientAvailabilityView,
     ClientBookView,
     MyAppointmentCancelView,
+    MyAppointmentPaymentClaimView,
     MyAppointmentRescheduleView,
     MyAppointmentsView,
 )
@@ -20,4 +21,9 @@ urlpatterns = [
         name="client-reschedule",
     ),
     path("appointments/<uuid:appointment_id>/cancel", MyAppointmentCancelView.as_view(), name="client-cancel"),
+    path(
+        "appointments/<uuid:appointment_id>/payment-claim",
+        MyAppointmentPaymentClaimView.as_view(),
+        name="client-payment-claim",
+    ),
 ]

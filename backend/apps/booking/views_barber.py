@@ -15,16 +15,19 @@ from rest_framework.views import APIView
 from apps.catalog.services import active_services
 from apps.clients.models import Client
 from apps.core.idempotency import run_idempotent
+from apps.finance.models import MoneyEntry, MoneyKind
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
 
 from .models import Appointment, AppointmentStatus, Party
+from .payments import confirm_prepayment, mark_refunded, reject_prepayment
 from .serializers import (
     AppointmentSerializer,
     AttendanceSerializer,
     BarberCreateAppointmentSerializer,
     CancelSerializer,
+    PaymentDecisionSerializer,
     RescheduleSerializer,
     availability_payload,
     parse_days,
@@ -66,10 +69,11 @@ class BarberAppointmentListView(BarberScopedMixin, APIView):
         tz = ZoneInfo(workspace.timezone)
         period_start = datetime.combine(days[0], time.min, tzinfo=tz)
         period_end = datetime.combine(days[-1] + timedelta(days=1), time.min, tzinfo=tz)
-        appointments = Appointment.objects.filter(start_at__gte=period_start, start_at__lt=period_end).select_related(
-            "client"
+        appointments = list(
+            Appointment.objects.filter(start_at__gte=period_start, start_at__lt=period_end).select_related("client")
         )
-        return Response(AppointmentSerializer(appointments, many=True).data)
+        context = money_flags(appointments)
+        return Response(AppointmentSerializer(appointments, many=True, context=context).data)
 
     def post(self, request: Request) -> Response:
         actor = request_user(request)
@@ -164,6 +168,44 @@ class ClientHistoryView(BarberScopedMixin, APIView):
                 "no_shows": sum(1 for item in appointments if item.status == AppointmentStatus.NO_SHOW),
                 # Сумма по цене услуг завершённых визитов; точный учёт с предоплатами — этап 8.
                 "total_spent": str(sum((item.price for item in completed), start=0)),
-                "appointments": AppointmentSerializer(appointments, many=True).data,
+                "appointments": AppointmentSerializer(appointments, many=True, context=money_flags(appointments)).data,
             }
         )
+
+
+class BarberPaymentDecisionView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/appointments/<id>/payment — «Деньги пришли» / «Не пришли» из кабинета."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request, appointment_id: UUID) -> Response:
+        serializer = PaymentDecisionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        appointment = get_object_or_404(Appointment.objects.all(), pk=appointment_id)
+        actor = request_user(request).telegram_id
+        if serializer.validated_data["arrived"]:
+            updated = confirm_prepayment(appointment, actor_telegram_id=actor)
+        else:
+            updated = reject_prepayment(appointment, actor_telegram_id=actor)
+        return Response(AppointmentSerializer(Appointment.objects.select_related("client").get(pk=updated.pk)).data)
+
+
+class BarberRefundView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/appointments/<id>/refund — «Вернул предоплату» (один раз на запись)."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request, appointment_id: UUID) -> Response:
+        appointment = get_object_or_404(Appointment.objects.all(), pk=appointment_id)
+        mark_refunded(appointment, actor_telegram_id=request_user(request).telegram_id)
+        return Response(AppointmentSerializer(Appointment.objects.select_related("client").get(pk=appointment.pk)).data)
+
+
+def money_flags(appointments: list[Appointment]) -> dict[str, set[object]]:
+    """Какие записи с предоплатой оплачены и по каким отмечен возврат — одним запросом на весь список."""
+    ids = [item.id for item in appointments if item.prepayment_amount]
+    flags: dict[str, set[object]] = {"paid_ids": set(), "refunded_ids": set()}
+    entries = MoneyEntry.objects.filter(appointment_id__in=ids, kind__in=[MoneyKind.PREPAYMENT, MoneyKind.REFUND])
+    for appointment_id, kind in entries.values_list("appointment_id", "kind"):
+        flags["paid_ids" if kind == MoneyKind.PREPAYMENT else "refunded_ids"].add(appointment_id)
+    return flags

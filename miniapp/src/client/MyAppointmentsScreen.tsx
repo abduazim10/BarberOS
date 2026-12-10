@@ -8,6 +8,7 @@ import {
   dayTitle,
   formatPrice,
   hoursUntil,
+  timeOf,
   timeRange,
   todayIn,
 } from "../format";
@@ -22,10 +23,11 @@ interface Props {
   lang: Language;
   onBack?: () => void;
   onReschedule: (appointment: MyAppointment) => void;
+  onPay: (appointment: MyAppointment) => void;
 }
 
 /** «Мои записи»: предстоящие и история у всех барберов клиента. */
-export function MyAppointmentsScreen({ lang, onBack, onReschedule }: Props) {
+export function MyAppointmentsScreen({ lang, onBack, onReschedule, onPay }: Props) {
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const { data, error, loading, reload } = useLoad(() => api.myAppointments(tab), [tab]);
   const [toCancel, setToCancel] = useState<MyAppointment | null>(null);
@@ -74,6 +76,7 @@ export function MyAppointmentsScreen({ lang, onBack, onReschedule }: Props) {
             lang={lang}
             onReschedule={() => onReschedule(appointment)}
             onCancel={() => setToCancel(appointment)}
+            onPay={() => onPay(appointment)}
           />
         ))}
       </div>
@@ -101,11 +104,13 @@ function AppointmentCard({
   lang,
   onReschedule,
   onCancel,
+  onPay,
 }: {
   appointment: MyAppointment;
   lang: Language;
   onReschedule: () => void;
   onCancel: () => void;
+  onPay: () => void;
 }) {
   const tz = appointment.barber.timezone;
   const hoursLeft = hoursUntil(appointment.start_at);
@@ -125,6 +130,15 @@ function AppointmentCard({
       <div className="muted">
         {appointment.service_name} · {appointment.barber.display_name} · {formatPrice(appointment.price, lang)}
       </div>
+      {appointment.status === "awaiting_payment" && appointment.hold_expires_at && (
+        <>
+          <div className="hint">{t("awaiting_hint", lang, { time: timeOf(appointment.hold_expires_at, tz) })}</div>
+          <button type="button" className="button button--small" onClick={onPay}>
+            {t("pay_now", lang)} · {formatPrice(appointment.prepayment_amount ?? "0", lang)}
+          </button>
+        </>
+      )}
+      {appointment.status === "payment_review" && <div className="hint">{t("review_hint", lang)}</div>}
       {appointment.status === "cancelled" && appointment.cancel_reason && (
         <div className="hint">{t("cancel_reason", lang, { reason: appointment.cancel_reason })}</div>
       )}

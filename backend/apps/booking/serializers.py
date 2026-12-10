@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from django.http import QueryDict
 from rest_framework import serializers
 
+from apps.finance.services import has_refund, prepaid_amount
 from apps.workspaces.models import Workspace
 
 from .models import Appointment
@@ -85,6 +86,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
     """Запись глазами барбера."""
 
     client = ClientShortSerializer()
+    prepayment_paid = serializers.SerializerMethodField()
+    prepayment_refunded = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -104,7 +107,26 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "version",
             "payment_method",
             "attendance_marked_at",
+            "prepayment_amount",
+            "hold_expires_at",
+            "payment_claimed_at",
+            "prepayment_paid",
+            "prepayment_refunded",
         ]
+
+    def get_prepayment_paid(self, appointment: Appointment) -> bool:
+        """Барбер подтвердил предоплату («Деньги пришли»)."""
+        paid = self.context.get("paid_ids")
+        if paid is not None:
+            return appointment.id in paid
+        return bool(appointment.prepayment_amount) and prepaid_amount(appointment) > 0
+
+    def get_prepayment_refunded(self, appointment: Appointment) -> bool:
+        """Отмечен ли возврат предоплаты. Список записей передаёт готовый набор в context."""
+        refunded = self.context.get("refunded_ids")
+        if refunded is not None:
+            return appointment.id in refunded
+        return has_refund(appointment)
 
 
 class MyAppointmentSerializer(serializers.ModelSerializer):
@@ -113,6 +135,7 @@ class MyAppointmentSerializer(serializers.ModelSerializer):
     barber = serializers.SerializerMethodField()
     # Остался ли у клиента перенос этой записи (решение D19). Срок 12 часов Mini App считает сам.
     can_reschedule = serializers.SerializerMethodField()
+    payment = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -129,7 +152,17 @@ class MyAppointmentSerializer(serializers.ModelSerializer):
             "cancelled_by",
             "cancel_reason",
             "can_reschedule",
+            "prepayment_amount",
+            "hold_expires_at",
+            "payment",
         ]
+
+    def get_payment(self, appointment: Appointment) -> dict[str, str] | None:
+        """Реквизиты для перевода — только пока запись ждёт оплату и только её клиенту."""
+        if appointment.status != "awaiting_payment":
+            return None
+        workspace = self.context["workspaces"][appointment.workspace_id]
+        return {"card_number": workspace.card_number, "card_holder": workspace.card_holder}
 
     def get_can_reschedule(self, appointment: Appointment) -> bool:
         return appointment.client_reschedule_count < CLIENT_RESCHEDULE_LIMIT
@@ -156,6 +189,12 @@ class RescheduleSerializer(serializers.Serializer):
 
 class CancelSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class PaymentDecisionSerializer(serializers.Serializer):
+    """Решение барбера по чеку: деньги пришли или нет (раздел 3.5, п. 5)."""
+
+    arrived = serializers.BooleanField()
 
 
 class AttendanceSerializer(serializers.Serializer):

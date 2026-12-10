@@ -30,7 +30,7 @@ from django.db import close_old_connections
 from apps.booking.models import PaymentMethod
 from apps.identity.services import BotUserProfile
 
-from . import barber_actions, callbacks, flows
+from . import barber_actions, callbacks, flows, payment_actions
 from .replies import Button, ButtonKind, Reply
 
 logger = logging.getLogger(__name__)
@@ -125,6 +125,42 @@ async def on_payment(query: CallbackQuery, bot: Bot) -> None:
     replies = await _run(barber_actions.handle_payment, _profile(query.from_user), appointment_id, method)
     await _answer_and_remove_buttons(query)
     await _send(bot, query.from_user.id, replies)
+
+
+# --- Предоплата: [Я оплатил], чек, [Деньги пришли] / [Не пришли] -----------------------
+
+
+@router.callback_query(F.data.startswith(callbacks.PAY_CLAIM))
+async def on_pay_claim(query: CallbackQuery, bot: Bot) -> None:
+    appointment_id = (query.data or "").removeprefix(callbacks.PAY_CLAIM)
+    replies = await _run(payment_actions.handle_pay_claim, _profile(query.from_user), appointment_id)
+    await query.answer()
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(callbacks.PAY_OK) | F.data.startswith(callbacks.PAY_NO))
+async def on_payment_decision(query: CallbackQuery, bot: Bot) -> None:
+    data = query.data or ""
+    arrived = data.startswith(callbacks.PAY_OK)
+    appointment_id = data.removeprefix(callbacks.PAY_OK if arrived else callbacks.PAY_NO)
+    replies = await _run(payment_actions.handle_payment_decision, _profile(query.from_user), appointment_id, arrived)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.message(F.photo | F.document)
+async def on_receipt(message: Message, bot: Bot) -> None:
+    """Фото или файл: чек предоплаты. Сам файл не скачиваем — храним только ссылку Telegram."""
+    if message.from_user is None:
+        return
+    if message.photo:
+        receipt_ref = "photo:" + message.photo[-1].file_id  # самый крупный размер
+    elif message.document:
+        receipt_ref = "document:" + message.document.file_id
+    else:
+        return
+    replies = await _run(payment_actions.handle_receipt, _profile(message.from_user), receipt_ref)
+    await _send(bot, message.from_user.id, replies)
 
 
 # Последним: любой другой текст. Если барбер отменяет запись — это причина отмены.

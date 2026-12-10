@@ -24,6 +24,7 @@ def enqueue(
     workspace_id: uuid.UUID | None = None,
     appointment_id: uuid.UUID | None = None,
     dedupe_key: str | None = None,
+    media: str = "",
 ) -> Notification | None:
     """Поставить сообщение в очередь. Возвращает None, если отправлять некому или незачем:
 
@@ -32,7 +33,10 @@ def enqueue(
     - момент отправки уже прошёл (например, запись создана меньше чем за 2 часа до начала —
       напоминание за 2 часа не нужно, раздел 3.7);
     - такое сообщение уже стоит в очереди (тот же dedupe_key).
+
+    media — вложение Telegram «photo:<file_id>» или «document:<file_id>»; text станет подписью.
     """
+    media_type, _, media_file_id = media.partition(":")
     now = timezone.now()
     if recipient is None or recipient.bot_blocked_at is not None:
         return None
@@ -50,6 +54,8 @@ def enqueue(
                 workspace_id=workspace_id,
                 appointment_id=appointment_id,
                 dedupe_key=dedupe_key,
+                media_type=media_type,
+                media_file_id=media_file_id,
             )
     except IntegrityError:
         if dedupe_key is None:

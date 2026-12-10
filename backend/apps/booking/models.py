@@ -87,6 +87,13 @@ class Appointment(TenantModel):
     # Отметка прихода (раздел 3.8): когда барбер ответил и как клиент оплатил.
     attendance_marked_at = models.DateTimeField(null=True, blank=True)
     payment_method = models.CharField(max_length=8, choices=PaymentMethod.choices, blank=True)
+    # Предоплата (раздел 3.5, только тариф 2): сумма фиксируется при записи.
+    prepayment_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    hold_expires_at = models.DateTimeField(null=True, blank=True)  # до этого момента клиент оплачивает
+    payment_claimed_at = models.DateTimeField(null=True, blank=True)  # когда пришёл чек
+    # Чек хранится только как ссылка Telegram «photo:<file_id>» или «document:<file_id>» —
+    # сами скриншоты у нас не сохраняются (раздел 8, пункт 9).
+    receipt_file_ref = models.CharField(max_length=300, blank=True)
 
     class Meta(TenantModel.Meta):
         ordering = ["start_at"]
@@ -122,6 +129,10 @@ class AppointmentEventType(models.TextChoices):
     RESCHEDULED = "rescheduled", "Перенесена"
     CANCELLED = "cancelled", "Отменена"
     ATTENDANCE_MARKED = "attendance", "Отмечен приход"
+    RECEIPT_SENT = "receipt", "Клиент прислал чек"
+    PAYMENT_CONFIRMED = "paid", "Барбер подтвердил оплату"
+    EXPIRED = "expired", "Бронь истекла"
+    REFUNDED = "refunded", "Барбер вернул предоплату"
 
 
 class AppointmentEvent(TenantModel):

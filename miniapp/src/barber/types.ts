@@ -14,6 +14,11 @@ export interface Profile {
   status: "pending_activation" | "active" | "stopped" | "pending_deletion";
   active_until: string | null;
   client_link: string | null;
+  plan: { code: "TARIFF_1" | "TARIFF_2"; has_prepayment: boolean } | null;
+  card_number: string;
+  card_holder: string;
+  /** Сколько минут клиент держит время при оплате (меняет админ). */
+  payment_window_min: number;
 }
 
 export interface Photo {
@@ -101,6 +106,11 @@ export interface BarberAppointment {
   version: number;
   payment_method: "" | "cash" | "card";
   attendance_marked_at: string | null;
+  prepayment_amount: string | null;
+  hold_expires_at: string | null;
+  payment_claimed_at: string | null;
+  prepayment_paid: boolean;
+  prepayment_refunded: boolean;
 }
 
 export interface ClientHistory {

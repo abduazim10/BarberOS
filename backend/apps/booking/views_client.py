@@ -18,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.bot.payment_actions import start_waiting_for_receipt
+from apps.catalog.models import Service
 from apps.catalog.services import active_services
 from apps.clients.services import get_or_create_client_card
 from apps.core import tenant
@@ -25,9 +27,11 @@ from apps.core.exceptions import DomainError
 from apps.core.idempotency import run_idempotent
 from apps.identity.authentication import request_user
 from apps.identity.models import TelegramUser
+from apps.notifications.appointments import receipt_requested
 from apps.workspaces.models import Workspace, WorkspacePhoto, WorkspaceStatus
 
 from .models import Appointment, Party
+from .payments import ensure_can_pay, prepayment_for
 from .serializers import (
     CancelSerializer,
     ClientCreateAppointmentSerializer,
@@ -78,8 +82,9 @@ class BarberCardView(APIView):
                     "description": service.description,
                     "price": str(service.price),
                     "duration_min": service.duration_min,
-                    "prepayment_type": service.prepayment_type,
-                    "prepayment_value": None if service.prepayment_value is None else str(service.prepayment_value),
+                    # Сумма предоплаты считается на сервере; None — предоплата не нужна
+                    # (тариф 1, карта не указана или у услуги нет правила, раздел 3.5).
+                    "prepayment_amount": _prepayment_text(workspace, service),
                 }
                 for service in active_services().filter(is_active=True)
             ]
@@ -97,6 +102,11 @@ class BarberCardView(APIView):
                 "services": services,
             }
         )
+
+
+def _prepayment_text(workspace: Workspace, service: Service) -> str | None:
+    amount = prepayment_for(service) if workspace.has_prepayment else None
+    return None if amount is None else str(amount)
 
 
 class ClientAvailabilityView(APIView):
@@ -204,6 +214,25 @@ class MyAppointmentCancelView(APIView):
                 actor_telegram_id=user.telegram_id,
             )
         return Response(MyAppointmentSerializer(updated, context={"workspaces": {workspace.id: workspace}}).data)
+
+
+class MyAppointmentPaymentClaimView(APIView):
+    """POST /api/v1/client/appointments/<id>/payment-claim — «Я оплатил» в Mini App.
+
+    Статус пока не меняется (D21): бот попросит в чате чек, а «проверка оплаты» начнётся,
+    когда чек придёт.
+    """
+
+    permission_classes = [HasVerifiedPhone]
+
+    def post(self, request: Request, appointment_id: UUID) -> Response:
+        user = request_user(request)
+        workspace, appointment = _own_appointment(user, appointment_id)
+        ensure_can_pay(appointment)
+        start_waiting_for_receipt(user, appointment)
+        with tenant.tenant_context(workspace.id):
+            receipt_requested(appointment)
+        return Response(MyAppointmentSerializer(appointment, context={"workspaces": {workspace.id: workspace}}).data)
 
 
 def _own_appointment(user: TelegramUser, appointment_id: UUID) -> tuple[Workspace, Appointment]:

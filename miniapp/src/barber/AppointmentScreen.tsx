@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { dayOf, dayTitle, formatPrice, timeRange, todayIn } from "../format";
+import { dayOf, dayTitle, formatPrice, timeOf, timeRange, todayIn } from "../format";
 import type { Language } from "../types";
 import { ScreenHeader } from "../ui";
 import { barberApi } from "./api";
@@ -52,6 +52,14 @@ export function AppointmentScreen({ appointment, tz, lang, onBack, onChanged, on
     [bt("field_source", lang), bt(appointment.created_by === "client" ? "source_client" : "source_barber", lang)],
   ];
   if (appointment.payment_method) rows.push([bt("field_payment", lang), bt(appointment.payment_method, lang)]);
+  if (appointment.prepayment_amount) {
+    const state = appointment.prepayment_refunded ? bt("refunded", lang) : appointment.prepayment_paid ? bt("prepaid", lang) : "";
+    rows.push([bt("field_prepayment", lang), `${formatPrice(appointment.prepayment_amount, lang)}${state ? ` · ${state}` : ""}`]);
+  }
+  const canRefund =
+    (appointment.status === "cancelled" || appointment.status === "no_show") &&
+    appointment.prepayment_paid &&
+    !appointment.prepayment_refunded;
 
   return (
     <div className="screen screen--no-footer">
@@ -83,6 +91,29 @@ export function AppointmentScreen({ appointment, tz, lang, onBack, onChanged, on
           <a className="button button--secondary button--small" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} href={`tel:${appointment.client.phone}`}>
             {bt("call_client", lang)}
           </a>
+        )}
+
+        {appointment.status === "awaiting_payment" && appointment.hold_expires_at && (
+          <div className="notice notice--info">{bt("awaiting_until", lang, { time: timeOf(appointment.hold_expires_at, tz) })}</div>
+        )}
+        {appointment.status === "payment_review" && (
+          <div className="card">
+            <div style={{ fontWeight: 700 }}>{bt("review_title", lang)}</div>
+            <div className="hint">{bt("review_hint", lang)}</div>
+            <div className="actions">
+              <button type="button" className="button button--small" disabled={busy} onClick={() => run(() => barberApi.decidePayment(appointment.id, true))}>
+                {bt("money_arrived", lang)}
+              </button>
+              <button type="button" className="button button--small button--outline-danger" disabled={busy} onClick={() => run(() => barberApi.decidePayment(appointment.id, false))}>
+                {bt("money_missing", lang)}
+              </button>
+            </div>
+          </div>
+        )}
+        {canRefund && (
+          <button type="button" className="button button--small button--secondary" disabled={busy} onClick={() => run(() => barberApi.markRefunded(appointment.id))}>
+            {bt("mark_refunded", lang)}
+          </button>
         )}
 
         {canMark && mode !== "payment" && (

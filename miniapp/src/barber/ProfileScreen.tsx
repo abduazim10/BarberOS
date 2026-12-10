@@ -28,7 +28,10 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
     latitude: profile.latitude ?? "",
     longitude: profile.longitude ?? "",
     slug: profile.slug,
+    card_number: profile.card_number,
+    card_holder: profile.card_holder,
   });
+  const hasPrepaymentPlan = Boolean(profile.plan?.has_prepayment);
   const [refreshPhotos, setRefreshPhotos] = useState(0);
   const photos = useLoad(() => barberApi.photos(), [refreshPhotos]);
   const [busy, setBusy] = useState(false);
@@ -59,6 +62,8 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         latitude: form.latitude.trim() || null,
         longitude: form.longitude.trim() || null,
         slug: form.slug.trim().toLowerCase(),
+        card_number: form.card_number.replace(/\s/g, ""),
+        card_holder: form.card_holder.trim(),
       });
       onSaved(updated);
       setSaved(true);
@@ -79,6 +84,26 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         </div>
         <div className="hint">{bt("map_hint", lang)}</div>
         <Field label={bt("slug", lang)} value={form.slug} maxLength={32} autoCapitalize="none" onChange={(event) => set("slug")(event.target.value)} />
+
+        <h2 className="section-title">{bt("prepayment_section", lang)}</h2>
+        {hasPrepaymentPlan ? (
+          <>
+            <Field
+              label={bt("card_number", lang)}
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.card_number}
+              placeholder="8600 0000 0000 0000"
+              onChange={(event) => set("card_number")(event.target.value)}
+            />
+            <Field label={bt("card_holder", lang)} value={form.card_holder} maxLength={64} onChange={(event) => set("card_holder")(event.target.value)} />
+            <div className="hint">
+              {bt("card_hint", lang)} {bt("payment_window", lang, { m: String(profile.payment_window_min) })}
+            </div>
+          </>
+        ) : (
+          <div className="hint">{bt("tariff_1_hint", lang)}</div>
+        )}
 
         <h2 className="section-title">{bt("photos", lang)}</h2>
         <div className="thumbs">

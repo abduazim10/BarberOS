@@ -203,6 +203,42 @@ const TEXTS = {
   slug: { ru: "Адрес ссылки (латиница, цифры, _)", uz: "Havola manzili (lotin, raqam, _)" },
   photos: { ru: "Фото (до 6)", uz: "Rasmlar (6 tagacha)" },
   add_photo: { ru: "Добавить фото", uz: "Rasm qo‘shish" },
+
+  // Предоплата (тариф 2)
+  prepayment_section: { ru: "Предоплата", uz: "Oldindan to‘lov" },
+  card_number: { ru: "Номер карты (16 цифр)", uz: "Karta raqami (16 raqam)" },
+  card_holder: { ru: "Имя держателя карты", uz: "Karta egasining ismi" },
+  card_hint: {
+    ru: "Клиенты увидят номер и имя, чтобы перевести предоплату. При смене карты вам придёт уведомление в бот.",
+    uz: "Mijozlar oldindan to‘lov uchun raqam va ismni ko‘radi. Karta o‘zgarsa, botga xabar keladi.",
+  },
+  payment_window: { ru: "На оплату у клиента {m} минут.", uz: "Mijozda to‘lov uchun {m} daqiqa bor." },
+  tariff_1_hint: {
+    ru: "Предоплата доступна на тарифе 2 — обратитесь к администратору.",
+    uz: "Oldindan to‘lov 2-tarifda mavjud — administratorga murojaat qiling.",
+  },
+  no_card_warning: {
+    ru: "Укажите карту в «Профиль и место» — без неё предоплата не берётся.",
+    uz: "«Profil va joy» bo‘limida kartani kiriting — usiz oldindan to‘lov olinmaydi.",
+  },
+  prepayment_rule: { ru: "Предоплата", uz: "Oldindan to‘lov" },
+  prepayment_none: { ru: "Не нужна", uz: "Kerak emas" },
+  prepayment_fixed: { ru: "Сумма", uz: "Summa" },
+  prepayment_percent: { ru: "Процент", uz: "Foiz" },
+  prepayment_value_sum: { ru: "Сумма предоплаты, сум", uz: "Oldindan to‘lov, so‘m" },
+  prepayment_value_percent: { ru: "Процент от цены (1–100)", uz: "Narxdan foiz (1–100)" },
+  field_prepayment: { ru: "Предоплата", uz: "Oldindan to‘lov" },
+  awaiting_until: { ru: "Клиент оплачивает до {time}", uz: "Mijoz {time} gacha to‘laydi" },
+  review_title: { ru: "Клиент прислал чек", uz: "Mijoz chek yubordi" },
+  review_hint: {
+    ru: "Чек — в чате с ботом. Проверьте поступление на карту.",
+    uz: "Chek — bot bilan chatda. Kartaga tushganini tekshiring.",
+  },
+  money_arrived: { ru: "Деньги пришли", uz: "Pul keldi" },
+  money_missing: { ru: "Не пришли", uz: "Kelmadi" },
+  prepaid: { ru: "внесена", uz: "to‘langan" },
+  refunded: { ru: "возвращена", uz: "qaytarilgan" },
+  mark_refunded: { ru: "Вернул предоплату", uz: "Oldindan to‘lovni qaytardim" },
 } satisfies Record<string, Record<Language, string>>;
 
 export type BarberTextKey = keyof typeof TEXTS;

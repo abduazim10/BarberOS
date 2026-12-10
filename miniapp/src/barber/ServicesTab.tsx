@@ -8,7 +8,7 @@ import { barberApi } from "./api";
 import { describeError } from "./errors";
 import { bt } from "./texts";
 import type { BarberService } from "./types";
-import { Field, Notice, TextArea, Toggle } from "./ui";
+import { Field, Notice, Segmented, TextArea, Toggle } from "./ui";
 
 /** Вкладка «Услуги»: список и кнопка добавления. */
 export function ServicesTab({ lang, refreshKey, onOpen }: { lang: Language; refreshKey: number; onOpen: (service: BarberService | null) => void }) {
@@ -38,7 +38,20 @@ export function ServicesTab({ lang, refreshKey, onOpen }: { lang: Language; refr
 }
 
 /** Создание и редактирование услуги. Удаление — в архив: прошлые записи сохраняются. */
-export function ServiceForm({ service, lang, onBack, onSaved }: { service: BarberService | null; lang: Language; onBack: () => void; onSaved: () => void }) {
+export function ServiceForm({
+  service,
+  lang,
+  prepaymentAvailable,
+  onBack,
+  onSaved,
+}: {
+  service: BarberService | null;
+  lang: Language;
+  /** Тариф 2: можно задать предоплату (раздел 3.5). */
+  prepaymentAvailable: boolean;
+  onBack: () => void;
+  onSaved: () => void;
+}) {
   const [name, setName] = useState(service?.name ?? "");
   const [description, setDescription] = useState(service?.description ?? "");
   const [price, setPrice] = useState(service ? String(Math.round(Number(service.price))) : "");
@@ -46,6 +59,8 @@ export function ServiceForm({ service, lang, onBack, onSaved }: { service: Barbe
   const [bufferBefore, setBufferBefore] = useState(String(service?.buffer_before_min ?? 0));
   const [bufferAfter, setBufferAfter] = useState(String(service?.buffer_after_min ?? 0));
   const [active, setActive] = useState(service?.is_active ?? true);
+  const [prepaymentType, setPrepaymentType] = useState<BarberService["prepayment_type"]>(service?.prepayment_type ?? "none");
+  const [prepaymentValue, setPrepaymentValue] = useState(service?.prepayment_value ? String(Math.round(Number(service.prepayment_value))) : "");
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -71,6 +86,8 @@ export function ServiceForm({ service, lang, onBack, onSaved }: { service: Barbe
     buffer_before_min: Number(bufferBefore) || 0,
     buffer_after_min: Number(bufferAfter) || 0,
     is_active: active,
+    prepayment_type: prepaymentType,
+    prepayment_value: prepaymentType === "none" ? null : prepaymentValue.replace(/\s/g, "") || null,
   };
 
   return (
@@ -89,6 +106,28 @@ export function ServiceForm({ service, lang, onBack, onSaved }: { service: Barbe
         </div>
         <div className="hint">{bt("buffer_hint", lang)}</div>
         <Toggle label={bt("service_active", lang)} checked={active} onChange={setActive} />
+        {prepaymentAvailable && (
+          <>
+            <div className="field__label">{bt("prepayment_rule", lang)}</div>
+            <Segmented
+              value={prepaymentType}
+              onChange={setPrepaymentType}
+              options={[
+                { value: "none", label: bt("prepayment_none", lang) },
+                { value: "fixed", label: bt("prepayment_fixed", lang) },
+                { value: "percent", label: bt("prepayment_percent", lang) },
+              ]}
+            />
+            {prepaymentType !== "none" && (
+              <Field
+                label={bt(prepaymentType === "fixed" ? "prepayment_value_sum" : "prepayment_value_percent", lang)}
+                inputMode="numeric"
+                value={prepaymentValue}
+                onChange={(event) => setPrepaymentValue(event.target.value)}
+              />
+            )}
+          </>
+        )}
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}
 
         {service && !confirmArchive && (

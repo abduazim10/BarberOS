@@ -245,6 +245,77 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Напишите причину текстом — её получит клиент.",
         "uz": "Sababni matn bilan yozing — uni mijoz oladi.",
     },
+    # --- Предоплата (раздел 3.5) -----------------------------------------------------
+    "payment_details": {
+        "ru": "Для записи к мастеру <b>{barber}</b> нужна предоплата <b>{amount}</b>.\n"
+        "{service} · {when}\n\n"
+        "Карта: {card}\nПолучатель: {holder}\n\n"
+        "Оплатите до <b>{deadline}</b>, иначе бронь снимется. После перевода нажмите «Я оплатил» "
+        "и пришлите сюда скриншот чека.",
+        "uz": "<b>{barber}</b> ustasiga yozilish uchun <b>{amount}</b> oldindan to‘lov kerak.\n"
+        "{service} · {when}\n\n"
+        "Karta: {card}\nQabul qiluvchi: {holder}\n\n"
+        "<b>{deadline}</b> gacha to‘lang, aks holda bron bekor bo‘ladi. O‘tkazmadan so‘ng «To‘ladim» "
+        "tugmasini bosing va chek skrinshotini shu yerga yuboring.",
+    },
+    "btn_i_paid": {"ru": "Я оплатил", "uz": "To‘ladim"},
+    "send_receipt": {
+        "ru": "Пришлите сюда скриншот или файл чека одним сообщением.",
+        "uz": "Chek skrinshotini yoki faylini shu yerga bitta xabarda yuboring.",
+    },
+    "receipt_accepted": {
+        "ru": "Чек получен. Мастер проверит оплату — мы сообщим результат.",
+        "uz": "Chek qabul qilindi. Usta to‘lovni tekshiradi — natijani xabar qilamiz.",
+    },
+    "receipt_for_barber": {
+        "ru": "Клиент прислал чек предоплаты <b>{amount}</b>\n<b>{client}</b> · {service}\n{when}\n\n"
+        "Проверьте поступление на карту.",
+        "uz": "Mijoz <b>{amount}</b> oldindan to‘lov chekini yubordi\n<b>{client}</b> · {service}\n{when}\n\n"
+        "Kartaga tushganini tekshiring.",
+    },
+    "btn_money_arrived": {"ru": "Деньги пришли", "uz": "Pul keldi"},
+    "btn_money_missing": {"ru": "Не пришли", "uz": "Kelmadi"},
+    "payment_review_reminder": {
+        "ru": "Напоминание: клиент ждёт, подтвердите оплату.",
+        "uz": "Eslatma: mijoz kutmoqda, to‘lovni tasdiqlang.",
+    },
+    "notify_prepayment_confirmed": {
+        "ru": "Оплата подтверждена. Вы записаны к мастеру <b>{barber}</b>\n{service}\n{when}{address}",
+        "uz": "To‘lov tasdiqlandi. Siz <b>{barber}</b> ustasiga yozildingiz\n{service}\n{when}{address}",
+    },
+    "notify_hold_expired": {
+        "ru": "Время на оплату истекло, бронь снята: {service}, {when}. Можно записаться заново.",
+        "uz": "To‘lov vaqti tugadi, bron bekor qilindi: {service}, {when}. Qaytadan yozilishingiz mumkin.",
+    },
+    "reason_payment_not_received": {"ru": "оплата не получена", "uz": "to‘lov kelmadi"},
+    "notify_card_changed": {
+        "ru": "Карта для предоплаты изменена: {card}. Если это были не вы — напишите администратору.",
+        "uz": "Oldindan to‘lov kartasi o‘zgartirildi: {card}. Agar bu siz bo‘lmasangiz — administratorga yozing.",
+    },
+    "payment_confirmed_by_you": {
+        "ru": "Оплата подтверждена, клиент записан.",
+        "uz": "To‘lov tasdiqlandi, mijoz yozildi.",
+    },
+    "payment_rejected_by_you": {
+        "ru": "Запись отменена: оплата не получена. Клиент получит сообщение.",
+        "uz": "Yozuv bekor qilindi: to‘lov kelmadi. Mijoz xabar oladi.",
+    },
+    "payment_already_decided": {
+        "ru": "По этой оплате решение уже принято.",
+        "uz": "Bu to‘lov bo‘yicha qaror allaqachon qabul qilingan.",
+    },
+    "hold_expired_reply": {
+        "ru": "Время на оплату истекло. Запишитесь заново.",
+        "uz": "To‘lov vaqti tugadi. Qaytadan yoziling.",
+    },
+    "not_awaiting_payment": {
+        "ru": "Эта запись не ждёт оплату.",
+        "uz": "Bu yozuv to‘lovni kutmayapti.",
+    },
+    "receipt_already_sent": {
+        "ru": "Чек уже отправлен — мастер проверяет оплату.",
+        "uz": "Chek allaqachon yuborilgan — usta to‘lovni tekshirmoqda.",
+    },
     "use_buttons": {
         "ru": "Пользуйтесь кнопками под сообщениями или командой /start.",
         "uz": "Xabarlar ostidagi tugmalardan yoki /start buyrug‘idan foydalaning.",

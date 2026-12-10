@@ -52,6 +52,9 @@ export function ConfirmScreen({ barber, service, start, reschedule, lang, onBack
     [t("field_time", lang), `${timeOf(start, tz)}–${timeOf(endOf(start, service.duration_min), tz)}`],
     [t("field_price", lang), formatPrice(service.price, lang)],
   ];
+  // При переносе предоплата остаётся за записью — показываем её только для новой записи.
+  const prepayment = reschedule ? null : service.prepayment_amount;
+  if (prepayment) rows.push([t("prepayment", lang), formatPrice(prepayment, lang)]);
 
   return (
     <div className="screen">
@@ -65,6 +68,7 @@ export function ConfirmScreen({ barber, service, start, reschedule, lang, onBack
             </div>
           ))}
         </div>
+        {prepayment && <div className="notice notice--info">{t("prepayment_hint", lang)}</div>}
         <p className="hint">{t("rules_hint", lang)}</p>
         {error && (
           <div className="notice" role="alert">

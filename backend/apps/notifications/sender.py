@@ -82,7 +82,7 @@ def send_due(
 
 def _deliver(notification: Notification, transport: TelegramTransport, result: BatchResult) -> None:
     try:
-        response = transport("sendMessage", _payload(notification))
+        response = transport(_method(notification), _payload(notification))
     except OSError as error:  # сеть, таймаут
         _retry_later(notification, f"network: {type(error).__name__}", result)
         return
@@ -152,13 +152,22 @@ def _stopped_workspaces(batch: list[Notification]) -> set[Any]:
     return set(Workspace.objects.filter(id__in=ids, status=WorkspaceStatus.STOPPED).values_list("id", flat=True))
 
 
+MEDIA_METHODS = {"photo": "sendPhoto", "document": "sendDocument"}
+
+
+def _method(notification: Notification) -> str:
+    return MEDIA_METHODS.get(notification.media_type, "sendMessage")
+
+
 def _payload(notification: Notification) -> dict[str, Any]:
-    payload: dict[str, Any] = {
-        "chat_id": notification.chat_id,
-        "text": notification.text,
-        "parse_mode": "HTML",
-        "link_preview_options": {"is_disabled": True},
-    }
+    payload: dict[str, Any] = {"chat_id": notification.chat_id, "parse_mode": "HTML"}
+    if notification.media_type in MEDIA_METHODS:
+        # Чек пересылаем по file_id Telegram; текст становится подписью (до 1024 символов).
+        payload[notification.media_type] = notification.media_file_id
+        payload["caption"] = notification.text
+    else:
+        payload["text"] = notification.text
+        payload["link_preview_options"] = {"is_disabled": True}
     if notification.buttons:
         payload["reply_markup"] = {"inline_keyboard": notification.buttons}
     return payload

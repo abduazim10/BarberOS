@@ -3,6 +3,8 @@
 Бесконечный цикл: отправить всё, чему пришло время; если отправлять нечего — подождать
 пару секунд. Можно запустить несколько копий: строки блокируются (SKIP LOCKED), дублей не будет.
 Напоминания и вопрос «Клиент пришёл?» — это те же строки очереди с отложенным send_after.
+
+Раз в 30 секунд воркер ещё и снимает просроченные брони предоплаты (раздел 3.5, п. 7).
 """
 
 from __future__ import annotations
@@ -15,9 +17,12 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import close_old_connections
 
+from apps.booking.payments import expire_holds
 from apps.notifications.sender import send_due
 
 logger = logging.getLogger(__name__)
+
+EXPIRE_HOLDS_EVERY_SECONDS = 30
 
 
 class Command(BaseCommand):
@@ -31,8 +36,16 @@ class Command(BaseCommand):
         if not settings.TELEGRAM_BOT_TOKEN:
             raise CommandError("TELEGRAM_BOT_TOKEN не задан в .env")
         logger.info("Воркер уведомлений запущен")
+        next_expiry_check = 0.0
         while True:
             close_old_connections()  # не держать «умершее» подключение к БД между проходами
+            if time.monotonic() >= next_expiry_check:
+                next_expiry_check = time.monotonic() + EXPIRE_HOLDS_EVERY_SECONDS
+                try:
+                    if expired := expire_holds():
+                        logger.info("Снято просроченных броней: %s", expired)
+                except Exception:
+                    logger.exception("Сбой при снятии просроченных броней")
             try:
                 result = send_due()
             except Exception:

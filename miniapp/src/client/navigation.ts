@@ -11,6 +11,7 @@ export type Step =
   | { name: "time"; service: Service; reschedule?: MyAppointment }
   | { name: "confirm"; service: Service; start: string; reschedule?: MyAppointment }
   | { name: "done"; appointment: MyAppointment; rescheduled: boolean }
+  | { name: "pay"; appointment: MyAppointment }
   | { name: "my" };
 
 export type Action = { type: "open"; step: Step } | { type: "back" } | { type: "reset"; step: Step };
@@ -34,7 +35,6 @@ export function serviceOfAppointment(appointment: MyAppointment): Service {
     description: "",
     price: appointment.price,
     duration_min: appointment.duration_min,
-    prepayment_type: "none",
-    prepayment_value: null,
+    prepayment_amount: null, // при переносе предоплата остаётся за записью
   };
 }

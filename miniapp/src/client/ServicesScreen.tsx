@@ -24,7 +24,11 @@ export function ServicesScreen({ barber, lang, onBack, onPick }: Props) {
             {service.description && <span className="muted">{service.description}</span>}
             <span className="tags">
               <span className="tag">{formatDuration(service.duration_min, lang)}</span>
-              {/* Метка «Предоплата» появится вместе с самой предоплатой (этап 7). */}
+              {service.prepayment_amount && (
+                <span className="tag tag--prepay">
+                  {t("prepayment_badge", lang, { value: formatPrice(service.prepayment_amount, lang) })}
+                </span>
+              )}
             </span>
           </button>
         ))}

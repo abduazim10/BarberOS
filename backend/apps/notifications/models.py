@@ -23,6 +23,12 @@ class NotificationKind(models.TextChoices):
     REMINDER_2H = "reminder_2h", "Напоминание за 2 часа"
     ATTENDANCE = "attendance", "«Клиент пришёл?» (барберу)"
     ATTENDANCE_REPEAT = "attendance_repeat", "«Клиент пришёл?» повторно через 12 ч"
+    PAYMENT_DETAILS = "payment_details", "Реквизиты для предоплаты (клиенту)"
+    RECEIPT_REQUEST = "receipt_request", "Просьба прислать чек (клиенту)"
+    RECEIPT = "receipt", "Чек клиента (барберу)"
+    PAYMENT_REVIEW_REMINDER = "payment_reminder", "Напоминание проверить оплату через 1 ч"
+    HOLD_EXPIRED = "hold_expired", "Бронь истекла (клиенту)"
+    CARD_CHANGED = "card_changed", "Карта изменена (барберу)"
 
 
 class Notification(BaseModel):
@@ -40,6 +46,9 @@ class Notification(BaseModel):
     text = models.TextField()  # HTML, пользовательский текст уже экранирован
     # Кнопки под сообщением: [[{"text": "...", "callback_data": "..."}], ...]
     buttons = models.JSONField(default=list, blank=True)
+    # Вложение из Telegram (чек клиента): отправляем тот же файл по file_id, сам файл не храним.
+    media_type = models.CharField(max_length=8, blank=True)  # "" | "photo" | "document"
+    media_file_id = models.CharField(max_length=256, blank=True)
     send_after = models.DateTimeField()
     status = models.CharField(max_length=12, choices=NotificationStatus.choices, default=NotificationStatus.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)

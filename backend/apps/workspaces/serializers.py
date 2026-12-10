@@ -10,6 +10,18 @@ from rest_framework import serializers
 from .models import BookingSettings, Workspace, WorkspacePhoto
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{2,31}$")
+CARD_PATTERN = re.compile(r"^\d{16}$")
+
+
+def luhn_valid(digits: str) -> bool:
+    """Контрольная цифра банковской карты: сумма по алгоритму Луна делится на 10."""
+    total = 0
+    for position, char in enumerate(reversed(digits)):
+        digit = int(char)
+        if position % 2 == 1:
+            digit = digit * 2 - 9 if digit > 4 else digit * 2
+        total += digit
+    return total % 10 == 0
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -19,6 +31,9 @@ class ProfileSerializer(serializers.ModelSerializer):
     # Объявлено явно, чтобы приводить адрес к нижнему регистру ДО проверки формата
     # (иначе валидатор модели отклонил бы «Aziz_Cuts» раньше validate_slug).
     slug = serializers.CharField(max_length=32, required=False)
+    # Карта для предоплаты (тариф 2). Пустая строка — карта удалена, предоплата отключится.
+    card_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    plan = serializers.SerializerMethodField()
 
     class Meta:
         model = Workspace
@@ -34,8 +49,28 @@ class ProfileSerializer(serializers.ModelSerializer):
             "status",
             "active_until",
             "client_link",
+            "plan",
+            "card_number",
+            "card_holder",
+            "payment_window_min",
         ]
-        read_only_fields = ["status", "active_until", "client_link"]
+        read_only_fields = ["status", "active_until", "client_link", "plan", "payment_window_min"]
+
+    def get_plan(self, workspace: Workspace) -> dict[str, Any] | None:
+        plan = workspace.plan
+        return {"code": plan.code, "has_prepayment": plan.has_prepayment} if plan else None
+
+    def validate_card_number(self, value: str) -> str:
+        """16 цифр и верная контрольная цифра (алгоритм Луна, D23) — ловит опечатки."""
+        digits = re.sub(r"[\s-]", "", value)
+        if not digits:
+            return ""
+        if not CARD_PATTERN.match(digits) or not luhn_valid(digits):
+            raise serializers.ValidationError("Проверьте номер карты: 16 цифр без ошибок")
+        return digits
+
+    def validate_card_holder(self, value: str) -> str:
+        return " ".join(value.split())
 
     def get_client_link(self, workspace: Workspace) -> str | None:
         if not settings.TELEGRAM_BOT_USERNAME:

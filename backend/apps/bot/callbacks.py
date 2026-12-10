@@ -10,3 +10,6 @@ ATTENDED = "att_yes:"  # «Клиент пришёл?» → Да
 NO_SHOW = "att_no:"  # «Клиент пришёл?» → Нет
 PAID_CASH = "pay_cash:"
 PAID_CARD = "pay_card:"
+PAY_CLAIM = "pay_claim:"  # клиент нажал [Я оплатил]
+PAY_OK = "pay_ok:"  # барбер: [Деньги пришли]
+PAY_NO = "pay_no:"  # барбер: [Не пришли]

@@ -131,3 +131,15 @@ describe("кабинет барбера", async () => {
     expect(isUnmarked({ ...base, status: "completed" }, new Date("2026-12-10T11:00:00Z"))).toBe(false);
   });
 });
+
+describe("предоплата", async () => {
+  const { groupCard } = await import("./client/PayScreen");
+
+  it("номер карты делится на группы по 4 цифры", () => {
+    expect(groupCard("8600123412341234")).toBe("8600 1234 1234 1234");
+  });
+
+  it("ошибка «время на оплату истекло» переводится", () => {
+    expect(errorText("hold_expired", "Время на оплату истекло", "uz")).toBe(t("error_hold_expired", "uz"));
+  });
+});

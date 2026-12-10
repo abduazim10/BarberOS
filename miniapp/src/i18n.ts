@@ -45,6 +45,30 @@ const TEXTS = {
   next_with_time: { ru: "Далее · {time}", uz: "Davom etish · {time}" },
   today: { ru: "Сегодня", uz: "Bugun" },
 
+  // Предоплата
+  prepayment: { ru: "Предоплата", uz: "Oldindan to‘lov" },
+  prepayment_hint: {
+    ru: "Мастер берёт предоплату переводом на карту. После записи у вас будет ограниченное время, чтобы её перевести.",
+    uz: "Usta kartaga o‘tkazma orqali oldindan to‘lov oladi. Yozilgandan keyin uni o‘tkazish uchun cheklangan vaqt bo‘ladi.",
+  },
+  pay_title: { ru: "Оплатите предоплату", uz: "Oldindan to‘lovni to‘lang" },
+  pay_amount: { ru: "Сумма", uz: "Summa" },
+  pay_card: { ru: "Карта", uz: "Karta" },
+  pay_holder: { ru: "Получатель", uz: "Qabul qiluvchi" },
+  pay_until: { ru: "Оплатите до {time}, иначе бронь снимется.", uz: "{time} gacha to‘lang, aks holda bron bekor bo‘ladi." },
+  copy_card: { ru: "Скопировать номер карты", uz: "Karta raqamini nusxalash" },
+  card_copied: { ru: "Номер скопирован", uz: "Raqam nusxalandi" },
+  i_paid: { ru: "Я оплатил", uz: "To‘ladim" },
+  send_receipt_in_chat: {
+    ru: "Пришлите скриншот или файл чека в чат с ботом — бот уже ждёт его. Мастер проверит оплату и подтвердит запись.",
+    uz: "Chek skrinshotini yoki faylini bot bilan chatga yuboring — bot uni kutmoqda. Usta to‘lovni tekshirib, yozuvni tasdiqlaydi.",
+  },
+  go_to_chat: { ru: "Перейти в чат", uz: "Chatga o‘tish" },
+  pay_now: { ru: "Оплатить", uz: "To‘lash" },
+  review_hint: { ru: "Чек получен, мастер проверяет оплату.", uz: "Chek qabul qilindi, usta to‘lovni tekshirmoqda." },
+  awaiting_hint: { ru: "Ждёт предоплату до {time}.", uz: "{time} gacha oldindan to‘lov kutilmoqda." },
+  booked_pay: { ru: "Осталось оплатить", uz: "To‘lash qoldi" },
+
   // Подтверждение
   check_booking: { ru: "Проверьте запись", uz: "Yozuvni tekshiring" },
   field_master: { ru: "Мастер", uz: "Usta" },
@@ -106,6 +130,10 @@ const TEXTS = {
     uz: "Bu ustaga yozilish mumkin emas. Usta bilan bog‘laning.",
   },
   error_network: { ru: "Нет соединения с сервером.", uz: "Server bilan aloqa yo‘q." },
+  error_hold_expired: {
+    ru: "Время на оплату истекло, бронь снята. Запишитесь заново.",
+    uz: "To‘lov vaqti tugadi, bron bekor qilindi. Qaytadan yoziling.",
+  },
 
   // Единицы
   currency: { ru: "сум", uz: "so‘m" },
@@ -129,6 +157,8 @@ export function errorText(code: string, serverMessage: string, lang: Language): 
     reschedule_limit: "already_rescheduled",
     cancel_too_late: "too_late_to_cancel",
     network: "error_network",
+    hold_expired: "error_hold_expired",
+    receipt_already_sent: "review_hint",
   };
   const key = known[code];
   if (key) return t(key, lang);
