@@ -11,6 +11,7 @@ from rest_framework import serializers
 from apps.workspaces.models import Workspace
 
 from .models import Appointment
+from .services import CLIENT_RESCHEDULE_LIMIT
 
 MAX_RANGE_DAYS = 62
 
@@ -108,12 +109,15 @@ class MyAppointmentSerializer(serializers.ModelSerializer):
     """Запись глазами клиента: без чужих данных, с именем барбера."""
 
     barber = serializers.SerializerMethodField()
+    # Остался ли у клиента перенос этой записи (решение D19). Срок 12 часов Mini App считает сам.
+    can_reschedule = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
         fields = [
             "id",
             "barber",
+            "service_id",  # нужен Mini App, чтобы подобрать новое время при переносе
             "service_name",
             "price",
             "duration_min",
@@ -122,7 +126,11 @@ class MyAppointmentSerializer(serializers.ModelSerializer):
             "status",
             "cancelled_by",
             "cancel_reason",
+            "can_reschedule",
         ]
+
+    def get_can_reschedule(self, appointment: Appointment) -> bool:
+        return appointment.client_reschedule_count < CLIENT_RESCHEDULE_LIMIT
 
     def get_barber(self, appointment: Appointment) -> dict[str, str]:
         workspace = self.context["workspaces"][appointment.workspace_id]

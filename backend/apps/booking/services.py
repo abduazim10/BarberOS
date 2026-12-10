@@ -39,6 +39,8 @@ from .models import (
 # Правила клиента (раздел 3.6): перенос — не позднее чем за 12 часов, отмена — за 24 часа.
 CLIENT_RESCHEDULE_DEADLINE = timedelta(hours=12)
 CLIENT_CANCEL_DEADLINE = timedelta(hours=24)
+# Решение D19: клиент может перенести каждую запись только один раз; барбер — без ограничений.
+CLIENT_RESCHEDULE_LIMIT = 1
 # Барбер записывает вручную на любое время, но с точностью до 5 минут.
 BARBER_START_STEP_MIN = 5
 
@@ -146,6 +148,10 @@ def reschedule_appointment(
             raise DomainError(
                 "reschedule_too_late", "Перенести запись можно не позднее чем за 12 часов. Свяжитесь с мастером."
             )
+        if by == Party.CLIENT and appointment.client_reschedule_count >= CLIENT_RESCHEDULE_LIMIT:
+            raise DomainError(
+                "reschedule_limit", "Запись уже переносилась. Чтобы перенести ещё раз, свяжитесь с мастером."
+            )
         timing = timing_of_appointment(appointment)
         workspace = Workspace.objects.get(pk=appointment.workspace_id)
         _ensure_start_allowed(workspace, timing, new_start, by, exclude=appointment)
@@ -154,6 +160,8 @@ def reschedule_appointment(
         appointment.start_at, appointment.end_at = timing.visit(new_start)
         appointment.blocked_from, appointment.blocked_to = timing.blocked(new_start)
         appointment.version += 1
+        if by == Party.CLIENT:
+            appointment.client_reschedule_count += 1  # перенос барбером попытку клиента не расходует
         _save_without_overlap(appointment)
         _log(
             appointment,

@@ -358,3 +358,57 @@ def test_parallel_requests_book_the_slot_only_once(make_user, make_workspace) ->
     assert results.count("slot_unavailable") == attempts - 1
     with tenant.tenant_context(workspace.id):
         assert Appointment.objects.filter(status=AppointmentStatus.CONFIRMED).count() == 1
+
+
+# --- Один перенос клиентом (решение D19) ---------------------------------------------
+
+
+@pytest.mark.django_db
+def test_client_can_reschedule_only_once(barber_setup, login) -> None:  # type: ignore[no-untyped-def]
+    workspace, service = barber_setup()
+    api = login(client_user().telegram_id)
+    appointment_id = book(api, workspace, service, at(local_day(3), 11)).json()["id"]
+    assert api.get("/api/v1/client/appointments").json()[0]["can_reschedule"] is True
+
+    first = api.post(
+        f"/api/v1/client/appointments/{appointment_id}/reschedule",
+        {"start_at": iso(at(local_day(4), 15))},
+        format="json",
+    )
+    assert first.status_code == 200, first.content
+    assert first.json()["can_reschedule"] is False
+
+    second = api.post(
+        f"/api/v1/client/appointments/{appointment_id}/reschedule",
+        {"start_at": iso(at(local_day(5), 15))},
+        format="json",
+    )
+    assert second.status_code == 400
+    assert second.json()["error"]["code"] == "reschedule_limit"
+
+    # Отменить после переноса по-прежнему можно (если до визита больше 24 часов).
+    cancelled = api.post(f"/api/v1/client/appointments/{appointment_id}/cancel", {}, format="json")
+    assert cancelled.json()["status"] == "cancelled"
+
+
+@pytest.mark.django_db
+def test_barber_reschedule_does_not_use_up_client_attempt(barber_setup, login) -> None:  # type: ignore[no-untyped-def]
+    workspace, service = barber_setup()
+    client_api = login(client_user().telegram_id)
+    barber_api = login(workspace.owner.telegram_id)
+    appointment_id = book(client_api, workspace, service, at(local_day(3), 11)).json()["id"]
+
+    for days_ahead in (4, 5):  # барбер переносит сколько нужно
+        moved = barber_api.post(
+            f"/api/v1/barber/appointments/{appointment_id}/reschedule",
+            {"start_at": iso(at(local_day(days_ahead), 12))},
+            format="json",
+        )
+        assert moved.status_code == 200, moved.content
+
+    by_client = client_api.post(
+        f"/api/v1/client/appointments/{appointment_id}/reschedule",
+        {"start_at": iso(at(local_day(6), 15))},
+        format="json",
+    )
+    assert by_client.status_code == 200, by_client.content

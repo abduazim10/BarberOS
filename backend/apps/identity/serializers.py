@@ -4,7 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from .models import TelegramUser
+from .models import Language, TelegramUser
 from .roles import Roles
 
 
@@ -12,10 +12,17 @@ class TelegramLoginSerializer(serializers.Serializer):
     init_data = serializers.CharField(max_length=4096, trim_whitespace=False)
 
 
+class LanguageSerializer(serializers.Serializer):
+    language = serializers.ChoiceField(choices=Language.choices)
+
+
 class UserSerializer(serializers.ModelSerializer):
+    # Mini App по этому флагу сразу показывает экран «поделитесь номером в боте».
+    has_verified_phone = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = TelegramUser
-        fields = ["id", "telegram_id", "first_name", "last_name", "username", "language", "phone"]
+        fields = ["id", "telegram_id", "first_name", "last_name", "username", "language", "phone", "has_verified_phone"]
         read_only_fields = fields
 
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -12,7 +13,7 @@ from apps.core.exceptions import DomainError
 from .authentication import request_session, request_user
 from .init_data import InitDataError
 from .roles import resolve_roles
-from .serializers import TelegramLoginSerializer, UserSerializer, roles_payload
+from .serializers import LanguageSerializer, TelegramLoginSerializer, UserSerializer, roles_payload
 from .services import login_with_init_data, revoke_session
 
 
@@ -61,6 +62,16 @@ class MeView(APIView):
 
     def get(self, request: Request) -> Response:
         user = request_user(request)
+        return Response({"user": UserSerializer(user).data, "roles": roles_payload(resolve_roles(user))})
+
+    def patch(self, request: Request) -> Response:
+        """Сменить язык (переключатель RU / UZ в Mini App, раздел 3.12)."""
+        serializer = LanguageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = request_user(request)
+        user.language = serializer.validated_data["language"]
+        user.language_chosen_at = timezone.now()
+        user.save(update_fields=["language", "language_chosen_at", "updated_at"])
         return Response({"user": UserSerializer(user).data, "roles": roles_payload(resolve_roles(user))})
 
 

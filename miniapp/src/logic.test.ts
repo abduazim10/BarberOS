@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+
+import { toApiError } from "./api";
+import { navigate, serviceOfAppointment, type Step } from "./client/navigation";
+import { addDays, dayOf, dayTitle, formatDuration, formatPrice, hoursUntil, timeOf, todayIn } from "./format";
+import { errorText, t } from "./i18n";
+import type { MyAppointment } from "./types";
+
+const TASHKENT = "Asia/Tashkent";
+
+describe("даты и время по часам барбера", () => {
+  it("сегодня считается в поясе барбера, а не телефона", () => {
+    // 20:30 UTC 9 декабря = 01:30 10 декабря в Ташкенте (UTC+5).
+    expect(todayIn(TASHKENT, new Date("2026-12-09T20:30:00Z"))).toBe("2026-12-10");
+  });
+
+  it("время показывается по Ташкенту", () => {
+    expect(timeOf("2026-12-14T06:00:00Z", TASHKENT)).toBe("11:00");
+    expect(dayOf("2026-12-14T20:00:00Z", TASHKENT)).toBe("2026-12-15");
+  });
+
+  it("переход через месяц и год", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("подписи дней на двух языках", () => {
+    expect(dayTitle("2026-12-14", "ru")).toBe("Понедельник, 14 декабря");
+    expect(dayTitle("2026-12-14", "uz")).toBe("Dushanba, 14 dekabr");
+    expect(dayTitle("2026-12-14", "ru", "2026-12-14")).toBe("Сегодня, 14 декабря");
+  });
+
+  it("часы до записи", () => {
+    expect(hoursUntil("2026-12-14T12:00:00Z", new Date("2026-12-14T00:00:00Z"))).toBe(12);
+  });
+});
+
+describe("деньги и длительность", () => {
+  it("цена с пробелами между тысячами", () => {
+    expect(formatPrice("120000.00", "ru")).toBe("120 000 сум");
+    expect(formatPrice("1500000", "uz")).toBe("1 500 000 so‘m");
+  });
+
+  it("длительность", () => {
+    expect(formatDuration(45, "ru")).toBe("45 мин");
+    expect(formatDuration(60, "ru")).toBe("1 ч");
+    expect(formatDuration(90, "uz")).toBe("1 soat 30 daq");
+  });
+});
+
+describe("навигация", () => {
+  const barber: Step = { name: "barber" };
+  const services: Step = { name: "services" };
+
+  it("назад снимает верхний экран, но не последний", () => {
+    expect(navigate([barber, services], { type: "back" })).toEqual([barber]);
+    expect(navigate([barber], { type: "back" })).toEqual([barber]);
+  });
+
+  it("reset оставляет один экран", () => {
+    expect(navigate([barber, services], { type: "reset", step: { name: "my" } })).toEqual([{ name: "my" }]);
+  });
+
+  it("услуга для переноса берётся из самой записи", () => {
+    const appointment = { service_id: "s1", service_name: "Стрижка", price: "1", duration_min: 60 } as MyAppointment;
+    expect(serviceOfAppointment(appointment)).toMatchObject({ id: "s1", duration_min: 60 });
+  });
+});
+
+describe("ошибки", () => {
+  it("разбирает единый формат ошибок сервера", () => {
+    const error = toApiError(409, { error: { code: "slot_unavailable", message: "Это время уже занято" } });
+    expect(error.status).toBe(409);
+    expect(error.code).toBe("slot_unavailable");
+  });
+
+  it("известные ошибки переводятся на узбекский", () => {
+    expect(errorText("slot_unavailable", "Это время уже занято", "uz")).toBe(t("error_slot_unavailable", "uz"));
+    expect(errorText("unknown", "Сообщение сервера", "ru")).toBe("Сообщение сервера");
+    expect(errorText("unknown", "Сообщение сервера", "uz")).toBe(t("error_generic", "uz"));
+  });
+});
+
+describe("перенос один раз", () => {
+  it("ошибка лимита переносов переводится", () => {
+    expect(errorText("reschedule_limit", "Запись уже переносилась", "uz")).toBe(t("already_rescheduled", "uz"));
+  });
+});

@@ -1,0 +1,80 @@
+/**
+ * Тонкая обёртка над window.Telegram.WebApp (скрипт telegram-web-app.js из index.html).
+ * Описаны только те возможности, которые мы используем.
+ */
+
+interface TelegramBackButton {
+  show(): void;
+  hide(): void;
+  onClick(callback: () => void): void;
+  offClick(callback: () => void): void;
+}
+
+interface TelegramWebApp {
+  initData: string;
+  ready(): void;
+  expand(): void;
+  close(): void;
+  openLink(url: string): void;
+  setHeaderColor(color: string): void;
+  setBackgroundColor(color: string): void;
+  BackButton: TelegramBackButton;
+  HapticFeedback?: { notificationOccurred(type: "success" | "error" | "warning"): void };
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: TelegramWebApp };
+  }
+}
+
+const BACKGROUND = "#0B0B0C";
+
+function webApp(): TelegramWebApp | undefined {
+  return window.Telegram?.WebApp;
+}
+
+/** Подписанные данные запуска. Пусто — приложение открыто не из Telegram. */
+export function initData(): string {
+  return webApp()?.initData ?? "";
+}
+
+/** Сообщить Telegram, что приложение готово, развернуть его и покрасить шапку в цвет фона. */
+export function prepareTelegramUi(): void {
+  const app = webApp();
+  if (!app) return;
+  app.ready();
+  app.expand();
+  try {
+    app.setHeaderColor(BACKGROUND);
+    app.setBackgroundColor(BACKGROUND);
+  } catch {
+    // Старые версии Telegram не умеют менять цвета — это не мешает работе.
+  }
+}
+
+/** Показать системную кнопку «Назад» Telegram; возвращает функцию, которая её убирает. */
+export function showBackButton(onBack: () => void): () => void {
+  const button = webApp()?.BackButton;
+  if (!button) return () => undefined;
+  button.onClick(onBack);
+  button.show();
+  return () => {
+    button.offClick(onBack);
+    button.hide();
+  };
+}
+
+export function openExternalLink(url: string): void {
+  const app = webApp();
+  if (app) app.openLink(url);
+  else window.open(url, "_blank", "noopener");
+}
+
+export function closeMiniApp(): void {
+  webApp()?.close();
+}
+
+export function vibrate(kind: "success" | "error"): void {
+  webApp()?.HapticFeedback?.notificationOccurred(kind);
+}

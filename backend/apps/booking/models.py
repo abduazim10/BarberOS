@@ -75,6 +75,8 @@ class Appointment(TenantModel):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     # Увеличивается при каждом изменении — помогает Mini App заметить, что запись изменилась.
     version = models.PositiveIntegerField(default=1)
+    # Сколько раз запись переносил сам клиент (лимит — CLIENT_RESCHEDULE_LIMIT, решение D19).
+    client_reschedule_count = models.PositiveSmallIntegerField(default=0)
 
     class Meta(TenantModel.Meta):
         ordering = ["start_at"]

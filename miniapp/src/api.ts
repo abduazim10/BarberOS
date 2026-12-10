@@ -1,0 +1,102 @@
+/**
+ * Запросы к API BarberOS. Токен сессии хранится только в памяти: при новом открытии
+ * Mini App вход выполняется заново по свежему initData от Telegram.
+ */
+
+import type { Availability, BarberCard, Language, MyAppointment, Session, User } from "./types";
+
+/** Ошибка API в едином формате сервера: {"error": {"code", "message", "details"}}. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+let token: string | null = null;
+
+async function request<T>(
+  method: "GET" | "POST" | "PATCH",
+  path: string,
+  options: { body?: unknown; query?: Record<string, string>; idempotencyKey?: string } = {},
+): Promise<T> {
+  const url = options.query ? `${path}?${new URLSearchParams(options.query)}` : path;
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new ApiError(0, "network", "Нет соединения с сервером");
+  }
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw toApiError(response.status, payload);
+  return payload as T;
+}
+
+export function toApiError(status: number, payload: unknown): ApiError {
+  const error = (payload as { error?: { code?: string; message?: string; details?: unknown } })?.error;
+  return new ApiError(status, error?.code ?? "error", error?.message ?? "Ошибка сервера", error?.details);
+}
+
+/** Уникальный ключ для Idempotency-Key: повтор того же запроса не создаст вторую запись. */
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
+export const api = {
+  async login(initData: string): Promise<Session> {
+    const result = await request<{ token: string; user: User }>("POST", "/api/v1/auth/telegram", {
+      body: { init_data: initData },
+    });
+    token = result.token;
+    return { token: result.token, user: result.user };
+  },
+
+  setLanguage(language: Language): Promise<{ user: User }> {
+    return request("PATCH", "/api/v1/auth/me", { body: { language } });
+  },
+
+  barber(slug: string): Promise<BarberCard> {
+    return request("GET", `/api/v1/client/barbers/${encodeURIComponent(slug)}`);
+  },
+
+  availability(slug: string, serviceId: string, dateFrom: string, dateTo: string): Promise<Availability> {
+    return request("GET", `/api/v1/client/barbers/${encodeURIComponent(slug)}/availability`, {
+      query: { service_id: serviceId, date_from: dateFrom, date_to: dateTo },
+    });
+  },
+
+  book(slug: string, serviceId: string, startAt: string, idempotencyKey: string): Promise<MyAppointment> {
+    return request("POST", `/api/v1/client/barbers/${encodeURIComponent(slug)}/appointments`, {
+      body: { service_id: serviceId, start_at: startAt },
+      idempotencyKey,
+    });
+  },
+
+  myAppointments(when: "upcoming" | "past"): Promise<MyAppointment[]> {
+    return request("GET", "/api/v1/client/appointments", { query: { when } });
+  },
+
+  reschedule(appointmentId: string, startAt: string): Promise<MyAppointment> {
+    return request("POST", `/api/v1/client/appointments/${appointmentId}/reschedule`, {
+      body: { start_at: startAt },
+    });
+  },
+
+  cancel(appointmentId: string): Promise<MyAppointment> {
+    return request("POST", `/api/v1/client/appointments/${appointmentId}/cancel`, { body: {} });
+  },
+};

@@ -1,0 +1,74 @@
+/** Данные, которые приходят от API (см. README, раздел «API клиента»). */
+
+export type Language = "ru" | "uz";
+
+export interface User {
+  id: string;
+  telegram_id: number;
+  first_name: string;
+  language: Language;
+  has_verified_phone: boolean;
+}
+
+export interface Session {
+  token: string;
+  user: User;
+}
+
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  duration_min: number;
+  prepayment_type: "none" | "fixed" | "percent";
+  prepayment_value: string | null;
+}
+
+export interface BarberCard {
+  slug: string;
+  display_name: string;
+  description: string;
+  place_description: string;
+  address: string;
+  latitude: string | null;
+  longitude: string | null;
+  timezone: string;
+  photos: string[];
+  services: Service[];
+}
+
+export interface AvailabilityDay {
+  date: string; // YYYY-MM-DD по часам барбера
+  starts: string[]; // ISO-время с часовым поясом
+}
+
+export interface Availability {
+  timezone: string;
+  days: AvailabilityDay[];
+}
+
+export type AppointmentStatus =
+  | "awaiting_payment"
+  | "payment_review"
+  | "confirmed"
+  | "completed"
+  | "no_show"
+  | "cancelled"
+  | "expired";
+
+export interface MyAppointment {
+  id: string;
+  barber: { slug: string; display_name: string; timezone: string };
+  service_id: string;
+  service_name: string;
+  price: string;
+  duration_min: number;
+  start_at: string;
+  end_at: string;
+  status: AppointmentStatus;
+  cancelled_by: "" | "client" | "barber" | "system";
+  cancel_reason: string;
+  /** Остался ли у клиента перенос этой записи (переносить можно один раз). */
+  can_reschedule: boolean;
+}

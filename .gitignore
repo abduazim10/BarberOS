@@ -28,3 +28,6 @@ Thumbs.db
 media/
 staticfiles/
 *.log
+
+# Локальные настройки Claude Code (пути к venv на этой машине)
+.claude/

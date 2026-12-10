@@ -6,12 +6,34 @@
 ## Структура
 
 ```
-backend/   Django + DRF: API, модели, изоляция данных (RLS)
+backend/   Django + DRF: API, модели, изоляция данных (RLS), Telegram-бот (apps/bot)
+miniapp/   Telegram Mini App: Vite + React + TypeScript
 infra/     конфигурация PostgreSQL и инфраструктуры
 docs/      спецификация и решения
 ```
 
-Бот (`bot/`) и Mini App (`miniapp/`) появятся на этапах 2 и 5.
+## Mini App
+
+Логика экранов клиента — `miniapp/src/client/`, общие тексты — `i18n.ts`, даты и цены — `format.ts`
+(время всегда по часовому поясу барбера), запросы к API — `api.ts`.
+
+```powershell
+cd miniapp
+npm install
+npm run dev        # http://localhost:5173, /api и /media пересылаются в Django (localhost:8000)
+npm test           # тесты логики
+npm run build      # сборка в miniapp/dist
+```
+
+Проверка в обычном браузере (без Telegram), только при `DJANGO_DEBUG=true`:
+
+```powershell
+python manage.py seed_demo                      # демо-барбер demo_barber и клиент 100000002
+python manage.py dev_init_data 100000002        # подписанный initData на 10 минут
+```
+
+Затем откройте `http://localhost:5173/?mode=client&barber=demo_barber#tgWebAppData=<вывод команды>`.
+Внутри Telegram Mini App работает только по HTTPS-адресу (`MINI_APP_URL` в `.env`).
 
 ## Запуск локально (Docker)
 
@@ -74,7 +96,7 @@ python manage.py create_invite      # одноразовая ссылка-при
 | GET | `/api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to=` | Свободное время (до 14 дней) |
 | POST | `/api/v1/client/barbers/<slug>/appointments` | Записаться (Idempotency-Key) |
 | GET | `/api/v1/client/appointments?when=upcoming\|past` | Мои записи у всех барберов |
-| POST | `/api/v1/client/appointments/<id>/reschedule` · `cancel` | Перенос не позднее чем за 12 ч, отмена — за 24 ч |
+| POST | `/api/v1/client/appointments/<id>/reschedule` · `cancel` | Перенос — один раз на запись и не позднее чем за 12 ч; отмена — за 24 ч |
 
 ## База данных и изоляция
 

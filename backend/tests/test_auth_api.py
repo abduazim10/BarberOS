@@ -62,6 +62,17 @@ def test_me_and_logout(login) -> None:  # type: ignore[no-untyped-def]
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
+def test_language_can_be_changed_from_mini_app(login) -> None:  # type: ignore[no-untyped-def]
+    client = login(779)
+    me = client.get("/api/v1/auth/me").json()["user"]
+    assert me["language"] == "ru" and me["has_verified_phone"] is False
+
+    changed = client.patch("/api/v1/auth/me", {"language": "uz"}, format="json")
+    assert changed.json()["user"]["language"] == "uz"
+    assert TelegramUser.objects.get(telegram_id=779).language_chosen_at is not None
+    assert client.patch("/api/v1/auth/me", {"language": "en"}, format="json").status_code == 400
+
+
 def test_expired_session_is_rejected(login) -> None:  # type: ignore[no-untyped-def]
     client = login(778)
     AuthSession.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
