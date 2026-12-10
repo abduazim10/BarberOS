@@ -13,6 +13,7 @@ urlpatterns = [
     path("api/v1/barber/", include("apps.schedule.urls")),
     path("api/v1/barber/", include("apps.clients.urls")),
     path("api/v1/barber/", include("apps.booking.urls_barber")),
+    path("api/v1/barber/", include("apps.finance.urls")),
     # Клиент в Mini App: карточка барбера, свободное время, запись, мои записи.
     path("api/v1/client/", include("apps.booking.urls_client")),
 ]

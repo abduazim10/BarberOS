@@ -119,3 +119,58 @@ export interface ClientHistory {
   total_spent: string;
   appointments: BarberAppointment[];
 }
+
+export interface ServiceStat {
+  service_id: string;
+  name: string;
+  count: number;
+  revenue: string;
+}
+
+/** Финансы и метрики за период (раздел 5.2). Суммы — целые сумы строкой. */
+export interface Analytics {
+  period: { date_from: string; date_to: string };
+  income: string;
+  income_prepayments: string;
+  income_payments: string;
+  refunds: { amount: string; clients: number };
+  expenses: string;
+  profit: string;
+  appointments: {
+    total: number;
+    completed: number;
+    no_show: number;
+    cancelled_by_client: number;
+    cancelled_by_barber: number;
+    expired: number;
+    upcoming: number;
+  };
+  average_check: string;
+  clients: { new: number; returning: number };
+  load: { booked_minutes: number; working_minutes: number; percent: number };
+  top_services: { by_count: ServiceStat[]; by_revenue: ServiceStat[] };
+}
+
+export type ExpenseCategory = "rent" | "supplies" | "tools" | "ads" | "other";
+
+export interface Expense {
+  id: string;
+  amount: string;
+  category: ExpenseCategory;
+  occurred_on: string;
+  comment: string;
+}
+
+/** Строка списка операций: деньги по записям или расход. */
+export interface Operation {
+  id: string;
+  type: "prepayment" | "payment" | "refund" | "expense";
+  amount: string;
+  at: string; // ISO-время операции или дата расхода
+  method?: "card_transfer" | "cash" | "card";
+  client?: string;
+  service?: string;
+  appointment_id?: string | null;
+  category?: ExpenseCategory;
+  comment?: string;
+}

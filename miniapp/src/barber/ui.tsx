@@ -6,11 +6,12 @@ import type { Language } from "../types";
 import { bt } from "./texts";
 import type { BarberAppointment } from "./types";
 
-export type Tab = "calendar" | "clients" | "services" | "more";
+export type Tab = "calendar" | "clients" | "finance" | "services" | "more";
 
-const TABS: { tab: Tab; label: "tab_calendar" | "tab_clients" | "tab_services" | "tab_more"; icon: string }[] = [
+const TABS: { tab: Tab; label: "tab_calendar" | "tab_clients" | "tab_finance" | "tab_services" | "tab_more"; icon: string }[] = [
   { tab: "calendar", label: "tab_calendar", icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" },
   { tab: "clients", label: "tab_clients", icon: "M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 19v-1a4 4 0 0 0-3-3.9M15 4.1a3 3 0 0 1 0 5.8" },
+  { tab: "finance", label: "tab_finance", icon: "M4 7h16v12H4zM4 7l2-3h12l2 3M16 13h.01" },
   { tab: "services", label: "tab_services", icon: "M6 6l12 12M6 18 18 6M7 4a2 2 0 1 1-3 3M20 17a2 2 0 1 1-3 3" },
   { tab: "more", label: "tab_more", icon: "M5 12h.01M12 12h.01M19 12h.01" },
 ];

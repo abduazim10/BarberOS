@@ -3,11 +3,14 @@
 import { request, upload } from "../api";
 import type { Availability } from "../types";
 import type {
+  Analytics,
   BarberAppointment,
   BarberClient,
   BarberService,
   BookingSettings,
   ClientHistory,
+  Expense,
+  Operation,
   Page,
   Photo,
   Profile,
@@ -54,6 +57,14 @@ export const barberApi = {
   unlinkClient: (id: string) => request<BarberClient>("POST", `${BASE}/clients/${id}/unlink`),
   setClientBlocked: (id: string, blocked: boolean) =>
     request<BarberClient>("POST", `${BASE}/clients/${id}/${blocked ? "block" : "unblock"}`),
+
+  // Финансы
+  analytics: (dateFrom: string, dateTo: string) =>
+    request<Analytics>("GET", `${BASE}/analytics`, { query: { date_from: dateFrom, date_to: dateTo } }),
+  operations: (dateFrom: string, dateTo: string) =>
+    request<Operation[]>("GET", `${BASE}/operations`, { query: { date_from: dateFrom, date_to: dateTo } }),
+  addExpense: (data: Omit<Expense, "id">) => request<Expense>("POST", `${BASE}/expenses`, { body: data }),
+  deleteExpense: (id: string) => request<void>("DELETE", `${BASE}/expenses/${id}`),
 
   // Записи
   appointments: (dateFrom: string, dateTo: string) =>

@@ -1,7 +1,7 @@
 /**
  * Кабинет барбера (раздел 3.9). Открывается кнопкой «Мой кабинет» в боте: ?mode=barber.
- * Вкладки: календарь, клиенты, услуги, «ещё» (профиль, график, выходные, правила записи).
- * Финансы и аналитика появятся на этапе 8, карта для предоплаты — на этапе 7.
+ * Вкладки: календарь, клиенты, финансы, услуги, «ещё» (профиль, график, выходные, правила записи).
+ * Финансы и аналитика — вкладка «Финансы» (раздел 5).
  */
 
 import { useCallback, useReducer, useState } from "react";
@@ -17,6 +17,8 @@ import { CalendarTab } from "./CalendarTab";
 import { ClientScreen } from "./ClientScreen";
 import { ClientList, NewClientForm } from "./ClientsTab";
 import { describeError } from "./errors";
+import { ExpenseForm } from "./ExpenseForm";
+import { FinanceTab } from "./FinanceTab";
 import { MoreTab } from "./MoreTab";
 import { barberNavigate, type BarberStep } from "./navigation";
 import { ProfileScreen } from "./ProfileScreen";
@@ -149,6 +151,18 @@ export function BarberApp({ lang, onLanguage }: Props) {
       return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
     case "rules":
       return <BookingRulesScreen lang={lang} onBack={back} />;
+    case "expense":
+      return (
+        <ExpenseForm
+          tz={tz}
+          lang={lang}
+          onBack={back}
+          onSaved={() => {
+            refresh();
+            back();
+          }}
+        />
+      );
     case "profile":
       return <ProfileScreen profile={current} lang={lang} onBack={back} onSaved={setProfile} />;
     case "tabs":
@@ -168,6 +182,7 @@ export function BarberApp({ lang, onLanguage }: Props) {
               <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "client", clientId: client.id })} />
             </div>
           )}
+          {tab === "finance" && <FinanceTab tz={tz} lang={lang} refreshKey={refreshKey} onAddExpense={() => open({ name: "expense" })} />}
           {tab === "services" && <ServicesTab lang={lang} refreshKey={refreshKey} onOpen={(service) => open({ name: "service", service })} />}
           {tab === "more" && <MoreTab profile={current} lang={lang} onLanguage={onLanguage} onOpen={(name) => open({ name })} />}
           <TabBar active={tab} lang={lang} onChange={setTab} />

@@ -143,3 +143,23 @@ describe("предоплата", async () => {
     expect(errorText("hold_expired", "Время на оплату истекло", "uz")).toBe(t("error_hold_expired", "uz"));
   });
 });
+
+describe("периоды финансов", async () => {
+  const { periodFor, shiftAnchor, canShift } = await import("./barber/periods");
+  const today = "2026-12-10"; // четверг
+
+  it("неделя и месяц — календарные", () => {
+    expect(periodFor("week", today)).toEqual({ from: "2026-12-07", to: "2026-12-13" });
+    expect(periodFor("month", today)).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(periodFor("yesterday", today)).toEqual({ from: "2026-12-09", to: "2026-12-09" });
+    expect(periodFor("days90", today)).toEqual({ from: "2026-09-12", to: "2026-12-10" });
+  });
+
+  it("стрелки листают назад, но не дальше текущего периода", () => {
+    const previousMonth = shiftAnchor("month", today, -1);
+    expect(periodFor("month", today, previousMonth)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(canShift("month", today, today, 1)).toBe(false);
+    expect(canShift("month", previousMonth, today, 1)).toBe(true);
+    expect(periodFor("week", today, shiftAnchor("week", today, -1)).from).toBe("2026-11-30");
+  });
+});

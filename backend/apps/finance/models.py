@@ -46,3 +46,33 @@ class MoneyEntry(TenantModel):
 
     def __str__(self) -> str:
         return f"MoneyEntry({self.kind}, {self.amount})"
+
+
+class ExpenseCategory(models.TextChoices):
+    """Готовый список категорий (D27), чтобы расходы можно было сравнивать между месяцами."""
+
+    RENT = "rent", "Аренда"
+    SUPPLIES = "supplies", "Расходники"
+    TOOLS = "tools", "Инструменты"
+    ADS = "ads", "Реклама"
+    OTHER = "other", "Прочее"
+
+
+class Expense(TenantModel):
+    """Расход барбера, который он вносит вручную (раздел 5.1)."""
+
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    category = models.CharField(max_length=12, choices=ExpenseCategory.choices)
+    occurred_on = models.DateField()
+    comment = models.CharField(max_length=500, blank=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-occurred_on", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0, amount__lte=1_000_000_000), name="expense_amount_range"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Expense({self.category}, {self.amount})"
