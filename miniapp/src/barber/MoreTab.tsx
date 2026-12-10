@@ -1,0 +1,69 @@
+import { useState } from "react";
+
+import { openExternalLink } from "../telegram";
+import type { Language } from "../types";
+import { LanguageSwitch } from "../ui";
+import { bt } from "./texts";
+import type { Profile } from "./types";
+import { Notice } from "./ui";
+
+type Screen = "profile" | "schedule" | "timeOff" | "rules";
+
+interface Props {
+  profile: Profile;
+  lang: Language;
+  onLanguage: (lang: Language) => void;
+  onOpen: (screen: Screen) => void;
+}
+
+/** Вкладка «Ещё»: ссылка для клиентов и настройки кабинета. */
+export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
+  const [copied, setCopied] = useState(false);
+  const link = profile.client_link;
+  const items: { screen: Screen; label: "profile" | "schedule" | "time_off" | "booking_rules" }[] = [
+    { screen: "profile", label: "profile" },
+    { screen: "schedule", label: "schedule" },
+    { screen: "timeOff", label: "time_off" },
+    { screen: "rules", label: "booking_rules" },
+  ];
+
+  return (
+    <div className="content">
+      <div className="nav-row">
+        <div>
+          <div className="nav-row__title">{profile.display_name}</div>
+          <div className="hint">@{profile.slug}</div>
+        </div>
+        <LanguageSwitch lang={lang} onChange={onLanguage} />
+      </div>
+
+      {link && (
+        <div className="card">
+          <div style={{ fontWeight: 700 }}>{bt("your_link", lang)}</div>
+          <div className="link-box">{link}</div>
+          {profile.status !== "active" && <div className="hint">{bt("link_after_activation", lang)}</div>}
+          <div className="actions">
+            <button type="button" className="button button--small" onClick={() => openExternalLink(`https://t.me/share/url?url=${encodeURIComponent(link)}`)}>
+              {bt("share", lang)}
+            </button>
+            <button
+              type="button"
+              className="button button--small button--secondary"
+              onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
+            >
+              {copied ? bt("copied", lang) : bt("copy", lang)}
+            </button>
+          </div>
+        </div>
+      )}
+      {profile.status === "pending_activation" && <Notice tone="info">{bt("pending_notice", lang)}</Notice>}
+
+      {items.map(({ screen, label }) => (
+        <button key={screen} type="button" className="list-row" onClick={() => onOpen(screen)}>
+          <span className="list-row__title">{bt(label, lang)}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      ))}
+    </div>
+  );
+}

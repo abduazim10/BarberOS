@@ -3,7 +3,7 @@
  * Mini App вход выполняется заново по свежему initData от Telegram.
  */
 
-import type { Availability, BarberCard, Language, MyAppointment, Session, User } from "./types";
+import type { Availability, BarberCard, Language, MyAppointment, Roles, Session, User } from "./types";
 
 /** Ошибка API в едином формате сервера: {"error": {"code", "message", "details"}}. */
 export class ApiError extends Error {
@@ -19,8 +19,9 @@ export class ApiError extends Error {
 
 let token: string | null = null;
 
-async function request<T>(
-  method: "GET" | "POST" | "PATCH",
+/** Запрос к API. Экспортирован для модулей кабинета барбера (barber/api.ts). */
+export async function request<T>(
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   options: { body?: unknown; query?: Record<string, string>; idempotencyKey?: string } = {},
 ): Promise<T> {
@@ -46,9 +47,27 @@ async function request<T>(
   return payload as T;
 }
 
+/** Загрузка файла (multipart/form-data), например фото места. */
+export async function upload<T>(path: string, field: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append(field, file);
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let response: Response;
+  try {
+    response = await fetch(path, { method: "POST", headers, body: form });
+  } catch {
+    throw new ApiError(0, "network", "Нет соединения с сервером");
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw toApiError(response.status, payload);
+  return payload as T;
+}
+
 export function toApiError(status: number, payload: unknown): ApiError {
-  const error = (payload as { error?: { code?: string; message?: string; details?: unknown } })?.error;
-  return new ApiError(status, error?.code ?? "error", error?.message ?? "Ошибка сервера", error?.details);
+  const error = (payload as { error?: { code?: string; message?: string; details?: unknown; fields?: unknown } })?.error;
+  // details — данные бизнес-ошибки (например, мешающие записи); fields — ошибки полей формы.
+  return new ApiError(status, error?.code ?? "error", error?.message ?? "Ошибка сервера", error?.details ?? error?.fields);
 }
 
 /** Уникальный ключ для Idempotency-Key: повтор того же запроса не создаст вторую запись. */
@@ -58,11 +77,11 @@ export function newIdempotencyKey(): string {
 
 export const api = {
   async login(initData: string): Promise<Session> {
-    const result = await request<{ token: string; user: User }>("POST", "/api/v1/auth/telegram", {
+    const result = await request<{ token: string; user: User; roles: Roles }>("POST", "/api/v1/auth/telegram", {
       body: { init_data: initData },
     });
     token = result.token;
-    return { token: result.token, user: result.user };
+    return { token: result.token, user: result.user, roles: result.roles };
   },
 
   setLanguage(language: Language): Promise<{ user: User }> {

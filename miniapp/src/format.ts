@@ -71,6 +71,34 @@ export function formatDuration(minutes: number, lang: Language): string {
   return parts.join(" ");
 }
 
+/**
+ * Момент времени «день + часы:минуты по часам барбера» в виде ISO с часовым поясом.
+ * Пример: zonedIso("2026-12-14", "11:00", "Asia/Tashkent") → "2026-12-14T11:00:00+05:00".
+ * Сервер принимает только время с поясом, поэтому смещение берём из правил пояса на эту дату.
+ */
+export function zonedIso(day: string, hhmm: string, timeZone: string): string {
+  const roughMoment = new Date(`${day}T${hhmm}:00Z`);
+  const zoneName = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+    .formatToParts(roughMoment)
+    .find((part) => part.type === "timeZoneName")?.value;
+  // "GMT+05:00" → "+05:00"; для UTC Intl пишет просто "GMT".
+  const offset = zoneName && zoneName !== "GMT" ? zoneName.replace("GMT", "") : "+00:00";
+  return `${day}T${hhmm}:00${offset}`;
+}
+
+/** Первый день месяца (YYYY-MM-01) и число дней в нём. */
+export function monthBounds(day: string): { first: string; days: number } {
+  const date = new Date(`${day.slice(0, 7)}-01T00:00:00Z`);
+  const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
+  return { first: date.toISOString().slice(0, 10), days: Math.round((next.getTime() - date.getTime()) / 86_400_000) };
+}
+
+/** Понедельник недели, в которую входит день. */
+export function weekStart(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 — воскресенье
+  return addDays(day, -((weekday + 6) % 7));
+}
+
 /** Сколько часов осталось до начала записи (может быть отрицательным). */
 export function hoursUntil(iso: string, now: Date = new Date()): number {
   return (new Date(iso).getTime() - now.getTime()) / HOUR_MS;

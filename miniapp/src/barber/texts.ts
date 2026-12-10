@@ -1,0 +1,219 @@
+/**
+ * Тексты кабинета барбера на русском и узбекском (латиница).
+ * Отдельно от клиентских (../i18n.ts), чтобы оба файла оставались обозримыми.
+ * Узбекские тексты стоит вычитать носителю языка.
+ */
+
+import type { Language } from "../types";
+
+const TEXTS = {
+  // Меню
+  tab_calendar: { ru: "Календарь", uz: "Kalendar" },
+  tab_clients: { ru: "Клиенты", uz: "Mijozlar" },
+  tab_services: { ru: "Услуги", uz: "Xizmatlar" },
+  tab_more: { ru: "Ещё", uz: "Yana" },
+  pending_notice: {
+    ru: "Кабинет ждёт активации администратором. Клиенты пока не могут записаться, но всё можно настроить.",
+    uz: "Kabinet administrator tomonidan faollashtirilishini kutmoqda. Mijozlar hozircha yozila olmaydi, lekin hammasini sozlash mumkin.",
+  },
+  stopped_notice: {
+    ru: "Подписка остановлена. Свяжитесь с администратором.",
+    uz: "Obuna to‘xtatilgan. Administrator bilan bog‘laning.",
+  },
+  save: { ru: "Сохранить", uz: "Saqlash" },
+  saved: { ru: "Сохранено", uz: "Saqlandi" },
+  delete: { ru: "Удалить", uz: "O‘chirish" },
+  cancel_action: { ru: "Отмена", uz: "Bekor" },
+  back_to_list: { ru: "Готово", uz: "Tayyor" },
+
+  // Календарь
+  view_day: { ru: "День", uz: "Kun" },
+  view_week: { ru: "Неделя", uz: "Hafta" },
+  view_month: { ru: "Месяц", uz: "Oy" },
+  today: { ru: "Сегодня", uz: "Bugun" },
+  new_appointment: { ru: "Записать клиента", uz: "Mijozni yozish" },
+  no_appointments_day: { ru: "Записей нет", uz: "Yozuvlar yo‘q" },
+  unmarked: { ru: "Не отмечено", uz: "Belgilanmagan" },
+  status_cancelled_by_client: { ru: "Отменил клиент", uz: "Mijoz bekor qildi" },
+  status_cancelled_by_you: { ru: "Отменена вами", uz: "Siz bekor qildingiz" },
+
+  // Запись
+  appointment: { ru: "Запись", uz: "Yozuv" },
+  field_client: { ru: "Клиент", uz: "Mijoz" },
+  field_phone: { ru: "Телефон", uz: "Telefon" },
+  field_service: { ru: "Услуга", uz: "Xizmat" },
+  field_when: { ru: "Когда", uz: "Qachon" },
+  field_price: { ru: "Стоимость", uz: "Narxi" },
+  field_payment: { ru: "Оплата", uz: "To‘lov" },
+  field_source: { ru: "Кто записал", uz: "Kim yozdi" },
+  source_client: { ru: "Клиент сам", uz: "Mijozning o‘zi" },
+  source_barber: { ru: "Вы", uz: "Siz" },
+  cash: { ru: "Наличные", uz: "Naqd" },
+  card: { ru: "Карта", uz: "Karta" },
+  came: { ru: "Пришёл", uz: "Keldi" },
+  no_show: { ru: "Не пришёл", uz: "Kelmadi" },
+  how_paid: { ru: "Как клиент оплатил?", uz: "Mijoz qanday to‘ladi?" },
+  reschedule: { ru: "Перенести", uz: "Ko‘chirish" },
+  cancel_appointment: { ru: "Отменить запись", uz: "Yozuvni bekor qilish" },
+  cancel_reason: { ru: "Причина — её получит клиент", uz: "Sabab — uni mijoz oladi" },
+  cancel_with_reason: { ru: "Отменить с этой причиной", uz: "Shu sabab bilan bekor qilish" },
+  no_telegram_hint: {
+    ru: "Клиент без Telegram — уведомление ему не придёт.",
+    uz: "Mijozda Telegram yo‘q — unga xabar bormaydi.",
+  },
+  call_client: { ru: "Позвонить", uz: "Qo‘ng‘iroq qilish" },
+
+  // Ручная запись
+  pick_client: { ru: "Кого записать?", uz: "Kimni yozamiz?" },
+  search_client: { ru: "Имя или телефон", uz: "Ism yoki telefon" },
+  new_client: { ru: "Новый клиент", uz: "Yangi mijoz" },
+  client_name: { ru: "Имя", uz: "Ism" },
+  phone_optional: { ru: "Телефон (необязательно)", uz: "Telefon (ixtiyoriy)" },
+  add_client: { ru: "Добавить клиента", uz: "Mijoz qo‘shish" },
+  pick_service: { ru: "Услуга", uz: "Xizmat" },
+  pick_time: { ru: "Дата и время", uz: "Sana va vaqt" },
+  free_time: { ru: "Свободное время по графику", uz: "Jadval bo‘yicha bo‘sh vaqt" },
+  other_time: { ru: "Или укажите время вручную", uz: "Yoki vaqtni qo‘lda kiriting" },
+  any_time_hint: {
+    ru: "Вы можете записать и вне графика, но не на выходной и не поверх другой записи.",
+    uz: "Jadvaldan tashqari ham yozish mumkin, lekin dam olish kuniga va boshqa yozuv ustiga emas.",
+  },
+  book_client: { ru: "Записать", uz: "Yozish" },
+  move_here: { ru: "Перенести сюда", uz: "Shu yerga ko‘chirish" },
+  no_free_time: { ru: "По графику свободного времени нет", uz: "Jadval bo‘yicha bo‘sh vaqt yo‘q" },
+
+  // Клиенты
+  no_clients: {
+    ru: "Клиентов пока нет. Они появятся, когда запишутся по вашей ссылке.",
+    uz: "Hozircha mijozlar yo‘q. Ular havolangiz orqali yozilganda paydo bo‘ladi.",
+  },
+  badge_blocked: { ru: "Заблокирован", uz: "Bloklangan" },
+  badge_telegram: { ru: "Telegram", uz: "Telegram" },
+  badge_no_telegram: { ru: "Без Telegram", uz: "Telegramsiz" },
+  visits: { ru: "Визиты", uz: "Tashriflar" },
+  no_shows: { ru: "Неявки", uz: "Kelmaganlar" },
+  total_spent: { ru: "Сумма", uz: "Jami" },
+  notes: { ru: "Заметки (видите только вы)", uz: "Eslatmalar (faqat siz ko‘rasiz)" },
+  history: { ru: "История записей", uz: "Yozuvlar tarixi" },
+  no_history: { ru: "Записей ещё не было", uz: "Hali yozuvlar bo‘lmagan" },
+  block: { ru: "Заблокировать", uz: "Bloklash" },
+  unblock: { ru: "Разблокировать", uz: "Blokdan chiqarish" },
+  block_hint: {
+    ru: "Заблокированный клиент не сможет сам записаться к вам.",
+    uz: "Bloklangan mijoz sizga o‘zi yozila olmaydi.",
+  },
+  link_title: { ru: "Подключить к боту", uz: "Botga ulash" },
+  link_hint: {
+    ru: "Отправьте клиенту ссылку. Он откроет её в Telegram и подтвердит номер — привязка только при совпадении номера.",
+    uz: "Mijozga havolani yuboring. U Telegramda ochib, raqamini tasdiqlaydi — ulanish faqat raqam mos kelsa.",
+  },
+  get_link: { ru: "Получить ссылку", uz: "Havolani olish" },
+  share: { ru: "Поделиться", uz: "Ulashish" },
+  copy: { ru: "Скопировать", uz: "Nusxalash" },
+  copied: { ru: "Скопировано", uz: "Nusxalandi" },
+  unlink: { ru: "Отвязать Telegram", uz: "Telegramni uzish" },
+
+  // Услуги
+  add_service: { ru: "Добавить услугу", uz: "Xizmat qo‘shish" },
+  service: { ru: "Услуга", uz: "Xizmat" },
+  service_name: { ru: "Название", uz: "Nomi" },
+  description: { ru: "Описание", uz: "Tavsif" },
+  price_sum: { ru: "Цена, сум", uz: "Narxi, so‘m" },
+  duration_min: { ru: "Длительность, мин", uz: "Davomiyligi, daq" },
+  buffer_before: { ru: "Перерыв до, мин", uz: "Oldin tanaffus, daq" },
+  buffer_after: { ru: "Перерыв после, мин", uz: "Keyin tanaffus, daq" },
+  buffer_hint: {
+    ru: "Перерывы — время на подготовку и уборку. Клиент их не видит, но они занимают ваше время.",
+    uz: "Tanaffuslar — tayyorgarlik va tozalash vaqti. Mijoz ularni ko‘rmaydi, lekin ular vaqtingizni egallaydi.",
+  },
+  service_active: { ru: "Доступна для записи", uz: "Yozilish uchun ochiq" },
+  archive_service: { ru: "Удалить услугу", uz: "Xizmatni o‘chirish" },
+  archive_confirm: {
+    ru: "Удалить услугу? Уже созданные записи сохранятся.",
+    uz: "Xizmat o‘chirilsinmi? Mavjud yozuvlar saqlanadi.",
+  },
+  no_services: {
+    ru: "Добавьте первую услугу — без неё клиенты не смогут записаться.",
+    uz: "Birinchi xizmatni qo‘shing — usiz mijozlar yozila olmaydi.",
+  },
+  badge_hidden: { ru: "Скрыта", uz: "Yashirin" },
+
+  // Ещё
+  profile: { ru: "Профиль и место", uz: "Profil va joy" },
+  schedule: { ru: "График работы", uz: "Ish jadvali" },
+  time_off: { ru: "Выходные и отпуска", uz: "Dam olish kunlari" },
+  booking_rules: { ru: "Правила записи", uz: "Yozilish qoidalari" },
+  your_link: { ru: "Ваша ссылка для клиентов", uz: "Mijozlar uchun havolangiz" },
+  link_after_activation: {
+    ru: "Ссылка заработает после активации кабинета.",
+    uz: "Havola kabinet faollashtirilgandan keyin ishlaydi.",
+  },
+
+  // График
+  works: { ru: "Работаю", uz: "Ishlayman" },
+  day_off: { ru: "Выходной", uz: "Dam olish" },
+  with_break: { ru: "Перерыв", uz: "Tanaffus" },
+  time_from: { ru: "с", uz: "dan" },
+  time_to: { ru: "до", uz: "gacha" },
+  save_schedule: { ru: "Сохранить график", uz: "Jadvalni saqlash" },
+  schedule_hint: {
+    ru: "Новый график действует для новых записей. Уже созданные записи не меняются.",
+    uz: "Yangi jadval yangi yozuvlar uchun amal qiladi. Mavjud yozuvlar o‘zgarmaydi.",
+  },
+
+  // Выходные
+  add_time_off: { ru: "Добавить выходной или отпуск", uz: "Dam olish yoki ta’til qo‘shish" },
+  date_from: { ru: "С", uz: "Dan" },
+  date_to: { ru: "По", uz: "Gacha" },
+  note: { ru: "Комментарий (необязательно)", uz: "Izoh (ixtiyoriy)" },
+  no_time_off: { ru: "Выходных не запланировано", uz: "Dam olish kunlari rejalashtirilmagan" },
+  conflicts_title: {
+    ru: "На эти дни уже есть записи. Перенесите или отмените их, затем отметьте выходной:",
+    uz: "Bu kunlarda yozuvlar bor. Ularni ko‘chiring yoki bekor qiling, so‘ng dam olishni belgilang:",
+  },
+
+  // Правила записи
+  slot_step: { ru: "Шаг времени, мин", uz: "Vaqt qadami, daq" },
+  slot_step_hint: {
+    ru: "Через сколько минут предлагать время клиенту: 10:00, 10:15, 10:30…",
+    uz: "Mijozga vaqtni necha daqiqadan taklif qilish: 10:00, 10:15, 10:30…",
+  },
+  min_lead: { ru: "Не раньше чем за", uz: "Kamida oldin" },
+  min_lead_hint: {
+    ru: "Минимальное время между записью и началом визита.",
+    uz: "Yozilish va tashrif boshlanishi orasidagi eng kam vaqt.",
+  },
+  max_advance: { ru: "Запись открыта на, дней вперёд", uz: "Necha kun oldinga yozilish mumkin" },
+  lead_none: { ru: "Без ограничения", uz: "Cheklovsiz" },
+  minutes_short: { ru: "{m} мин", uz: "{m} daq" },
+  hours_short: { ru: "{h} ч", uz: "{h} soat" },
+
+  // Профиль
+  display_name: { ru: "Имя для клиентов", uz: "Mijozlar uchun ism" },
+  about: { ru: "О себе", uz: "O‘zingiz haqingizda" },
+  place: { ru: "Как найти (вход, этаж, ориентиры)", uz: "Qanday topish mumkin (kirish, qavat, mo‘ljal)" },
+  address: { ru: "Адрес", uz: "Manzil" },
+  map_point: { ru: "Точка на карте: широта и долгота", uz: "Xaritadagi nuqta: kenglik va uzunlik" },
+  map_hint: {
+    ru: "Например 41.285, 69.203. Координаты видны в Яндекс Картах, если нажать на место.",
+    uz: "Masalan 41.285, 69.203. Yandex Xaritada joyni bossangiz, koordinatalar ko‘rinadi.",
+  },
+  latitude: { ru: "Широта", uz: "Kenglik" },
+  longitude: { ru: "Долгота", uz: "Uzunlik" },
+  slug: { ru: "Адрес ссылки (латиница, цифры, _)", uz: "Havola manzili (lotin, raqam, _)" },
+  photos: { ru: "Фото (до 6)", uz: "Rasmlar (6 tagacha)" },
+  add_photo: { ru: "Добавить фото", uz: "Rasm qo‘shish" },
+} satisfies Record<string, Record<Language, string>>;
+
+export type BarberTextKey = keyof typeof TEXTS;
+
+export function bt(key: BarberTextKey, lang: Language, values: Record<string, string> = {}): string {
+  const template = TEXTS[key][lang] ?? TEXTS[key].ru;
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
+}
+
+/** Дни недели в порядке сервера: 0 — понедельник … 6 — воскресенье. */
+export const WEEKDAYS_MONDAY_FIRST: Record<Language, string[]> = {
+  ru: ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"],
+  uz: ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"],
+};

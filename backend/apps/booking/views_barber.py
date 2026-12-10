@@ -19,9 +19,10 @@ from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
 
-from .models import Appointment, Party
+from .models import Appointment, AppointmentStatus, Party
 from .serializers import (
     AppointmentSerializer,
+    AttendanceSerializer,
     BarberCreateAppointmentSerializer,
     CancelSerializer,
     RescheduleSerializer,
@@ -29,7 +30,13 @@ from .serializers import (
     parse_days,
     parse_uuid,
 )
-from .services import cancel_appointment, client_free_starts, create_appointment, reschedule_appointment
+from .services import (
+    cancel_appointment,
+    client_free_starts,
+    create_appointment,
+    mark_attendance,
+    reschedule_appointment,
+)
 
 MAX_AVAILABILITY_DAYS = 14
 
@@ -115,3 +122,48 @@ class BarberCancelView(BarberScopedMixin, APIView):
             actor_telegram_id=request_user(request).telegram_id,
         )
         return Response(AppointmentSerializer(appointment).data)
+
+
+class BarberAttendanceView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/appointments/<id>/attendance — «пришёл» с оплатой или «не пришёл».
+
+    То же действие, что кнопки «Клиент пришёл?» в боте, — для записей, которые не отметили вовремя.
+    """
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request, appointment_id: UUID) -> Response:
+        serializer = AttendanceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        appointment = mark_attendance(
+            get_object_or_404(Appointment.objects.all(), pk=appointment_id),
+            came=serializer.validated_data["came"],
+            payment_method=serializer.validated_data["payment_method"],
+            actor_telegram_id=request_user(request).telegram_id,
+        )
+        return Response(AppointmentSerializer(Appointment.objects.select_related("client").get(pk=appointment.pk)).data)
+
+
+class ClientHistoryView(BarberScopedMixin, APIView):
+    """GET /api/v1/barber/clients/<id>/appointments — история записей клиента и итоги для карточки."""
+
+    permission_classes = [IsBarber]
+    HISTORY_LIMIT = 100
+
+    def get(self, request: Request, client_id: UUID) -> Response:
+        client = get_object_or_404(Client.objects.all(), pk=client_id)  # только клиенты этого барбера
+        appointments = list(
+            Appointment.objects.filter(client=client)
+            .select_related("client")
+            .order_by("-start_at")[: self.HISTORY_LIMIT]
+        )
+        completed = [item for item in appointments if item.status == AppointmentStatus.COMPLETED]
+        return Response(
+            {
+                "visits": len(completed),
+                "no_shows": sum(1 for item in appointments if item.status == AppointmentStatus.NO_SHOW),
+                # Сумма по цене услуг завершённых визитов; точный учёт с предоплатами — этап 8.
+                "total_spent": str(sum((item.price for item in completed), start=0)),
+                "appointments": AppointmentSerializer(appointments, many=True).data,
+            }
+        )

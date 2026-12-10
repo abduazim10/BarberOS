@@ -85,3 +85,49 @@ describe("перенос один раз", () => {
     expect(errorText("reschedule_limit", "Запись уже переносилась", "uz")).toBe(t("already_rescheduled", "uz"));
   });
 });
+
+describe("кабинет барбера", async () => {
+  const { zonedIso, weekStart, monthBounds } = await import("./format");
+  const { periodOf } = await import("./barber/CalendarTab");
+  const { toDayForms, toWorkDays } = await import("./barber/SettingsScreens");
+  const { barberNavigate } = await import("./barber/navigation");
+  const { isUnmarked } = await import("./barber/ui");
+
+  it("время, введённое вручную, получает часовой пояс барбера", () => {
+    expect(zonedIso("2026-12-14", "11:00", "Asia/Tashkent")).toBe("2026-12-14T11:00:00+05:00");
+    expect(zonedIso("2026-12-14", "11:00", "UTC")).toBe("2026-12-14T11:00:00+00:00");
+  });
+
+  it("периоды календаря: неделя с понедельника, месяц целиком", () => {
+    expect(weekStart("2026-12-17")).toBe("2026-12-14");
+    expect(periodOf("week", "2026-12-20")).toEqual(["2026-12-14", "2026-12-20"]);
+    expect(periodOf("month", "2026-02-10")).toEqual(["2026-02-01", "2026-02-28"]);
+    expect(monthBounds("2028-02-03").days).toBe(29);
+  });
+
+  it("график: форма ↔ данные сервера без потерь", () => {
+    const days = [
+      { weekday: 0, start_time: "10:00:00", end_time: "20:00:00", break_start: "13:00:00", break_end: "14:00:00" },
+      { weekday: 5, start_time: "11:00:00", end_time: "18:00:00", break_start: null, break_end: null },
+    ];
+    const forms = toDayForms(days);
+    expect(forms[6].works).toBe(false);
+    expect(toWorkDays(forms)).toEqual([
+      { weekday: 0, start_time: "10:00", end_time: "20:00", break_start: "13:00", break_end: "14:00" },
+      { weekday: 5, start_time: "11:00", end_time: "18:00", break_start: null, break_end: null },
+    ]);
+  });
+
+  it("«назад» не снимает вкладки; «домой» возвращает к ним", () => {
+    const tabs = { name: "tabs" as const };
+    expect(barberNavigate([tabs], { type: "back" })).toEqual([tabs]);
+    expect(barberNavigate([tabs, { name: "schedule" }], { type: "home" })).toEqual([tabs]);
+  });
+
+  it("прошедшая неотмеченная запись видна как «не отмечено»", () => {
+    const base = { status: "confirmed", end_at: "2026-12-10T10:00:00Z" } as Parameters<typeof isUnmarked>[0];
+    expect(isUnmarked(base, new Date("2026-12-10T11:00:00Z"))).toBe(true);
+    expect(isUnmarked(base, new Date("2026-12-10T09:00:00Z"))).toBe(false);
+    expect(isUnmarked({ ...base, status: "completed" }, new Date("2026-12-10T11:00:00Z"))).toBe(false);
+  });
+});

@@ -1,0 +1,111 @@
+/** Данные кабинета барбера (см. README, раздел «API кабинета барбера»). */
+
+import type { AppointmentStatus } from "../types";
+
+export interface Profile {
+  slug: string;
+  display_name: string;
+  description: string;
+  place_description: string;
+  address: string;
+  latitude: string | null;
+  longitude: string | null;
+  timezone: string;
+  status: "pending_activation" | "active" | "stopped" | "pending_deletion";
+  active_until: string | null;
+  client_link: string | null;
+}
+
+export interface Photo {
+  id: string;
+  url: string;
+  sort_order: number;
+}
+
+export interface BarberService {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  duration_min: number;
+  buffer_before_min: number;
+  buffer_after_min: number;
+  prepayment_type: "none" | "fixed" | "percent";
+  prepayment_value: string | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface WorkDay {
+  weekday: number; // 0 — понедельник … 6 — воскресенье
+  start_time: string; // "10:00:00"
+  end_time: string;
+  break_start: string | null;
+  break_end: string | null;
+}
+
+export interface TimeOff {
+  id: string;
+  starts_on: string;
+  ends_on: string;
+  note: string;
+}
+
+export interface BookingSettings {
+  slot_step_min: number;
+  min_lead_min: number;
+  max_advance_days: number;
+}
+
+export interface ClientShort {
+  id: string;
+  name: string;
+  phone: string;
+  has_telegram: boolean;
+}
+
+export interface BarberClient {
+  id: string;
+  name: string;
+  phone: string;
+  phone_source: "" | "telegram" | "barber";
+  notes: string;
+  is_blocked: boolean;
+  created_by: "client" | "barber";
+  has_telegram: boolean;
+  has_active_link: boolean;
+  linked_at: string | null;
+  created_at: string;
+}
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface BarberAppointment {
+  id: string;
+  client: ClientShort;
+  service_id: string;
+  service_name: string;
+  price: string;
+  duration_min: number;
+  start_at: string;
+  end_at: string;
+  status: AppointmentStatus;
+  created_by: "client" | "barber";
+  cancelled_by: "" | "client" | "barber" | "system";
+  cancel_reason: string;
+  version: number;
+  payment_method: "" | "cash" | "card";
+  attendance_marked_at: string | null;
+}
+
+export interface ClientHistory {
+  visits: number;
+  no_shows: number;
+  total_spent: string;
+  appointments: BarberAppointment[];
+}

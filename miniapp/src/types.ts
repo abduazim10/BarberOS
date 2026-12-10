@@ -10,9 +10,16 @@ export interface User {
   has_verified_phone: boolean;
 }
 
+export interface Roles {
+  is_admin: boolean;
+  /** Кабинет барбера, если пользователь — барбер. */
+  barber: { workspace_id: string; slug: string; status: "pending_activation" | "active" | "stopped" | "pending_deletion" } | null;
+}
+
 export interface Session {
   token: string;
   user: User;
+  roles: Roles;
 }
 
 export interface Service {

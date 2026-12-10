@@ -412,3 +412,45 @@ def test_barber_reschedule_does_not_use_up_client_attempt(barber_setup, login) -
         format="json",
     )
     assert by_client.status_code == 200, by_client.content
+
+
+# --- Кабинет: отметка прихода из календаря и история клиента ------------------------
+
+
+@pytest.mark.django_db
+def test_barber_marks_attendance_from_calendar_and_sees_client_history(barber_setup, login) -> None:  # type: ignore[no-untyped-def]
+    workspace, service = barber_setup()
+    user = client_user()
+    client_api, barber_api = login(user.telegram_id), login(workspace.owner.telegram_id)
+    appointment_id = book(client_api, workspace, service, at(local_day(3), 11)).json()["id"]
+
+    too_early = barber_api.post(
+        f"/api/v1/barber/appointments/{appointment_id}/attendance", {"came": False}, format="json"
+    )
+    assert too_early.json()["error"]["code"] == "mark_too_early"
+
+    begin = timezone.now() - timedelta(hours=3)
+    with tenant.tenant_context(workspace.id):
+        Appointment.objects.filter(pk=appointment_id).update(
+            start_at=begin, end_at=begin + timedelta(hours=1), blocked_from=begin, blocked_to=begin + timedelta(hours=1)
+        )
+    no_method = barber_api.post(
+        f"/api/v1/barber/appointments/{appointment_id}/attendance", {"came": True}, format="json"
+    )
+    assert no_method.status_code == 400
+    done = barber_api.post(
+        f"/api/v1/barber/appointments/{appointment_id}/attendance",
+        {"came": True, "payment_method": "card"},
+        format="json",
+    )
+    assert done.status_code == 200, done.content
+    assert done.json()["status"] == "completed" and done.json()["payment_method"] == "card"
+
+    client_id = done.json()["client"]["id"]
+    history = barber_api.get(f"/api/v1/barber/clients/{client_id}/appointments").json()
+    assert history["visits"] == 1 and history["total_spent"] == "120000.00"
+    assert [item["id"] for item in history["appointments"]] == [appointment_id]
+
+    other_workspace, _ = barber_setup()
+    other_api = login(other_workspace.owner.telegram_id)
+    assert other_api.get(f"/api/v1/barber/clients/{client_id}/appointments").status_code == 404

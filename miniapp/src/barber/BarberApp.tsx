@@ -1,0 +1,232 @@
+/**
+ * Кабинет барбера (раздел 3.9). Открывается кнопкой «Мой кабинет» в боте: ?mode=barber.
+ * Вкладки: календарь, клиенты, услуги, «ещё» (профиль, график, выходные, правила записи).
+ * Финансы и аналитика появятся на этапе 8, карта для предоплаты — на этапе 7.
+ */
+
+import { useCallback, useReducer, useState } from "react";
+
+import { newIdempotencyKey } from "../api";
+import { formatDuration, formatPrice } from "../format";
+import type { Language } from "../types";
+import { Message, ScreenHeader, Spinner } from "../ui";
+import { useLoad } from "../useLoad";
+import { AppointmentScreen } from "./AppointmentScreen";
+import { barberApi } from "./api";
+import { CalendarTab } from "./CalendarTab";
+import { ClientScreen } from "./ClientScreen";
+import { ClientList, NewClientForm } from "./ClientsTab";
+import { describeError } from "./errors";
+import { MoreTab } from "./MoreTab";
+import { barberNavigate, type BarberStep } from "./navigation";
+import { ProfileScreen } from "./ProfileScreen";
+import { ServiceForm, ServicesTab } from "./ServicesTab";
+import { BookingRulesScreen, ScheduleScreen, TimeOffScreen } from "./SettingsScreens";
+import { bt } from "./texts";
+import { TimePicker } from "./TimePicker";
+import type { BarberAppointment, BarberService, Profile } from "./types";
+import { Notice, TabBar, type Tab } from "./ui";
+
+interface Props {
+  lang: Language;
+  onLanguage: (lang: Language) => void;
+}
+
+export function BarberApp({ lang, onLanguage }: Props) {
+  const profileLoad = useLoad(() => barberApi.profile(), []);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [tab, setTab] = useState<Tab>("calendar");
+  const [stack, dispatch] = useReducer(barberNavigate, [{ name: "tabs" } as BarberStep]);
+  // Меняется после любого изменения данных — вкладки перечитывают свои списки.
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
+  const back = useCallback(() => dispatch({ type: "back" }), []);
+  const open = (step: BarberStep) => dispatch({ type: "open", step });
+
+  const current = profile ?? profileLoad.data;
+  if (profileLoad.error) {
+    const stopped = profileLoad.error.code === "subscription_stopped";
+    return <Message text={stopped ? bt("stopped_notice", lang) : describeError(profileLoad.error, lang)} />;
+  }
+  if (!current) return <Spinner />;
+  const tz = current.timezone;
+  const step = stack[stack.length - 1];
+
+  switch (step.name) {
+    case "appointment":
+      return (
+        <AppointmentScreen
+          appointment={step.appointment}
+          tz={tz}
+          lang={lang}
+          onBack={back}
+          onChanged={(updated) => {
+            refresh();
+            back();
+            open({ name: "appointment", appointment: updated });
+          }}
+          onReschedule={(appointment) => open({ name: "reschedule", appointment })}
+          onOpenClient={(clientId) => open({ name: "client", clientId })}
+        />
+      );
+    case "reschedule":
+      return (
+        <TimePicker
+          title={bt("reschedule", lang)}
+          subtitle={`${step.appointment.client.name} · ${step.appointment.service_name}`}
+          serviceId={step.appointment.service_id}
+          durationMin={step.appointment.duration_min}
+          tz={tz}
+          lang={lang}
+          submitLabel={bt("move_here", lang)}
+          onBack={back}
+          onSubmit={async (startIso) => {
+            const updated = await barberApi.reschedule(step.appointment.id, startIso);
+            refresh();
+            dispatch({ type: "home" });
+            open({ name: "appointment", appointment: updated });
+          }}
+        />
+      );
+    case "pickClient":
+      return (
+        <div className="screen screen--no-footer">
+          <ScreenHeader title={bt("pick_client", lang)} onBack={back} />
+          <div className="content">
+            <NewClientForm lang={lang} onCreated={(client) => open({ name: "pickService", client })} />
+            <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "pickService", client })} />
+          </div>
+        </div>
+      );
+    case "pickService":
+      return <PickService lang={lang} clientName={step.client.name} onBack={back} onPick={(service) => open({ name: "pickTime", client: step.client, service })} />;
+    case "pickTime":
+      return (
+        <NewAppointmentTime
+          key={`${step.client.id}:${step.service.id}`}
+          lang={lang}
+          tz={tz}
+          step={step}
+          onBack={back}
+          onBooked={(appointment) => {
+            refresh();
+            setTab("calendar");
+            dispatch({ type: "home" });
+            open({ name: "appointment", appointment });
+          }}
+        />
+      );
+    case "client":
+      return (
+        <ClientScreen
+          clientId={step.clientId}
+          tz={tz}
+          lang={lang}
+          onBack={() => {
+            refresh();
+            back();
+          }}
+          onOpenAppointment={(appointment) => open({ name: "appointment", appointment })}
+          onBook={(client) => open({ name: "pickService", client })}
+        />
+      );
+    case "service":
+      return (
+        <ServiceForm
+          service={step.service}
+          lang={lang}
+          onBack={back}
+          onSaved={() => {
+            refresh();
+            back();
+          }}
+        />
+      );
+    case "schedule":
+      return <ScheduleScreen lang={lang} onBack={back} />;
+    case "timeOff":
+      return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
+    case "rules":
+      return <BookingRulesScreen lang={lang} onBack={back} />;
+    case "profile":
+      return <ProfileScreen profile={current} lang={lang} onBack={back} onSaved={setProfile} />;
+    case "tabs":
+      return (
+        <div className="screen screen--tabs">
+          <header className="topbar">
+            <div className="brand">
+              <div className="brand__mark" aria-hidden="true">B</div>
+              <span className="topbar__title">{bt(`tab_${tab}`, lang)}</span>
+            </div>
+          </header>
+          {tab === "calendar" && (
+            <CalendarTab tz={tz} lang={lang} refreshKey={refreshKey} onOpen={(appointment) => open({ name: "appointment", appointment })} onNew={() => open({ name: "pickClient" })} />
+          )}
+          {tab === "clients" && (
+            <div className="content">
+              <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "client", clientId: client.id })} />
+            </div>
+          )}
+          {tab === "services" && <ServicesTab lang={lang} refreshKey={refreshKey} onOpen={(service) => open({ name: "service", service })} />}
+          {tab === "more" && <MoreTab profile={current} lang={lang} onLanguage={onLanguage} onOpen={(name) => open({ name })} />}
+          <TabBar active={tab} lang={lang} onChange={setTab} />
+        </div>
+      );
+  }
+}
+
+function PickService({ lang, clientName, onBack, onPick }: { lang: Language; clientName: string; onBack: () => void; onPick: (service: BarberService) => void }) {
+  const { data, error } = useLoad(() => barberApi.services(), []);
+  const available = data?.filter((service) => service.is_active) ?? [];
+  return (
+    <div className="screen screen--no-footer">
+      <ScreenHeader title={bt("pick_service", lang)} subtitle={clientName} onBack={onBack} />
+      <div className="content">
+        {error && <Notice>{describeError(error, lang)}</Notice>}
+        {!data && !error && <Spinner />}
+        {data && available.length === 0 && <div className="empty">{bt("no_services", lang)}</div>}
+        {available.map((service) => (
+          <button key={service.id} type="button" className="service" onClick={() => onPick(service)}>
+            <span className="service__head">
+              <span className="service__name">{service.name}</span>
+              <span className="price">{formatPrice(service.price, lang)}</span>
+            </span>
+            <span className="tags">
+              <span className="tag">{formatDuration(service.duration_min, lang)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NewAppointmentTime({
+  lang,
+  tz,
+  step,
+  onBack,
+  onBooked,
+}: {
+  lang: Language;
+  tz: string;
+  step: Extract<BarberStep, { name: "pickTime" }>;
+  onBack: () => void;
+  onBooked: (appointment: BarberAppointment) => void;
+}) {
+  // Один ключ на экран: повторное нажатие «Записать» не создаст вторую запись.
+  const [idempotencyKey] = useState(newIdempotencyKey);
+  return (
+    <TimePicker
+      title={bt("pick_time", lang)}
+      subtitle={`${step.client.name} · ${step.service.name}`}
+      serviceId={step.service.id}
+      durationMin={step.service.duration_min}
+      tz={tz}
+      lang={lang}
+      submitLabel={bt("book_client", lang)}
+      onBack={onBack}
+      onSubmit={async (startIso) => onBooked(await barberApi.createAppointment(step.client.id, step.service.id, startIso, idempotencyKey))}
+    />
+  );
+}

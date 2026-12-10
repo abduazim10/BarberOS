@@ -102,6 +102,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "cancelled_by",
             "cancel_reason",
             "version",
+            "payment_method",
+            "attendance_marked_at",
         ]
 
 
@@ -154,3 +156,15 @@ class RescheduleSerializer(serializers.Serializer):
 
 class CancelSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class AttendanceSerializer(serializers.Serializer):
+    """Отметка прихода вручную из календаря (раздел 3.8): пришёл + способ оплаты или «неявка»."""
+
+    came = serializers.BooleanField()
+    payment_method = serializers.ChoiceField(choices=["cash", "card"], required=False, allow_blank=True, default="")
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["came"] and not attrs["payment_method"]:
+            raise serializers.ValidationError({"payment_method": "Укажите способ оплаты"})
+        return attrs
