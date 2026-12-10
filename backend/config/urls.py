@@ -1,11 +1,12 @@
 from django.conf import settings
 from django.urls import include, path
 
-from apps.core.views import LiveView, ReadyView
+from apps.core.views import LiveView, QueueHealthView, ReadyView
 
 urlpatterns = [
     path("health/live", LiveView.as_view(), name="health-live"),
     path("health/ready", ReadyView.as_view(), name="health-ready"),
+    path("health/queue", QueueHealthView.as_view(), name="health-queue"),
     path("api/v1/auth/", include("apps.identity.urls")),
     # Кабинет барбера: профиль, фото, услуги, график, правила записи, клиенты, записи.
     path("api/v1/barber/", include("apps.workspaces.urls")),

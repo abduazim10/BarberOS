@@ -12,6 +12,11 @@ infra/     конфигурация PostgreSQL и инфраструктуры
 docs/      спецификация и решения
 ```
 
+## Сервер
+
+Запуск на VPS, HTTPS, обновление, бэкапы и восстановление, мониторинг, нагрузочный тест и пилот —
+[docs/OPERATIONS.md](docs/OPERATIONS.md). Боевой состав — `docker-compose.prod.yml`.
+
 ## Mini App
 
 Режимы по адресу: `?mode=client&barber=<slug>` — запись клиента (`miniapp/src/client/`),

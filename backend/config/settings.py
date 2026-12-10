@@ -114,7 +114,14 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Общий лимит для всех вошедших пользователей (раздел 8, п. 8): защищает API от скриптов.
+    # Mini App при открытии делает несколько запросов, поэтому лимит с запасом.
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
+    # Сколько прокси стоит перед Django (в боевой схеме — один Nginx). Без этого лимиты для
+    # невошедших (вход) считали бы всех клиентов одним адресом Nginx и блокировали всех разом.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
     "DEFAULT_THROTTLE_RATES": {
+        "user": env("THROTTLE_USER", default="300/min"),
         "auth": env("THROTTLE_AUTH", default="20/min"),
         # Создание записей клиентом: защита от скрипта, который занимает все слоты.
         "booking": env("THROTTLE_BOOKING", default="20/min"),

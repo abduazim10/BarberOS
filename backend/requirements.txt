@@ -8,5 +8,5 @@ redis>=5,<7
 sentry-sdk>=2,<3
 gunicorn>=22,<24
 aiogram>=3.13,<4
-Pillow>=10,<13
+Pillow>=13,<14
 openpyxl>=3.1,<4

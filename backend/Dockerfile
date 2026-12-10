@@ -12,7 +12,8 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; el
 
 COPY . .
 
-RUN useradd --create-home --uid 1000 app && chmod +x docker/entrypoint.sh
+# Папка для фото создаётся заранее и принадлежит app: иначе том Docker будет принадлежать root.
+RUN useradd --create-home --uid 1000 app && chmod +x docker/entrypoint.sh \n    && mkdir -p /app/media && chown app:app /app/media
 USER app
 
 EXPOSE 8000

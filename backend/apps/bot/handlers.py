@@ -32,12 +32,17 @@ from apps.identity.services import BotUserProfile
 
 from . import admin_actions, barber_actions, callbacks, flows, payment_actions
 from .replies import Button, ButtonKind, Reply
+from .throttling import ThrottleMiddleware
 
 logger = logging.getLogger(__name__)
 
 router = Router(name="barberos")
 # Бот работает только в личных чатах: в группах он молчит.
 router.message.filter(F.chat.type == "private")
+# Лимит частоты на сообщения и нажатия кнопок от одного человека (раздел 8, п. 8).
+_throttle = ThrottleMiddleware()
+router.message.outer_middleware(_throttle)
+router.callback_query.outer_middleware(_throttle)
 
 
 # --- Обработчики ---------------------------------------------------------------------

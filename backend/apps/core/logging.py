@@ -1,4 +1,4 @@
-"""JSON-логи с request_id и вычисткой секретов.
+"""JSON-логи с request_id, вычисткой секретов и маскированием телефонов.
 
 Токен бота имеет вид `123456789:AA...`; он может попасть в лог через URL Bot API
 (`https://api.telegram.org/bot<TOKEN>/...`). Такие фрагменты заменяются на `[REDACTED]`.
@@ -20,6 +20,10 @@ _SECRET_PATTERNS = [
     re.compile(r"(?i)(authorization:\s*bearer\s+)[A-Za-z0-9._~+/=-]+"),
 ]
 
+# Телефоны в логах маскируются (раздел 8, п. 9): +998901234567 → +99890******67.
+# Берём только номера с «+» или узбекским кодом 998, чтобы не трогать Telegram ID и суммы.
+_PHONE_PATTERN = re.compile(r"(?<!\d)(\+?998\d{2}|\+\d{3,5})(\d{3,9})(\d{2})(?!\d)")
+
 
 def redact(text: str) -> str:
     for pattern in _SECRET_PATTERNS:
@@ -27,7 +31,7 @@ def redact(text: str) -> str:
             text = pattern.sub(lambda m: m.group(1) + "[REDACTED]", text)
         else:
             text = pattern.sub("[REDACTED]", text)
-    return text
+    return _PHONE_PATTERN.sub(lambda m: m.group(1) + "*" * len(m.group(2)) + m.group(3), text)
 
 
 class RequestIdFilter(logging.Filter):

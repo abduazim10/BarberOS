@@ -45,6 +45,9 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Types
         run: mypy .
+      - name: Vulnerable dependencies
+        # Известные уязвимости в зависимостях (раздел 8, п. 11).
+        run: pip-audit -r requirements.txt --progress-spinner off
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run
       - name: Tests
@@ -63,6 +66,8 @@ jobs:
           cache: npm
           cache-dependency-path: miniapp/package-lock.json
       - run: npm ci
+      - name: Vulnerable dependencies
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Types
         run: npm run typecheck
       - name: Tests
