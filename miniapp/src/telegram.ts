@@ -19,7 +19,11 @@ interface TelegramWebApp {
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
   BackButton: TelegramBackButton;
-  HapticFeedback?: { notificationOccurred(type: "success" | "error" | "warning"): void };
+  HapticFeedback?: {
+    notificationOccurred(type: "success" | "error" | "warning"): void;
+    selectionChanged(): void;
+    impactOccurred(style: "light" | "medium" | "heavy" | "rigid" | "soft"): void;
+  };
 }
 
 declare global {
@@ -77,4 +81,30 @@ export function closeMiniApp(): void {
 
 export function vibrate(kind: "success" | "error"): void {
   webApp()?.HapticFeedback?.notificationOccurred(kind);
+}
+
+/** Кнопки выбора (день, время, вкладка, фильтр) — короткий «щелчок» выбора. */
+const SELECTION_CONTROLS = ".day, .slot, .month__day, .chip-button, .tabs button, .lang-switch button, .tabbar button";
+/** Основные кнопки и строки списков — лёгкий толчок. */
+const PRESS_CONTROLS = ".button, .fab, .service, .list-row, .pill-button";
+
+/**
+ * Тактильный отклик Telegram на нажатия — как в нативных приложениях.
+ * Один общий обработчик на весь документ, чтобы не вызывать вибрацию в каждой кнопке.
+ * Возвращает функцию, которая его снимает.
+ */
+export function enableTapHaptics(): () => void {
+  function onClick(event: MouseEvent) {
+    const haptics = webApp()?.HapticFeedback;
+    const control = (event.target as Element | null)?.closest("button");
+    if (!haptics || !control || control.disabled) return;
+    try {
+      if (control.matches(SELECTION_CONTROLS)) haptics.selectionChanged();
+      else if (control.matches(PRESS_CONTROLS)) haptics.impactOccurred("light");
+    } catch {
+      // Старые версии Telegram без вибрации — просто без отклика.
+    }
+  }
+  document.addEventListener("click", onClick);
+  return () => document.removeEventListener("click", onClick);
 }

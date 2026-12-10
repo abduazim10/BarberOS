@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { Language } from "../types";
-import { Spinner } from "../ui";
+import { Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
@@ -25,7 +25,7 @@ export function ClientList({ lang, refreshKey, onPick }: { lang: Language; refre
     <>
       <Field label={bt("search_client", lang)} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       {error && <Notice>{describeError(error, lang)}</Notice>}
-      {loading && !data && <Spinner />}
+      {loading && !data && <Skeleton />}
       {data && data.results.length === 0 && <div className="empty">{bt("no_clients", lang)}</div>}
       {data?.results.map((client) => (
         <button key={client.id} type="button" className="list-row" onClick={() => onPick(client)}>

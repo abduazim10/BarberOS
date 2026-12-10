@@ -4,7 +4,7 @@ import { api } from "../api";
 import { addDays, dayNumber, dayTitle, formatDuration, timeOf, todayIn, weekdayShort } from "../format";
 import { errorText, t } from "../i18n";
 import type { BarberCard, Language, MyAppointment, Service } from "../types";
-import { Footer, ScreenHeader, Spinner } from "../ui";
+import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 
 // Сколько дней показываем за раз (столько же разрешает API клиента).
@@ -41,7 +41,14 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
       onBack={onBack}
     />
   );
-  if (loading) return <>{header}<Spinner /></>;
+  if (loading) {
+    return (
+      <div className="screen screen--no-footer">
+        {header}
+        <Skeleton />
+      </div>
+    );
+  }
   if (error || !data) {
     return (
       <div className="screen screen--no-footer">

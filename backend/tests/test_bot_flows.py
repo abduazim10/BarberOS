@@ -285,3 +285,48 @@ def test_client_reads_only_own_cards_across_barbers(active_barber, make_user) ->
     with tenant.own_records_context(me.id):
         visible = list(Client.all_tenants.values_list("telegram_user_id", flat=True))
     assert visible == [me.id, me.id]
+
+
+# --- Список барберов и кнопка меню Telegram -----------------------------------------
+
+
+def test_choosing_barber_opens_mini_app_directly(active_barber, settings) -> None:  # type: ignore[no-untyped-def]
+    settings.MINI_APP_URL = "https://app.barberos.test/"
+    first, second = active_barber("Азиз"), active_barber("Шахзод")
+    profile = new_profile()
+    known_user(profile, with_phone=True)
+    flows.handle_start(profile, f"b_{first.slug}", CTX)
+    flows.handle_start(profile, f"b_{second.slug}", CTX)
+
+    choices = [row[0] for row in flows.handle_start(profile, "", CTX)[0].buttons]
+    assert [button.kind for button in choices] == [ButtonKind.WEB_APP, ButtonKind.WEB_APP]
+    assert choices[1].value == f"https://app.barberos.test/?mode=client&barber={second.slug}"
+
+
+def test_menu_button_depends_on_role(active_barber, settings) -> None:  # type: ignore[no-untyped-def]
+    settings.MINI_APP_URL = "https://app.barberos.test/"
+    stranger = new_profile()
+    known_user(stranger)
+    assert flows.menu_button_for(stranger) is None  # без роли — обычное меню команд
+
+    client = new_profile()
+    known_user(client, with_phone=True)
+    button = flows.menu_button_for(client)
+    assert button is not None and button.text == t("btn_cabinet", "ru") and button.url.endswith("mode=client")
+
+    barber = active_barber()
+    barber_button = flows.menu_button_for(BotUserProfile(id=barber.owner.telegram_id))
+    assert barber_button is not None and barber_button.url.endswith("mode=barber")
+
+    admin = new_profile()
+    known_user(admin)
+    settings.ADMIN_TELEGRAM_IDS = frozenset({admin.id})
+    admin_button = flows.menu_button_for(admin)
+    assert (
+        admin_button is not None
+        and admin_button.text == t("btn_admin", "ru")
+        and admin_button.url.endswith("mode=admin")
+    )
+
+    settings.MINI_APP_URL = ""
+    assert flows.menu_button_for(admin) is None

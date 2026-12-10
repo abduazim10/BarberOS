@@ -18,6 +18,8 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    MenuButtonCommands,
+    MenuButtonWebApp,
     Message,
     ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
@@ -54,6 +56,7 @@ async def on_start(message: Message, command: CommandObject, bot: Bot) -> None:
         return
     replies = await _run(flows.handle_start, _profile(message.from_user), command.args or "", await _context(bot))
     await _send(bot, message.from_user.id, replies)
+    await _sync_menu_button(bot, message.from_user)
 
 
 @router.message(Command("language"))
@@ -73,6 +76,7 @@ async def on_contact(message: Message, bot: Bot) -> None:
         flows.handle_contact, _profile(message.from_user), contact.user_id, contact.phone_number, await _context(bot)
     )
     await _send(bot, message.from_user.id, replies)
+    await _sync_menu_button(bot, message.from_user)
 
 
 @router.callback_query(F.data.startswith(flows.CALLBACK_LANGUAGE))
@@ -81,6 +85,7 @@ async def on_language_chosen(query: CallbackQuery, bot: Bot) -> None:
     replies = await _run(flows.handle_language_choice, _profile(query.from_user), language, await _context(bot))
     await query.answer()
     await _send(bot, query.from_user.id, replies)
+    await _sync_menu_button(bot, query.from_user)
 
 
 @router.callback_query(F.data.startswith(flows.CALLBACK_BARBER))
@@ -194,6 +199,21 @@ async def on_text(message: Message, bot: Bot) -> None:
 # --- Вспомогательное -------------------------------------------------------------------
 
 
+async def _sync_menu_button(bot: Bot, user: User) -> None:
+    """Кнопка меню слева от поля ввода — по роли: «Админ-панель» или «Мой кабинет».
+
+    Telegram хранит её для каждого чата отдельно. Ошибка здесь не должна мешать ответу бота.
+    """
+    button = await _run_one(flows.menu_button_for, _profile(user))
+    menu: MenuButtonWebApp | MenuButtonCommands = (
+        MenuButtonWebApp(text=button.text, web_app=WebAppInfo(url=button.url)) if button else MenuButtonCommands()
+    )
+    try:
+        await bot.set_chat_menu_button(chat_id=user.id, menu_button=menu)
+    except TelegramAPIError:
+        logger.warning("Не удалось обновить кнопку меню", exc_info=True)
+
+
 async def _answer_and_remove_buttons(query: CallbackQuery) -> None:
     """Убрать кнопки с нажатого сообщения, чтобы на них не нажимали повторно."""
     await query.answer()
@@ -219,10 +239,10 @@ async def _context(bot: Bot) -> flows.BotContext:
     return flows.BotContext(bot_username=me.username or "")
 
 
-async def _run(flow: Callable[..., list[Reply]], *args: Any) -> list[Reply]:
-    """Выполнить синхронный сценарий в отдельном потоке со свежим подключением к БД."""
+async def _run_one(flow: Callable[..., Any], *args: Any) -> Any:
+    """Выполнить синхронный сценарий (Django ORM) в отдельном потоке со свежим подключением к БД."""
 
-    def call() -> list[Reply]:
+    def call() -> Any:
         close_old_connections()
         try:
             return flow(*args)
@@ -230,6 +250,12 @@ async def _run(flow: Callable[..., list[Reply]], *args: Any) -> list[Reply]:
             close_old_connections()
 
     return await sync_to_async(call, thread_sensitive=True)()
+
+
+async def _run(flow: Callable[..., list[Reply]], *args: Any) -> list[Reply]:
+    """Выполнить синхронный сценарий, который возвращает ответы бота."""
+    replies: list[Reply] = await _run_one(flow, *args)
+    return replies
 
 
 async def _send(bot: Bot, chat_id: int, replies: list[Reply]) -> None:

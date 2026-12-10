@@ -8,7 +8,7 @@ import { useState } from "react";
 import { dayNumber, dayOf, dayTitle, formatPrice, timeOf, todayIn } from "../format";
 import { MONTHS_NOMINATIVE } from "../i18n";
 import type { Language } from "../types";
-import { Spinner } from "../ui";
+import { Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
@@ -95,7 +95,7 @@ export function FinanceTab({ tz, lang, refreshKey, onAddExpense }: Props) {
       )}
 
       {analytics.error && <Notice>{describeError(analytics.error, lang)}</Notice>}
-      {analytics.loading && !analytics.data && <Spinner />}
+      {analytics.loading && !analytics.data && <Skeleton />}
       {analytics.data && <Summary data={analytics.data} lang={lang} />}
 
       <h2 className="section-title">{bt("operations", lang)}</h2>

@@ -9,9 +9,10 @@ import { useState } from "react";
 import { describeError } from "../barber/errors";
 import { Field, Notice } from "../barber/ui";
 import { formatPrice } from "../format";
+import { useScreenDirection } from "../motion";
 import { openExternalLink } from "../telegram";
 import type { Language } from "../types";
-import { LanguageSwitch, Spinner } from "../ui";
+import { LanguageSwitch, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { adminApi, type AdminPlan, type AuditEntry, type BarberStatus } from "./api";
 import { BarberAdminScreen } from "./BarberAdminScreen";
@@ -31,6 +32,7 @@ export function AdminApp({ lang, onLanguage }: { lang: Language; onLanguage: (la
   const [tab, setTab] = useState<Tab>("barbers");
   const [openBarber, setOpenBarber] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  useScreenDirection(openBarber ? ["barbers", "barber"] : ["barbers"]);
 
   if (openBarber) {
     return (
@@ -93,7 +95,7 @@ function BarbersTab({ lang, refresh, onOpen }: { lang: Language; refresh: number
         ))}
       </div>
       {error && <Notice>{describeError(error, lang)}</Notice>}
-      {loading && !data && <Spinner />}
+      {loading && !data && <Skeleton />}
       {data && data.length === 0 && <div className="empty">{at("no_barbers", lang)}</div>}
       {data?.map((barber) => {
         const left = barber.active_until ? daysLeft(barber.active_until) : null;
@@ -237,7 +239,7 @@ function JournalTab({ lang }: { lang: Language }) {
   return (
     <div className="content">
       {error && <Notice>{describeError(error, lang)}</Notice>}
-      {loading && entries.length === 0 && <Spinner />}
+      {loading && entries.length === 0 && <Skeleton />}
       {!loading && entries.length === 0 && <div className="empty">{at("no_events", lang)}</div>}
       {entries.map((entry) => (
         <div key={entry.id} className="list-row" style={{ cursor: "default" }}>

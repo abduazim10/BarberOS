@@ -7,8 +7,9 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 
 import { ApiError, api } from "../api";
 import { errorText, t } from "../i18n";
+import { useScreenDirection } from "../motion";
 import type { BarberCard, Language, MyAppointment } from "../types";
-import { Message, Spinner } from "../ui";
+import { Message, Skeleton } from "../ui";
 import { BarberScreen } from "./BarberScreen";
 import { ConfirmScreen } from "./ConfirmScreen";
 import { DoneScreen } from "./DoneScreen";
@@ -29,6 +30,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
   const [stack, dispatch] = useReducer(navigate, [home]);
   const step = stack[stack.length - 1];
   const back = useCallback(() => dispatch({ type: "back" }), []);
+  useScreenDirection(stack.map((item) => item.name));
 
   // Карточки барберов по slug: своя страница и карточки барберов из «Моих записей» (для переноса).
   const [cards, setCards] = useState<Record<string, BarberCard>>({});
@@ -71,7 +73,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
 
   switch (step.name) {
     case "barber":
-      if (!barber) return <Spinner />;
+      if (!barber) return <Skeleton />;
       return (
         <BarberScreen
           barber={barber}
@@ -82,7 +84,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
         />
       );
     case "services":
-      if (!barber) return <Spinner />;
+      if (!barber) return <Skeleton />;
       return (
         <ServicesScreen
           barber={barber}
@@ -92,7 +94,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
         />
       );
     case "time":
-      if (!barber) return <Spinner />;
+      if (!barber) return <Skeleton />;
       return (
         <TimeScreen
           barber={barber}
@@ -106,7 +108,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
         />
       );
     case "confirm":
-      if (!barber) return <Spinner />;
+      if (!barber) return <Skeleton />;
       return (
         <ConfirmScreen
           barber={barber}

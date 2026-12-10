@@ -4,7 +4,7 @@ import { describeError } from "../barber/errors";
 import { Field, Notice, Segmented } from "../barber/ui";
 import { addDays, formatPrice, todayIn } from "../format";
 import type { Language } from "../types";
-import { ScreenHeader, Spinner } from "../ui";
+import { ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { adminApi, type AdminService, type PlanCode, type PrepaymentType } from "./api";
 import { at } from "./texts";
@@ -55,7 +55,7 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
     return (
       <div className="screen screen--no-footer">
         <ScreenHeader title={at("tab_barbers", lang)} onBack={onBack} />
-        {loadError ? <div className="content"><Notice>{describeError(loadError, lang)}</Notice></div> : <Spinner />}
+        {loadError ? <div className="content"><Notice>{describeError(loadError, lang)}</Notice></div> : <Skeleton />}
       </div>
     );
   }

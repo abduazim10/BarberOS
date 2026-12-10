@@ -26,7 +26,7 @@ const TEXTS = {
   },
 
   // Карточка барбера
-  my_appointments: { ru: "Мои записи", uz: "Mening yozuvlarim" },
+  my_appointments: { ru: "Мои записи", uz: "Yozuvlarim" }, // коротко: кнопка в шапке на узком экране
   open_map: { ru: "Открыть на карте", uz: "Xaritada ochish" },
   book: { ru: "Записаться", uz: "Yozilish" },
   rules_hint: {

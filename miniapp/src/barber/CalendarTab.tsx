@@ -3,7 +3,7 @@ import { useState } from "react";
 import { addDays, dayNumber, dayOf, dayTitle, monthBounds, timeOf, todayIn, weekStart, weekdayShort } from "../format";
 import { MONTHS_NOMINATIVE } from "../i18n";
 import type { Language } from "../types";
-import { Spinner } from "../ui";
+import { Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
@@ -59,7 +59,7 @@ export function CalendarTab({ tz, lang, refreshKey, onOpen, onNew }: Props) {
       </div>
 
       {error && <Notice>{describeError(error, lang)}</Notice>}
-      {loading && !data && <Spinner />}
+      {loading && !data && <Skeleton />}
       {data && view === "day" && <DayList appointments={data} tz={tz} lang={lang} onOpen={onOpen} />}
       {data && view === "week" && <WeekList from={from} appointments={data} tz={tz} lang={lang} today={today} onOpen={onOpen} />}
       {data && view === "month" && (

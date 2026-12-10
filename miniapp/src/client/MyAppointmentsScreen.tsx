@@ -14,7 +14,7 @@ import {
 } from "../format";
 import { errorText, t } from "../i18n";
 import type { Language, MyAppointment } from "../types";
-import { ScreenHeader, Spinner, StatusChip } from "../ui";
+import { ScreenHeader, Skeleton, StatusChip } from "../ui";
 import { useLoad } from "../useLoad";
 
 const CHANGEABLE = new Set(["awaiting_payment", "payment_review", "confirmed"]);
@@ -64,7 +64,7 @@ export function MyAppointmentsScreen({ lang, onBack, onReschedule, onPay }: Prop
             {errorText(actionError.code, actionError.message, lang)}
           </div>
         )}
-        {loading && <Spinner />}
+        {loading && <Skeleton />}
         {error && <div className="notice">{errorText(error.code, error.message, lang)}</div>}
         {data && data.length === 0 && (
           <div className="empty">{t(tab === "upcoming" ? "empty_upcoming" : "empty_history", lang)}</div>

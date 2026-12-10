@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { formatDuration, formatPrice } from "../format";
 import type { Language } from "../types";
-import { Footer, ScreenHeader, Spinner } from "../ui";
+import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
@@ -16,7 +16,7 @@ export function ServicesTab({ lang, refreshKey, onOpen }: { lang: Language; refr
   return (
     <div className="content">
       {error && <Notice>{describeError(error, lang)}</Notice>}
-      {loading && !data && <Spinner />}
+      {loading && !data && <Skeleton />}
       {data && data.length === 0 && <div className="empty">{bt("no_services", lang)}</div>}
       {data?.map((service) => (
         <button key={service.id} type="button" className="service" onClick={() => onOpen(service)}>

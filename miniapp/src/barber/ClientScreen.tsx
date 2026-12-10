@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { dayOf, dayTitle, formatPrice, timeOf, todayIn } from "../format";
 import { openExternalLink } from "../telegram";
 import type { Language } from "../types";
-import { ScreenHeader, Spinner } from "../ui";
+import { ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
@@ -51,7 +51,7 @@ export function ClientScreen({ clientId, tz, lang, onBack, onOpenAppointment, on
     return (
       <div className="screen screen--no-footer">
         <ScreenHeader title={bt("field_client", lang)} onBack={onBack} />
-        {card.error ? <div className="content"><Notice>{describeError(card.error, lang)}</Notice></div> : <Spinner />}
+        {card.error ? <div className="content"><Notice>{describeError(card.error, lang)}</Notice></div> : <Skeleton />}
       </div>
     );
   }

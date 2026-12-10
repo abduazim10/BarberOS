@@ -4,6 +4,7 @@ import { toApiError } from "./api";
 import { navigate, serviceOfAppointment, type Step } from "./client/navigation";
 import { addDays, dayOf, dayTitle, formatDuration, formatPrice, hoursUntil, timeOf, todayIn } from "./format";
 import { errorText, t } from "./i18n";
+import { isGoingBack } from "./motion";
 import type { MyAppointment } from "./types";
 
 const TASHKENT = "Asia/Tashkent";
@@ -63,6 +64,14 @@ describe("навигация", () => {
   it("услуга для переноса берётся из самой записи", () => {
     const appointment = { service_id: "s1", service_name: "Стрижка", price: "1", duration_min: 60 } as MyAppointment;
     expect(serviceOfAppointment(appointment)).toMatchObject({ id: "s1", duration_min: 60 });
+  });
+
+  it("анимация: назад — только когда верхний экран сняли", () => {
+    expect(isGoingBack("barber/services/time", "barber/services")).toBe(true);
+    expect(isGoingBack("tabs/appointment/reschedule", "tabs")).toBe(true); // «домой» в кабинете
+    expect(isGoingBack("barber/services", "barber/services/time")).toBe(false); // вперёд
+    expect(isGoingBack("barber/services/time/confirm", "done")).toBe(false); // «Вы записаны» — вперёд
+    expect(isGoingBack("barber/services", "barber/serv")).toBe(false); // сравниваются экраны, не буквы
   });
 });
 

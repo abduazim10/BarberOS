@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { dayTitle, todayIn } from "../format";
 import type { Language } from "../types";
-import { Footer, ScreenHeader, Spinner } from "../ui";
+import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { conflictingAppointments, describeError } from "./errors";
@@ -92,7 +92,7 @@ export function ScheduleScreen({ lang, onBack }: { lang: Language; onBack: () =>
       <ScreenHeader title={bt("schedule", lang)} onBack={onBack} />
       <div className="content">
         {loadError && <Notice>{describeError(loadError, lang)}</Notice>}
-        {!forms && !loadError && <Spinner />}
+        {!forms && !loadError && <Skeleton />}
         {forms?.map((form, weekday) => (
           <div key={weekday} className="card">
             <Toggle label={WEEKDAYS_MONDAY_FIRST[lang][weekday]} checked={form.works} onChange={(works) => update(weekday, { works })} />
@@ -252,7 +252,7 @@ export function BookingRulesScreen({ lang, onBack }: { lang: Language; onBack: (
       <ScreenHeader title={bt("booking_rules", lang)} onBack={onBack} />
       <div className="content">
         {loadError && <Notice>{describeError(loadError, lang)}</Notice>}
-        {!form && !loadError && <Spinner />}
+        {!form && !loadError && <Skeleton />}
         {form && (
           <>
             <label className="field">

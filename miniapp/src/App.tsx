@@ -11,9 +11,9 @@ import { AdminApp } from "./admin/AdminApp";
 import { BarberApp } from "./barber/BarberApp";
 import { ClientApp } from "./client/ClientApp";
 import { errorText, t } from "./i18n";
-import { closeMiniApp, initData, prepareTelegramUi } from "./telegram";
+import { closeMiniApp, enableTapHaptics, initData, prepareTelegramUi } from "./telegram";
 import type { Language, Roles, User } from "./types";
-import { Message, Spinner } from "./ui";
+import { Message, Skeleton } from "./ui";
 
 function languageFromBrowser(): Language {
   return navigator.language.toLowerCase().startsWith("uz") ? "uz" : "ru";
@@ -27,6 +27,8 @@ export function App() {
   const params = new URLSearchParams(window.location.search);
   const barberSlug = params.get("barber");
   const mode = params.get("mode");
+
+  useEffect(() => enableTapHaptics(), []);
 
   useEffect(() => {
     prepareTelegramUi();
@@ -52,7 +54,7 @@ export function App() {
 
   if (error?.code === "no_init_data") return <Message text={t("open_from_telegram", lang)} />;
   if (error) return <Message text={errorText(error.code, error.message, lang)} />;
-  if (!user) return <Spinner />;
+  if (!user) return <Skeleton />;
   // Кабинет барбера: адрес задаёт кнопка «Мой кабинет» в боте, а роль проверяет сервер.
   if (mode === "barber" && roles?.barber) return <BarberApp lang={lang} onLanguage={changeLanguage} />;
   // Админ-панель: кнопка «Админ-панель» в боте; доступ ещё раз проверяет сервер.

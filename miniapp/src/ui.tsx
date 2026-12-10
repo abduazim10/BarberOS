@@ -23,12 +23,17 @@ export function Footer({ children }: { children: ReactNode }) {
   return <div className="footer">{children}</div>;
 }
 
-export function Spinner() {
+/**
+ * Заглушка на время загрузки: мерцающие блоки на месте будущих карточек.
+ * Выглядит живее спиннера и не «прыгает», когда приходят данные.
+ */
+export function Skeleton() {
   return (
-    <div className="center" role="status" aria-live="polite">
-      <div className="center__body">
-        <div className="spinner" aria-hidden="true" />
-      </div>
+    <div className="skeleton" role="status" aria-live="polite" aria-label="Загрузка / Yuklanmoqda">
+      <div className="skeleton__block skeleton__block--tall" />
+      <div className="skeleton__block" />
+      <div className="skeleton__block" />
+      <div className="skeleton__block" />
     </div>
   );
 }

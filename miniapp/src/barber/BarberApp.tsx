@@ -8,8 +8,9 @@ import { useCallback, useReducer, useState } from "react";
 
 import { newIdempotencyKey } from "../api";
 import { formatDuration, formatPrice } from "../format";
+import { useScreenDirection } from "../motion";
 import type { Language } from "../types";
-import { Message, ScreenHeader, Spinner } from "../ui";
+import { Message, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { AppointmentScreen } from "./AppointmentScreen";
 import { barberApi } from "./api";
@@ -44,13 +45,14 @@ export function BarberApp({ lang, onLanguage }: Props) {
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   const back = useCallback(() => dispatch({ type: "back" }), []);
   const open = (step: BarberStep) => dispatch({ type: "open", step });
+  useScreenDirection(stack.map((item) => item.name));
 
   const current = profile ?? profileLoad.data;
   if (profileLoad.error) {
     const stopped = profileLoad.error.code === "subscription_stopped";
     return <Message text={stopped ? bt("stopped_notice", lang) : describeError(profileLoad.error, lang)} />;
   }
-  if (!current) return <Spinner />;
+  if (!current) return <Skeleton />;
   const tz = current.timezone;
   const step = stack[stack.length - 1];
 
@@ -199,7 +201,7 @@ function PickService({ lang, clientName, onBack, onPick }: { lang: Language; cli
       <ScreenHeader title={bt("pick_service", lang)} subtitle={clientName} onBack={onBack} />
       <div className="content">
         {error && <Notice>{describeError(error, lang)}</Notice>}
-        {!data && !error && <Spinner />}
+        {!data && !error && <Skeleton />}
         {data && available.length === 0 && <div className="empty">{bt("no_services", lang)}</div>}
         {available.map((service) => (
           <button key={service.id} type="button" className="service" onClick={() => onPick(service)}>

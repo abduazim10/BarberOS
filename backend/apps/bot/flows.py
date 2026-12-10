@@ -207,8 +207,7 @@ def _home(user: TelegramUser, ctx: BotContext) -> list[Reply]:
     if len(barbers) == 1:
         replies.append(_barber_card(barbers[0], lang))
     elif len(barbers) > 1:
-        rows = [[callback(barber.display_name, CALLBACK_BARBER + barber.slug)] for barber in barbers]
-        replies.append(Reply(t("choose_barber", lang), buttons=rows))
+        replies.append(Reply(t("choose_barber", lang), buttons=[[_pick_barber_button(barber)] for barber in barbers]))
     if not replies:
         replies.append(_info_block(lang))
     return replies
@@ -228,6 +227,42 @@ def _info_block(lang: str) -> Reply:
         rows.append([link(t("btn_i_am_master", lang), f"https://t.me/{settings.ADMIN_CONTACT_USERNAME}")])
     rows.append([callback("Русский", CALLBACK_LANGUAGE + "ru"), callback("O‘zbekcha", CALLBACK_LANGUAGE + "uz")])
     return Reply(t("info_block", lang), buttons=rows)
+
+
+@dataclass(frozen=True)
+class MenuButton:
+    """Кнопка меню Telegram слева от поля ввода: открывает Mini App в нужном режиме."""
+
+    text: str
+    url: str
+
+
+@transaction.atomic
+def menu_button_for(profile: BotUserProfile) -> MenuButton | None:
+    """Какую кнопку меню показать этому человеку. Роль определяет сервер:
+    админ → «Админ-панель», барбер → «Мой кабинет», клиент → «Мой кабинет» (его записи).
+    None — оставить обычное меню команд (незнакомец или Mini App не настроен)."""
+    if not settings.MINI_APP_URL:
+        return None
+    user = bot_user(profile)
+    lang = user.language
+    if is_admin(user):
+        return MenuButton(t("btn_admin", lang), _mini_app_url(mode="admin"))
+    if Workspace.objects.filter(owner=user).exists():
+        return MenuButton(t("btn_cabinet", lang), _mini_app_url(mode="barber"))
+    if user.has_verified_phone:
+        return MenuButton(t("btn_cabinet", lang), _mini_app_url(mode="client"))
+    return None
+
+
+def _pick_barber_button(workspace: Workspace) -> Button:
+    """Кнопка в списке «К кому записаться?»: сразу открывает запись в Mini App.
+
+    Без Mini App (адрес не задан) — запасной вариант: бот присылает карточку барбера.
+    """
+    if settings.MINI_APP_URL:
+        return web_app(workspace.display_name, _mini_app_url(mode="client", barber=workspace.slug))
+    return callback(workspace.display_name, CALLBACK_BARBER + workspace.slug)
 
 
 def _barber_card(workspace: Workspace, lang: str) -> Reply:
