@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.booking",
     "apps.finance",
     "apps.notifications",
+    "apps.adminpanel",
     "apps.audit",
     "apps.bot",
 ]

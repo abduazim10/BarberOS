@@ -316,6 +316,53 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Чек уже отправлен — мастер проверяет оплату.",
         "uz": "Chek allaqachon yuborilgan — usta to‘lovni tekshirmoqda.",
     },
+    # --- Подписка барбера (раздел 3.11) ---------------------------------------------
+    "sub_activated": {
+        "ru": "Ваш кабинет BarberOS активен до <b>{until}</b>.\nСсылка для клиентов:\n{link}",
+        "uz": "BarberOS kabinetingiz <b>{until}</b> gacha faol.\nMijozlar uchun havola:\n{link}",
+    },
+    "sub_stopped": {
+        "ru": "Подписка остановлена: клиенты не могут записаться, кабинет недоступен. Свяжитесь с администратором.",
+        "uz": "Obuna to‘xtatildi: mijozlar yozila olmaydi, kabinet yopiq. Administrator bilan bog‘laning.",
+    },
+    "sub_ending_3d": {
+        "ru": "Подписка BarberOS заканчивается <b>{until}</b> — через 3 дня. "
+        "Чтобы продлить, свяжитесь с администратором.",
+        "uz": "BarberOS obunasi <b>{until}</b> da tugaydi — 3 kundan keyin. "
+        "Uzaytirish uchun administratorga murojaat qiling.",
+    },
+    "sub_ending_1d": {
+        "ru": "Подписка BarberOS заканчивается завтра, <b>{until}</b>. Свяжитесь с администратором, чтобы продлить.",
+        "uz": "BarberOS obunasi ertaga, <b>{until}</b> da tugaydi. Uzaytirish uchun administratorga murojaat qiling.",
+    },
+    # --- Админ (раздел 3.10) ---------------------------------------------------------------
+    "admin_confirm_stop": {
+        "ru": "Остановить барбера <b>{name}</b> (@{slug})?\n"
+        "Клиенты не смогут записаться, кабинет и уведомления выключатся.",
+        "uz": "<b>{name}</b> (@{slug}) ustasi to‘xtatilsinmi?\nMijozlar yozila olmaydi, kabinet va xabarlar o‘chadi.",
+    },
+    "admin_confirm_delete": {
+        "ru": "Удалить все данные барбера <b>{name}</b> (@{slug})?\n"
+        "Клиенты, записи, деньги и фото удалятся без возможности восстановления.",
+        "uz": "<b>{name}</b> (@{slug}) ustasining barcha ma’lumotlari o‘chirilsinmi?\n"
+        "Mijozlar, yozuvlar, pul va rasmlar qaytarib bo‘lmaydigan tarzda o‘chadi.",
+    },
+    "btn_confirm": {"ru": "Подтвердить", "uz": "Tasdiqlash"},
+    "btn_cancel": {"ru": "Отмена", "uz": "Bekor qilish"},
+    "admin_stopped_done": {"ru": "Барбер остановлен.", "uz": "Usta to‘xtatildi."},
+    "admin_deleted_done": {"ru": "Данные барбера удалены.", "uz": "Usta ma’lumotlari o‘chirildi."},
+    "admin_action_cancelled": {"ru": "Действие отменено.", "uz": "Amal bekor qilindi."},
+    "admin_confirm_failed": {
+        "ru": "Не получилось: подтверждение устарело или уже использовано. Повторите действие в панели.",
+        "uz": "Bajarilmadi: tasdiq eskirgan yoki ishlatilgan. Amalni paneldan qaytaring.",
+    },
+    "summary_title": {"ru": "Сводка BarberOS на {date}", "uz": "BarberOS hisoboti, {date}"},
+    "summary_ending": {"ru": "Заканчиваются в ближайшие 3 дня:", "uz": "Yaqin 3 kunda tugaydi:"},
+    "summary_overdue": {
+        "ru": "Срок истёк, но барбер не остановлен:",
+        "uz": "Muddati o‘tgan, lekin usta to‘xtatilmagan:",
+    },
+    "summary_deletion": {"ru": "В очереди на удаление:", "uz": "O‘chirish navbatida:"},
     "use_buttons": {
         "ru": "Пользуйтесь кнопками под сообщениями или командой /start.",
         "uz": "Xabarlar ostidagi tugmalardan yoki /start buyrug‘idan foydalaning.",

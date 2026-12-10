@@ -163,3 +163,15 @@ describe("периоды финансов", async () => {
     expect(periodFor("week", today, shiftAnchor("week", today, -1)).from).toBe("2026-11-30");
   });
 });
+
+describe("админ-панель", async () => {
+  const { daysLeft, formatDate } = await import("./admin/ui");
+
+  it("дни до конца подписки и дата по Ташкенту", () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    expect(daysLeft("2026-12-13T18:59:59Z", now)).toBe(3);
+    expect(daysLeft("2026-12-09T18:59:59Z", now)).toBeLessThan(0);
+    expect(formatDate("2027-01-15T18:59:59Z")).toBe("15.01.2027");
+    expect(formatDate(null)).toBe("—");
+  });
+});

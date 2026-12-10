@@ -1,12 +1,13 @@
 /**
  * Точка входа Mini App: вход по initData → выбор режима по адресу.
  * Адрес задаёт бот: ?mode=client&barber=<slug> — клиент, ?mode=barber — кабинет барбера
- * (админ-панель появится на этапе 9).
+ * и ?mode=admin — админ-панель владельца платформы.
  */
 
 import { useEffect, useState } from "react";
 
 import { ApiError, api } from "./api";
+import { AdminApp } from "./admin/AdminApp";
 import { BarberApp } from "./barber/BarberApp";
 import { ClientApp } from "./client/ClientApp";
 import { errorText, t } from "./i18n";
@@ -54,6 +55,8 @@ export function App() {
   if (!user) return <Spinner />;
   // Кабинет барбера: адрес задаёт кнопка «Мой кабинет» в боте, а роль проверяет сервер.
   if (mode === "barber" && roles?.barber) return <BarberApp lang={lang} onLanguage={changeLanguage} />;
+  // Админ-панель: кнопка «Админ-панель» в боте; доступ ещё раз проверяет сервер.
+  if (mode === "admin" && roles?.is_admin) return <AdminApp lang={lang} onLanguage={changeLanguage} />;
   if (!user.has_verified_phone) {
     return (
       <Message

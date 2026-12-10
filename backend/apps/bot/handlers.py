@@ -30,7 +30,7 @@ from django.db import close_old_connections
 from apps.booking.models import PaymentMethod
 from apps.identity.services import BotUserProfile
 
-from . import barber_actions, callbacks, flows, payment_actions
+from . import admin_actions, barber_actions, callbacks, flows, payment_actions
 from .replies import Button, ButtonKind, Reply
 
 logger = logging.getLogger(__name__)
@@ -161,6 +161,20 @@ async def on_receipt(message: Message, bot: Bot) -> None:
         return
     replies = await _run(payment_actions.handle_receipt, _profile(message.from_user), receipt_ref)
     await _send(bot, message.from_user.id, replies)
+
+
+# --- Админ: подтверждение остановки и удаления барбера --------------------------------
+
+
+@router.callback_query(F.data.startswith(callbacks.ADMIN_CONFIRM) | F.data.startswith(callbacks.ADMIN_CANCEL))
+async def on_admin_confirmation(query: CallbackQuery, bot: Bot) -> None:
+    data = query.data or ""
+    confirmed = data.startswith(callbacks.ADMIN_CONFIRM)
+    confirmation_id = data.removeprefix(callbacks.ADMIN_CONFIRM if confirmed else callbacks.ADMIN_CANCEL)
+    handler = admin_actions.handle_admin_confirm if confirmed else admin_actions.handle_admin_cancel
+    replies = await _run(handler, _profile(query.from_user), confirmation_id)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
 
 
 # Последним: любой другой текст. Если барбер отменяет запись — это причина отмены.

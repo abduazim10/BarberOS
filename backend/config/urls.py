@@ -16,6 +16,8 @@ urlpatterns = [
     path("api/v1/barber/", include("apps.finance.urls")),
     # Клиент в Mini App: карточка барбера, свободное время, запись, мои записи.
     path("api/v1/client/", include("apps.booking.urls_client")),
+    # Админ-панель владельца платформы (раздел 3.10).
+    path("api/v1/admin/", include("apps.adminpanel.urls")),
 ]
 
 if settings.DEBUG:

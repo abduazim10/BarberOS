@@ -13,3 +13,5 @@ PAID_CARD = "pay_card:"
 PAY_CLAIM = "pay_claim:"  # клиент нажал [Я оплатил]
 PAY_OK = "pay_ok:"  # барбер: [Деньги пришли]
 PAY_NO = "pay_no:"  # барбер: [Не пришли]
+ADMIN_CONFIRM = "adm_ok:"  # админ подтверждает остановку или удаление барбера
+ADMIN_CANCEL = "adm_no:"

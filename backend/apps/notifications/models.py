@@ -29,6 +29,11 @@ class NotificationKind(models.TextChoices):
     PAYMENT_REVIEW_REMINDER = "payment_reminder", "Напоминание проверить оплату через 1 ч"
     HOLD_EXPIRED = "hold_expired", "Бронь истекла (клиенту)"
     CARD_CHANGED = "card_changed", "Карта изменена (барберу)"
+    SUBSCRIPTION_ACTIVATED = "sub_activated", "Подписка активирована (барберу)"
+    SUBSCRIPTION_STOPPED = "sub_stopped", "Подписка остановлена (барберу)"
+    SUBSCRIPTION_ENDING = "sub_ending", "Подписка заканчивается (барберу)"
+    ADMIN_CONFIRM = "admin_confirm", "Подтвердите действие (админу)"
+    ADMIN_SUMMARY = "admin_summary", "Ежедневная сводка (админу)"
 
 
 class Notification(BaseModel):
