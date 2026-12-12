@@ -108,3 +108,17 @@ export function enableTapHaptics(): () => void {
   document.addEventListener("click", onClick);
   return () => document.removeEventListener("click", onClick);
 }
+
+/**
+ * Позвонить по номеру. Внутри Telegram ссылки tel: заблокированы, поэтому открываем
+ * в обычном браузере страницу call.html, а она уже запускает звонок.
+ * Вне Telegram (обычный браузер) — сразу tel:.
+ */
+export function callPhone(phone: string): void {
+  const app = webApp();
+  if (app?.initData) {
+    app.openLink(`${window.location.origin}/call.html#${encodeURIComponent(phone)}`);
+  } else {
+    window.location.href = `tel:${phone}`;
+  }
+}

@@ -669,6 +669,28 @@ input {
   font-size: 16px; /* 16 px: iOS не увеличивает страницу при фокусе */
 }
 
+/* Поля даты и времени. iOS рисует их своим элементом, который не сжимается до ширины
+   колонки и вылезает за край экрана — отключаем родной вид и разрешаем сжатие. */
+.field,
+.row-2 > * {
+  min-width: 0;
+}
+
+.field__input[type="date"],
+.field__input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 46px;
+  text-align: left;
+}
+
+.field__input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .field__input:focus {
   outline: none;
   border-color: var(--gold);
@@ -986,23 +1008,34 @@ input {
    выбор подсвечивается коротким «пружинящим» движением.
    Направление перехода (data-nav на <html>) ставит useScreenDirection из motion.ts:
    вперёд — экран въезжает справа, назад — слева. Без метки — мягкое появление снизу.
+   Направление задаётся переменными, а анимация всегда одна и та же (screen-enter):
+   если бы менялось имя анимации, браузер запускал бы её заново, когда метка снимается,
+   и блоки «въезжали» бы дважды.
    Всё отключается, если в системе включено «Уменьшить движение». */
 
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --enter-x: 0px;
+  --enter-y: 12px;
+}
+
+:root[data-nav="forward"] {
+  --enter-x: 32px;
+  --enter-y: 0px;
+}
+
+:root[data-nav="back"] {
+  --enter-x: -32px;
+  --enter-y: 0px;
+}
+
+@keyframes screen-enter {
+  from { opacity: 0; transform: translate(var(--enter-x), var(--enter-y)); }
 }
 
 @keyframes enter-up {
   from { opacity: 0; transform: translateY(12px); }
-}
-
-@keyframes enter-from-right {
-  from { opacity: 0; transform: translateX(32px); }
-}
-
-@keyframes enter-from-left {
-  from { opacity: 0; transform: translateX(-32px); }
 }
 
 @keyframes fade-in {
@@ -1031,19 +1064,12 @@ input {
 }
 
 /* Появление экрана. fill-mode backwards: после анимации transform снимается полностью —
-   иначе закреплённые снизу кнопки (position: fixed) внутри блока съехали бы. */
+   иначе закреплённые снизу кнопки (position: fixed) внутри блока съехали бы.
+   Заглушку загрузки не анимируем: иначе сначала въезжает она, а потом ещё раз данные. */
 .screen > .topbar,
-.content > :not(.fab),
+.content > :not(.fab, .skeleton),
 .center > * {
-  animation: enter-up 0.4s var(--ease-out) backwards;
-}
-
-:root[data-nav="forward"] :is(.screen > .topbar, .content > :not(.fab), .center > *) {
-  animation-name: enter-from-right;
-}
-
-:root[data-nav="back"] :is(.screen > .topbar, .content > :not(.fab), .center > *) {
-  animation-name: enter-from-left;
+  animation: screen-enter 0.4s var(--ease-out) backwards;
 }
 
 /* Блоки содержимого появляются по очереди, с шагом 35 мс. */

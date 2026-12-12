@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { dayTitle, todayIn } from "../format";
+import { vibrate } from "../telegram";
 import type { Language } from "../types";
 import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
@@ -57,19 +58,18 @@ export function toWorkDays(forms: DayForm[]): WorkDay[] {
   );
 }
 
-export function ScheduleScreen({ lang, onBack }: { lang: Language; onBack: () => void }) {
+/** График работы. После сохранения — onSaved (кабинет возвращает на главную). */
+export function ScheduleScreen({ lang, onBack, onSaved }: { lang: Language; onBack: () => void; onSaved: () => void }) {
   const { data, error: loadError } = useLoad(() => barberApi.schedule(), []);
   const [forms, setForms] = useState<DayForm[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data) setForms(toDayForms(data.days));
   }, [data]);
 
   const update = (weekday: number, changes: Partial<DayForm>) => {
-    setSaved(false);
     setForms((current) => current && current.map((form, index) => (index === weekday ? { ...form, ...changes } : form)));
   };
 
@@ -78,11 +78,11 @@ export function ScheduleScreen({ lang, onBack }: { lang: Language; onBack: () =>
     setBusy(true);
     setError(null);
     try {
-      setForms(toDayForms((await barberApi.saveSchedule(toWorkDays(forms))).days));
-      setSaved(true);
+      await barberApi.saveSchedule(toWorkDays(forms));
+      vibrate("success");
+      onSaved();
     } catch (caught) {
       setError(caught);
-    } finally {
       setBusy(false);
     }
   }
@@ -114,7 +114,6 @@ export function ScheduleScreen({ lang, onBack }: { lang: Language; onBack: () =>
           </div>
         ))}
         <div className="hint">{bt("schedule_hint", lang)}</div>
-        {saved && <Notice tone="info">{bt("saved", lang)}</Notice>}
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}
       </div>
       <Footer>

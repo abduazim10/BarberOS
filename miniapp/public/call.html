@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  Звонок клиенту из Mini App. Внутри Telegram ссылки tel: не открываются, поэтому кнопка
+  «Позвонить» открывает эту страницу в обычном браузере: call.html#+998901234567.
+  Номер передаётся после #, поэтому не попадает на сервер и в его журналы.
+-->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>BarberOS</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #0b0b0c;
+        color: #f4efe7;
+        font-family: Manrope, system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      #phone { font-size: 24px; font-weight: 800; }
+      #call {
+        display: block;
+        width: 100%;
+        max-width: 360px;
+        padding: 16px;
+        border-radius: 14px;
+        background: #d9ae73;
+        color: #141210;
+        font-size: 17px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="phone"></div>
+    <a id="call" href="#">Позвонить · Qo‘ng‘iroq qilish</a>
+    <script src="call.js"></script>
+  </body>
+</html>

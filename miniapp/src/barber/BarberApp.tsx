@@ -148,7 +148,17 @@ export function BarberApp({ lang, onLanguage }: Props) {
         />
       );
     case "schedule":
-      return <ScheduleScreen lang={lang} onBack={back} />;
+      return (
+        <ScheduleScreen
+          lang={lang}
+          onBack={back}
+          onSaved={() => {
+            // После сохранения графика — на главную кабинета (календарь).
+            setTab("calendar");
+            dispatch({ type: "home" });
+          }}
+        />
+      );
     case "timeOff":
       return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
     case "rules":

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { dayOf, dayTitle, formatPrice, timeOf, timeRange, todayIn } from "../format";
+import { callPhone } from "../telegram";
 import type { Language } from "../types";
 import { ScreenHeader } from "../ui";
 import { barberApi } from "./api";
@@ -88,9 +89,9 @@ export function AppointmentScreen({ appointment, tz, lang, onBack, onChanged, on
           <div className="hint">«{appointment.cancel_reason}»</div>
         )}
         {appointment.client.phone && (
-          <a className="button button--secondary button--small" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} href={`tel:${appointment.client.phone}`}>
+          <button type="button" className="button button--secondary button--small" onClick={() => callPhone(appointment.client.phone)}>
             {bt("call_client", lang)}
-          </a>
+          </button>
         )}
 
         {appointment.status === "awaiting_payment" && appointment.hold_expires_at && (
