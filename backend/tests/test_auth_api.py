@@ -109,6 +109,7 @@ def test_barber_role_comes_from_server(login, make_user, make_workspace) -> None
         "workspace_id": str(workspace.id),
         "slug": workspace.slug,
         "status": "pending_activation",
+        "shop": None,
     }
 
 

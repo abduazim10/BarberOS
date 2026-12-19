@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BarberOS — варианты логотипа</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0b0c; --surface: #151517; --surface-2: #1d1d20; --border: #2a2a2e;
+    --gold: #d9ae73; --ink: #141210; --cream: #f4efe7;
+    --text: #f4efe7; --text-2: #b3aca2; --text-3: #8c867e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Manrope, system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 28px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .lead { color: var(--text-2); margin: 0 0 32px; max-width: 70ch; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .variant { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 22px; display: grid; gap: 18px; }
+  .variant__head { display: flex; align-items: baseline; gap: 12px; }
+  .variant__letter { width: 30px; height: 30px; border-radius: 9px; background: var(--gold); color: var(--ink); display: grid; place-items: center; font-weight: 800; flex: none; }
+  .variant__name { font-size: 19px; font-weight: 800; }
+  .variant__idea { color: var(--text-2); font-size: 14px; line-height: 1.5; margin: -8px 0 0; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { aspect-ratio: 1.25; border-radius: 16px; display: grid; place-items: center; }
+  .tile--dark { background: radial-gradient(120% 90% at 15% 0%, rgba(217, 174, 115, 0.12), transparent 55%), #0b0b0c; color: var(--gold); border: 1px solid var(--border); }
+  .tile--light { background: var(--cream); color: var(--ink); }
+  .tile svg { width: 46%; height: auto; }
+
+  .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .label { color: var(--text-3); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .avatar { border-radius: 50%; background: #0b0b0c; color: var(--gold); display: grid; place-items: center; border: 1px solid var(--border); flex: none; }
+  .avatar svg { width: 62%; height: auto; }
+  .avatar--gold { background: var(--gold); color: var(--ink); border-color: transparent; }
+
+  .chat { display: flex; align-items: center; gap: 12px; background: #17212b; border-radius: 14px; padding: 10px 14px; flex: 1; min-width: 220px; }
+  .chat__name { font-weight: 700; font-size: 15px; color: #fff; }
+  .chat__sub { font-size: 13px; color: #7f91a4; }
+
+  .lockup { display: flex; align-items: center; gap: 12px; }
+  .lockup svg { width: 40px; height: 40px; color: var(--gold); flex: none; }
+  .wordmark { font-weight: 800; font-size: 26px; letter-spacing: -0.03em; }
+  .wordmark b { color: var(--gold); font-weight: 800; }
+  .lockup--light { background: var(--cream); color: var(--ink); padding: 12px 16px; border-radius: 14px; }
+  .lockup--light svg { color: var(--ink); }
+  .lockup--light .wordmark b { color: #9a6f35; }
+
+  .sizes { display: flex; align-items: flex-end; gap: 14px; color: var(--gold); }
+  footer { color: var(--text-3); font-size: 13px; margin-top: 28px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<!--
+  Все знаки — один цвет (currentColor): золото на тёмном, тёмный на светлом.
+  Прорези сделаны масками, поэтому за знаком виден любой фон. Сетка 100×100.
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A. Лезвие: монограмма B, рассечённая косым «срезом бритвы». -->
+    <mask id="a-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff" />
+      <path d="M14 83 L88 21" stroke="#000" stroke-width="4.6" />
+    </mask>
+    <symbol id="mark-a" viewBox="0 0 100 100">
+      <g mask="url(#a-cut)">
+        <path transform="translate(-2.5 0)" d="M31 82 V18 H54 A15 15 0 0 1 54 48 H31 M31 48 H57 A17 17 0 0 1 57 82 H31"
+              fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter" />
+      </g>
+    </symbol>
+
+    <!-- B. Ножницы: B, у которой ствол уходит вниз острым лезвием, а чаши — кольца ножниц. -->
+    <mask id="b-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff" />
+      <circle cx="33" cy="61" r="3.2" fill="#000" />
+      <path d="M33 68 V95" stroke="#000" stroke-width="1.8" />
+    </mask>
+    <symbol id="mark-b" viewBox="0 0 100 100">
+      <g mask="url(#b-cut)">
+        <path d="M27 8 H39 V68 L33 95 L27 68 Z" fill="currentColor" />
+        <path d="M37 13 H53 A11.5 11.5 0 0 1 53 36 H37 M37 36 H55 A14 14 0 0 1 55 64 H37"
+              fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" />
+      </g>
+    </symbol>
+
+    <!-- C. Столб: барберский столб — самый узнаваемый символ барбершопа. -->
+    <clipPath id="c-inside">
+      <rect x="36" y="22" width="28" height="56" rx="3.5" />
+    </clipPath>
+    <symbol id="mark-c" viewBox="0 0 100 100">
+      <rect x="26" y="8" width="48" height="8" rx="4" fill="currentColor" />
+      <rect x="26" y="84" width="48" height="8" rx="4" fill="currentColor" />
+      <rect x="33" y="19" width="34" height="62" rx="6" fill="none" stroke="currentColor" stroke-width="5" />
+      <g clip-path="url(#c-inside)" stroke="currentColor" stroke-width="6.5">
+        <path d="M20 30 L80 -10" /><path d="M20 47 L80 7" /><path d="M20 64 L80 24" />
+        <path d="M20 81 L80 41" /><path d="M20 98 L80 58" /><path d="M20 115 L80 75" />
+      </g>
+    </symbol>
+
+    <!-- D. Календарь: B, вырезанная в листке календаря, — запись к мастеру. -->
+    <mask id="d-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff" />
+      <path transform="translate(50 58) scale(0.6) translate(-52.5 -50)"
+            d="M31 82 V18 H54 A15 15 0 0 1 54 48 H31 M31 48 H57 A17 17 0 0 1 57 82 H31"
+            fill="none" stroke="#000" stroke-width="13" stroke-linecap="square" stroke-linejoin="miter" />
+      <rect x="27.5" y="8.5" width="15" height="25" rx="7.5" fill="#000" />
+      <rect x="57.5" y="8.5" width="15" height="25" rx="7.5" fill="#000" />
+    </mask>
+    <symbol id="mark-d" viewBox="0 0 100 100">
+      <rect x="13" y="22" width="74" height="68" rx="15" fill="currentColor" mask="url(#d-cut)" />
+      <rect x="31" y="12" width="8" height="18" rx="4" fill="currentColor" />
+      <rect x="61" y="12" width="8" height="18" rx="4" fill="currentColor" />
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <h1>BarberOS — 4 варианта логотипа</h1>
+  <p class="lead">
+    Все варианты в фирменных цветах: золото на чёрном, как в Mini App. На каждой карточке знак показан
+    так, как его увидят люди: иконкой, аватаром бота в Telegram (большим и совсем маленьким — в списке чатов),
+    на светлом фоне и рядом с надписью для сайта.
+  </p>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    После выбора доведу знак до финала: точная геометрия, файлы SVG и PNG для аватара бота (640×640), иконки сайта,
+    картинки для Instagram и карточки «Вы записаны», и заменю букву «B» в Mini App.
+  </footer>
+</main>
+
+<script>
+  const VARIANTS = [
+    { id: "a", letter: "A", name: "Лезвие", idea: "Строгая монограмма B, рассечённая косым срезом бритвы. Дорого и спокойно, хорошо работает в любом размере." },
+    { id: "b", letter: "B", name: "Ножницы", idea: "Буква B, у которой ствол уходит вниз острым лезвием, а чаши — как кольца ножниц, с винтом на стыке. Сразу понятно, что это про стрижку." },
+    { id: "c", letter: "C", name: "Барберский столб", idea: "Классический столб с косыми полосами. Узнаётся мгновенно, но такой символ есть у многих барбершопов." },
+    { id: "d", letter: "D", name: "Календарь", idea: "Листок календаря с буквой B — сервис записи к мастеру. Похоже на иконку приложения, читается даже совсем мелко." },
+  ];
+  const use = (id) => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark-${id}"/></svg>`;
+  const avatar = (id, size, gold = false) =>
+    `<div class="avatar${gold ? " avatar--gold" : ""}" style="width:${size}px;height:${size}px">${use(id)}</div>`;
+
+  document.getElementById("grid").innerHTML = VARIANTS.map((v) => `
+    <section class="variant">
+      <div class="variant__head"><span class="variant__letter">${v.letter}</span><span class="variant__name">${v.name}</span></div>
+      <p class="variant__idea">${v.idea}</p>
+      <div class="tiles">
+        <div class="tile tile--dark">${use(v.id)}</div>
+        <div class="tile tile--light">${use(v.id)}</div>
+      </div>
+      <div>
+        <div class="label">Аватар бота</div>
+        <div class="row">
+          ${avatar(v.id, 88)} ${avatar(v.id, 88, true)} ${avatar(v.id, 46)} ${avatar(v.id, 28)}
+          <div class="chat">${avatar(v.id, 42)}<div><div class="chat__name">BarberOS</div><div class="chat__sub">бот · запись к мастеру</div></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="label">С надписью</div>
+        <div class="row">
+          <div class="lockup">${use(v.id)}<span class="wordmark">Barber<b>OS</b></span></div>
+          <div class="lockup lockup--light">${use(v.id)}<span class="wordmark">Barber<b>OS</b></span></div>
+        </div>
+      </div>
+      <div>
+        <div class="label">Мелкие размеры</div>
+        <div class="sizes">
+          <svg viewBox="0 0 100 100" width="64" height="64"><use href="#mark-${v.id}"/></svg>
+          <svg viewBox="0 0 100 100" width="32" height="32"><use href="#mark-${v.id}"/></svg>
+          <svg viewBox="0 0 100 100" width="20" height="20"><use href="#mark-${v.id}"/></svg>
+          <svg viewBox="0 0 100 100" width="16" height="16"><use href="#mark-${v.id}"/></svg>
+        </div>
+      </div>
+    </section>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+.sc { position: absolute; inset: 0; font-family: 'Manrope', sans-serif; color: var(--color-ink, #f4efe6); overflow: hidden; }
+.hdr { position: absolute; left: 72px; right: 72px; top: 118px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.hdr .brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; }
+.hdr .brand svg { width: 52px; height: 52px; }
+.hdr .brand b { color: var(--color-accent, #d9ae73); font-weight: 800; }
+.chip { display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 40px; font-size: 32px; font-weight: 700;
+  background: rgba(255,255,255,.06); border: 2px solid rgba(217,174,115,.35); font-variant-numeric: tabular-nums; }
+.chip svg { width: 30px; height: 30px; color: var(--color-accent, #d9ae73); }
+.ttl { position: absolute; left: 72px; right: 72px; top: 290px; }
+.ttl .l { display: block; font-size: 84px; line-height: 1.04; font-weight: 800; letter-spacing: -2px; }
+.ttl .l2 { color: var(--color-accent, #d9ae73); }
+.ttl .sub { display: block; margin-top: 22px; font-size: 32px; font-weight: 500; color: #a39d92; }
+.phone { position: absolute; left: 260px; top: 610px; width: 560px; height: 1235px; border-radius: 86px; padding: 14px;
+  background: linear-gradient(150deg, #5a5a61 0%, #232328 20%, #121215 52%, #26262b 80%, #66666d 100%);
+  box-shadow: 0 60px 120px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,255,255,.05);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 1110px, rgba(0,0,0,.25) 1235px);
+          mask-image: linear-gradient(180deg, #000 0, #000 1110px, rgba(0,0,0,.25) 1235px); }
+.screen { position: relative; width: 532px; height: 1207px; border-radius: 72px; overflow: hidden; background: #0b0b0c; }
+.island { position: absolute; top: 16px; left: 50%; width: 150px; height: 42px; margin-left: -75px; border-radius: 22px; background: #000; z-index: 9; }
+.sbar { position: absolute; left: 0; right: 0; top: 0; height: 74px; display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 46px 0 56px; font-size: 25px; font-weight: 700; color: #fff; z-index: 8; }
+.sbar .sb-icons { width: 92px; height: 22px; color: #fff; }
+.view { position: absolute; left: 0; top: 74px; width: 532px; height: 1133px; overflow: hidden; }
+.view img.shot { position: absolute; left: 0; top: -18px; width: 532px; display: block; }
+.tap { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; z-index: 20;
+  background: rgba(255,255,255,.28); border: 3px solid rgba(255,255,255,.75); opacity: 0; }
+.pop { position: absolute; z-index: 30; border-radius: 36px; box-shadow: 0 50px 110px rgba(0,0,0,.75), 0 0 0 2px rgba(217,174,115,.25); }
+.pill { position: absolute; z-index: 31; display: inline-flex; align-items: center; gap: 12px; padding: 14px 28px; border-radius: 40px;
+  background: var(--color-accent, #d9ae73); color: #17130d; font-size: 30px; font-weight: 800; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.pill svg { width: 30px; height: 30px; }
+.digits { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 520px; font-weight: 800; letter-spacing: -20px;
+  color: rgba(255,255,255,.035); line-height: 1; }
+/* Telegram, тёмная тема: всё в CSS-пикселях экрана 390, масштаб K */
+.tg { position: absolute; left: 0; top: 0; width: 390px; height: 831px; transform-origin: 0 0; background: #0f0f11; font-size: 15px; color: #f2f2f2; }
+.tg .tg-head { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: #1a1a1d; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  border-bottom: 1px solid #000; }
+.tg .tg-back { width: 12px; height: 12px; border-left: 2.5px solid #d9ae73; border-bottom: 2.5px solid #d9ae73; transform: rotate(45deg); margin-right: 4px; }
+.tg .tg-ava { width: 38px; height: 38px; border-radius: 50%; background: #0b0b0c; border: 1px solid #2b2b2f; display: grid; place-items: center; }
+.tg .tg-ava svg { width: 30px; height: 30px; }
+.tg .tg-name { font-weight: 700; font-size: 16px; line-height: 1.2; }
+.tg .tg-name small { display: block; font-weight: 500; font-size: 13px; color: #8b8b92; }
+.tg .tg-body { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; padding: 12px 10px;
+  background: radial-gradient(260px 200px at 80% 20%, rgba(217,174,115,.06), transparent 70%), #0f0f11; }
+.tg .day { margin: 4px auto 10px; width: max-content; padding: 3px 10px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 13px; color: #c9c9cf; }
+.tg .msg { max-width: 300px; padding: 8px 11px 7px; border-radius: 16px 16px 16px 6px; background: #212124; line-height: 1.38; white-space: pre-line; margin-bottom: 4px; }
+.tg .msg b { font-weight: 700; }
+.tg .msg .tm { display: block; text-align: right; font-size: 11.5px; color: #85858c; margin-top: 2px; }
+.tg .out { margin-left: auto; border-radius: 16px 16px 6px 16px; background: #5a4a2f; }
+.tg .kb { display: flex; gap: 4px; max-width: 300px; margin-bottom: 10px; }
+.tg .pkb div { background: #2c2c30 !important; }
+.tg .kb div { flex: 1; text-align: center; padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.10); font-weight: 600; font-size: 14.5px; }
+.tg .photo { width: 300px; border-radius: 16px 16px 16px 6px; overflow: hidden; margin-bottom: 4px; background: #212124; }
+.tg .photo img { width: 100%; display: block; }
+.tg .photo .cap { padding: 7px 11px 8px; line-height: 1.38; }
+
+    #root { position: absolute; inset: 0; perspective: 1800px; }
+    
+  </style>
+  <div id="root" data-composition-id="rating" data-width="1080" data-height="1920" data-start="0" data-duration="3.7" data-layout-allow-overflow data-layout-allow-overlap>
+    <div class="sc" id="rating-sc">
+<div class="hdr" id="rating-hdr"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(17 17) scale(0.66)"><defs><clipPath id="barberos-pole"><rect x="33.5" y="23.5" width="33" height="53" rx="4.5"/></clipPath></defs><g fill="#d9ae73"><rect x="24" y="8" width="52" height="8" rx="4"/><rect x="24" y="84" width="52" height="8" rx="4"/></g><rect x="31" y="21" width="38" height="58" rx="7" fill="none" stroke="#d9ae73" stroke-width="5"/><g clip-path="url(#barberos-pole)" stroke="#d9ae73" stroke-width="7"><path d="M20 30 L80 -10"/><path d="M20 47 L80 7"/><path d="M20 64 L80 24"/><path d="M20 81 L80 41"/><path d="M20 98 L80 58"/><path d="M20 115 L80 75"/></g></g></svg>
+<span>Barber<b>OS</b></span></div><div class="chip" id="rating-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>17:40</span></div></div><div class="ttl"><span class="l" id="rating-l1">Оценка после визита</span><span class="l l2" id="rating-l2">и рейтинг на странице</span><span class="sub" id="rating-sub">Клиенты видят 4,8 ★ ещё до записи</span></div><div class="digits" data-layout-ignore>17:40</div><div class="phone" id="rating-phone"><div class="screen"><div class="island"></div><div class="sbar"><span>17:40</span><svg viewBox="0 0 66 16" class="sb-icons"><g fill="currentColor"><rect x="0" y="10" width="3.5" height="6" rx="1"/><rect x="5.5" y="7" width="3.5" height="9" rx="1"/><rect x="11" y="4" width="3.5" height="12" rx="1"/><rect x="16.5" y="1" width="3.5" height="15" rx="1"/></g><path d="M28 6.5a11 11 0 0 1 14 0M31 9.6a6.5 6.5 0 0 1 8 0M34 12.8a2 2 0 0 1 2 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="46" y="3" width="17" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="48" y="5" width="12" height="6" rx="1.5" fill="currentColor"/></svg></div><div class="view"><div class="tg" id="rating-tg" style="transform: scale(1.36410)"><div class="tg-head"><div class="tg-back"></div><div class="tg-ava"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(17 17) scale(0.66)"><defs><clipPath id="barberos-pole"><rect x="33.5" y="23.5" width="33" height="53" rx="4.5"/></clipPath></defs><g fill="#d9ae73"><rect x="24" y="8" width="52" height="8" rx="4"/><rect x="24" y="84" width="52" height="8" rx="4"/></g><rect x="31" y="21" width="38" height="58" rx="7" fill="none" stroke="#d9ae73" stroke-width="5"/><g clip-path="url(#barberos-pole)" stroke="#d9ae73" stroke-width="7"><path d="M20 30 L80 -10"/><path d="M20 47 L80 7"/><path d="M20 64 L80 24"/><path d="M20 81 L80 41"/><path d="M20 98 L80 58"/><path d="M20 115 L80 75"/></g></g></svg>
+</div><div class="tg-name">BarberOS<small>бот</small></div></div><div class="tg-body"><div class="day">23 декабря</div><div class="msg" id="rating-c-m">Как прошёл визит к мастеру <b>AzimDev</b>?
+Стрижка · Ср, 23 декабря · 15:30–16:30
+
+Оцените одним касанием:<span class="tm">17:40</span></div><div class="kb" id="rating-c-kb"><div id="rating-c-s1">1 ★</div><div id="rating-c-s2">2 ★</div><div id="rating-c-s3">3 ★</div><div id="rating-c-s4">4 ★</div><div id="rating-c-s5">5 ★</div></div><div class="msg" id="rating-reply">Спасибо за оценку! <span style="color:#d9ae73">★★★★★</span>
+
+Хотите добавить пару слов? Просто напишите их сообщением.<span class="tm">17:41</span></div></div></div></div></div></div><div class="pop" id="rating-pop" style="left:90px; top:1040px; width:900px; background:transparent; box-shadow:none"><div class="tg" style="position:relative; width:390px; height:auto; transform:scale(2.3077); transform-origin:0 0; background:transparent"><div class="msg" style="max-width:390px; box-shadow:0 20px 50px rgba(0,0,0,.6)" id="rating-p-m">Как прошёл визит к мастеру <b>AzimDev</b>?
+Стрижка · Ср, 23 декабря · 15:30–16:30
+
+Оцените одним касанием:<span class="tm">17:40</span></div><div class="kb pkb" style="max-width:390px" id="rating-p-kb"><div id="rating-p-s1">1 ★</div><div id="rating-p-s2">2 ★</div><div id="rating-p-s3">3 ★</div><div id="rating-p-s4">4 ★</div><div id="rating-p-s5">5 ★</div></div></div></div><div class="tap" id="rating-tap1" style="left:0px; top:0px"></div><div class="pill" id="rating-pill" style="left:80px; top:1640px"><span>4,8 ★★★★★ · 69 оценок</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+tl.fromTo("#rating-l1", {y: 40, opacity: 0, filter: "blur(12px)"}, {y: 0, opacity: 1, filter: "blur(0px)", duration: .5, ease: "power3.out"}, 0);
+tl.fromTo("#rating-l2", {y: 40, opacity: 0, filter: "blur(12px)"}, {y: 0, opacity: 1, filter: "blur(0px)", duration: .5, ease: "power3.out"}, .08);
+tl.fromTo("#rating-sub", {opacity: 0}, {opacity: 1, duration: .4}, .2);
+tl.fromTo("#rating-phone", {rotationY: -28, x: 140, y: 30, opacity: 0, filter: "blur(10px)", transformPerspective: 1600}, {rotationY: 0, x: 0, y: 0, opacity: 1, filter: "blur(0px)", duration: .55, ease: "power3.out"}, 0);
+tl.set("#rating-reply", {opacity: 0}, 0);
+tl.fromTo(["#rating-c-m", "#rating-c-kb"], {y: 40, opacity: 0}, {y: 0, opacity: 1, duration: .35, ease: "power3.out", stagger: .06}, .45);
+tl.fromTo("#rating-pop", {y: 140, scale: .55, opacity: 0, filter: "blur(10px)"}, {y: 0, scale: 1, opacity: 1, filter: "blur(0px)", duration: .5, ease: "back.out(1.3)"}, .9);
+tl.set("#rating-tap1", {left: 900, top: 1362}, 0);
+tl.fromTo("#rating-tap1", {scale: .4, opacity: 0}, {scale: 1, opacity: 1, duration: .16, ease: "power2.out"}, 1.8);
+tl.to("#rating-tap1", {scale: 1.6, opacity: 0, duration: .32, ease: "power2.out"}, 1.98);
+tl.to("#rating-p-s5", {backgroundColor: "rgba(217,174,115,.9)", color: "#17130d", duration: .12}, 1.88);
+tl.to("#rating-pop", {y: 80, scale: .7, opacity: 0, filter: "blur(10px)", duration: .32, ease: "power2.in"}, 2.25);
+tl.fromTo("#rating-reply", {y: 30, opacity: 0}, {y: 0, opacity: 1, duration: .3, ease: "power3.out"}, 2.5);
+tl.fromTo("#rating-pill", {scale: 0, opacity: 0}, {scale: 1, opacity: 1, duration: .3, ease: "back.out(2)"}, 2.75);
+tl.to("#rating-pill", {opacity: 0, duration: .2}, 3.35);
+tl.to(["#rating-l1", "#rating-l2", "#rating-sub"], {y: -30, opacity: 0, filter: "blur(10px)", duration: .28, ease: "power2.in", stagger: .03}, 3.35);
+tl.to("#rating-phone", {rotationY: 30, transformPerspective: 1600, x: -160, opacity: 0, filter: "blur(12px)", duration: .32, ease: "power2.in"}, 3.35);
+
+    window.__timelines["rating"] = tl;
+  </script>
+</template>

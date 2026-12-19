@@ -1,0 +1,78 @@
+{% extends "web/base.html" %}
+{% block title %}{{ meta_title }}{% endblock %}
+{% block description %}{{ meta_description }}{% endblock %}
+{% block og_title %}{{ meta_title }}{% endblock %}
+{% block og_description %}{{ meta_description }}{% endblock %}
+{% block body_class %}page-barber{% endblock %}
+
+{% block content %}
+<article class="barber">
+  <div class="barber__media" data-reveal>
+    {% if cover %}
+      <img class="barber__photo" src="{{ cover }}" alt="{{ shop.display_name }}" />
+    {% else %}
+      <div class="barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg></div>
+    {% endif %}
+  </div>
+
+  <div class="barber__body">
+    <header class="barber__head" data-reveal>
+      <h1 class="barber__name">{{ shop.display_name }}</h1>
+      {% if from_price %}<p class="shop__from">{{ from_price }}</p>{% endif %}
+      {% if shop.description %}<p class="barber__about">{{ shop.description|linebreaksbr }}</p>{% endif %}
+    </header>
+
+    {# Мост из Instagram в Telegram — как на странице мастера: site.js подбирает ссылку под встроенный браузер. #}
+    <div class="book" data-reveal data-book data-bot="{{ bot }}" data-start="{{ start }}" data-copied="{{ t.copied }}">
+      <a class="button button--wide" href="{{ book_url }}" data-book-link rel="noopener">
+        <svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-1 .4-1 1.1-.2 1.4l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.4-1.5Z" /></svg>
+        {{ t.book_in_telegram }}
+      </a>
+      <div class="inapp" data-inapp hidden>
+        <h2>{{ t.inapp_title }}</h2>
+        <p>{{ t.inapp_text }}</p>
+        <div class="inapp__actions">
+          <a class="button button--ghost button--small" href="tg://resolve?domain={{ bot }}&amp;start={{ start }}">{{ t.open_telegram }}</a>
+          <button class="button button--ghost button--small" type="button" data-copy="{{ book_url }}">{{ t.copy_link }}</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" data-reveal>
+      <h2 class="block__title">{{ t.shop_barbers }}</h2>
+      {% if barbers %}
+      <ul class="services">
+        {% for barber in barbers %}
+        <li class="service shop-barber">
+          <a class="shop-barber__link" href="/{{ barber.slug }}{% if lang != 'ru' %}?lang={{ lang }}{% endif %}">
+            {% if barber.photo %}<img class="shop-barber__photo" src="{{ barber.photo }}" alt="" loading="lazy" />{% else %}<span class="shop-barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg></span>{% endif %}
+            <span>
+              <span class="service__name">{{ barber.name }}</span>
+              {% if barber.rating %}<span class="muted shop-barber__rating"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg> {{ barber.rating }}</span>{% endif %}
+            </span>
+          </a>
+          <div class="service__price">{{ barber.from_price }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">{{ t.shop_no_barbers }}</p>
+      {% endif %}
+    </section>
+
+    {% if shop.address %}
+    <section class="block" data-reveal>
+      <h2 class="block__title">{{ t.where }}</h2>
+      <p class="place__address">{{ shop.address }}</p>
+    </section>
+    {% endif %}
+
+    <p class="muted small" data-reveal>{{ t.rules }}</p>
+    <p class="made-with" data-reveal><a href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}">{{ t.made_with }}</a></p>
+  </div>
+</article>
+
+<div class="sticky-book" data-sticky-book>
+  <a class="button button--wide" href="{{ book_url }}" data-book-link rel="noopener">{{ t.book_in_telegram }}</a>
+</div>
+{% endblock %}

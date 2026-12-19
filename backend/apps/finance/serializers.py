@@ -5,7 +5,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from .models import Expense
+from .models import Expense, ShopExpense
 
 MAX_EXPENSE = 1_000_000_000
 MAX_PERIOD_DAYS = 366
@@ -27,6 +27,11 @@ class ExpenseSerializer(serializers.ModelSerializer):
         if value > date.today() + timedelta(days=1):
             raise serializers.ValidationError("Дата расхода не может быть в будущем")
         return value
+
+
+class ShopExpenseSerializer(ExpenseSerializer):
+    class Meta(ExpenseSerializer.Meta):
+        model = ShopExpense  # type: ignore[assignment]  # те же поля и проверки, другая таблица
 
 
 class PeriodSerializer(serializers.Serializer):

@@ -74,3 +74,28 @@ export function NewClientForm({ lang, onCreated }: { lang: Language; onCreated: 
     </div>
   );
 }
+
+/** «Скачать Excel»: файл с базой приходит в чат с ботом (3.16, п. 7). */
+export function ExportButton({ lang, run }: { lang: Language; run: () => Promise<{ clients: number }> }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  const [error, setError] = useState<unknown>(null);
+  async function start() {
+    setState("busy");
+    setError(null);
+    try {
+      await run();
+      setState("sent");
+    } catch (caught) {
+      setError(caught);
+      setState("idle");
+    }
+  }
+  return (
+    <>
+      <button type="button" className="button button--small button--secondary" disabled={state === "busy"} onClick={start}>
+        {bt(state === "sent" ? "export_sent_to_bot" : "export_excel", lang)}
+      </button>
+      {error !== null && <Notice>{describeError(error, lang)}</Notice>}
+    </>
+  );
+}

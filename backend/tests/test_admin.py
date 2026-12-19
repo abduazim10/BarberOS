@@ -9,13 +9,14 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.db import transaction
 from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.adminpanel.export import build_workbook, send_export
 from apps.adminpanel.jobs import run_subscription_jobs
-from apps.adminpanel.models import AdminConfirmation
-from apps.adminpanel.subscriptions import add_months
+from apps.adminpanel.models import AdminConfirmation, ConfirmAction
+from apps.adminpanel.subscriptions import add_months, request_confirmation
 from apps.audit.models import AuditEvent
 from apps.bot import admin_actions
 from apps.bot.texts import t
@@ -114,7 +115,33 @@ def test_extend_from_current_date_or_from_today(admin, barber) -> None:  # type:
     assert after["active_until"].startswith(add_months(today, 3).isoformat())
 
     past = admin.post(f"/api/v1/admin/barbers/{workspace.id}/extend", {"until": "2020-01-01"}, format="json")
-    assert past.json()["error"]["code"] == "date_in_past"
+    assert past.json()["error"]["code"] == "extension_shorter"
+
+    # Срок истёк, а дата в прошлом — всё равно отказ.
+    Workspace.objects.filter(pk=workspace.pk).update(active_until=timezone.now() - timedelta(days=400))
+    long_ago = (today - timedelta(days=30)).isoformat()
+    expired = admin.post(f"/api/v1/admin/barbers/{workspace.id}/extend", {"until": long_ago}, format="json")
+    assert expired.json()["error"]["code"] == "date_in_past"
+
+
+def test_extend_to_date_never_shortens_subscription(admin, barber) -> None:  # type: ignore[no-untyped-def]
+    """D42: «Продлить до даты» раньше текущей «активен до» — отказ, срок не меняется."""
+    workspace = barber()
+    admin.post(
+        f"/api/v1/admin/barbers/{workspace.id}/activate",
+        {"plan": "TARIFF_1", "active_until": in_days(60)},
+        format="json",
+    )
+    shorter = admin.post(f"/api/v1/admin/barbers/{workspace.id}/extend", {"until": in_days(30)}, format="json")
+    assert shorter.status_code == 400 and shorter.json()["error"]["code"] == "extension_shorter"
+    same_day = admin.post(f"/api/v1/admin/barbers/{workspace.id}/extend", {"until": in_days(60)}, format="json")
+    assert same_day.json()["error"]["code"] == "extension_shorter"
+    workspace.refresh_from_db()
+    assert workspace.active_until is not None
+    assert workspace.active_until.astimezone(TASHKENT).date().isoformat() == in_days(60)
+
+    longer = admin.post(f"/api/v1/admin/barbers/{workspace.id}/extend", {"until": in_days(90)}, format="json")
+    assert longer.status_code == 200 and longer.json()["active_until"].startswith(in_days(90))
 
 
 def test_plan_payment_window_and_service_prepayment(admin, barber) -> None:  # type: ignore[no-untyped-def]
@@ -185,6 +212,23 @@ def test_stop_requires_bot_confirmation(admin, barber, login) -> None:  # type: 
     )
 
 
+@pytest.mark.django_db(transaction=True)
+def test_bot_confirmation_works_outside_a_transaction(settings, barber) -> None:  # type: ignore[no-untyped-def]
+    """Настоящий бот вызывает обработчик без внешней транзакции (в тестах она есть всегда).
+    Раньше подтверждение падало: select_for_update cannot be used outside of a transaction."""
+    settings.ADMIN_TELEGRAM_IDS = frozenset({ADMIN_ID})
+    workspace = barber(WorkspaceStatus.ACTIVE)
+    admin_user = TelegramUser.objects.create(telegram_id=ADMIN_ID, first_name="Админ")
+    with transaction.atomic():
+        confirmation = request_confirmation(admin_user, workspace, ConfirmAction.STOP)
+
+    assert admin_actions.handle_admin_confirm(admin_profile(), str(confirmation.id))[0].text == t(
+        "admin_stopped_done", "ru"
+    )
+    workspace.refresh_from_db()
+    assert workspace.status == WorkspaceStatus.STOPPED
+
+
 def test_expired_or_cancelled_confirmation_does_nothing(admin, barber) -> None:  # type: ignore[no-untyped-def]
     workspace = barber(WorkspaceStatus.ACTIVE)
     admin.post(f"/api/v1/admin/barbers/{workspace.id}/stop")
@@ -195,7 +239,8 @@ def test_expired_or_cancelled_confirmation_does_nothing(admin, barber) -> None: 
     )
 
     admin.post(f"/api/v1/admin/barbers/{workspace.id}/stop")
-    cancelled = last_confirmation()
+    # Не latest("created_at"): оба подтверждения могут получить одно и то же время.
+    cancelled = AdminConfirmation.objects.exclude(pk=expired.pk).get()
     assert admin_actions.handle_admin_cancel(admin_profile(), str(cancelled.id))[0].text == t(
         "admin_action_cancelled", "ru"
     )
@@ -227,7 +272,7 @@ def test_subscription_jobs(admin, barber) -> None:  # type: ignore[no-untyped-de
     Workspace.objects.filter(pk=long_stopped.pk).update(stopped_at=now - timedelta(days=15))
 
     result = run_subscription_jobs(now)
-    assert result == {"queued_for_deletion": 1, "reminders": 2, "summaries": 1}
+    assert result == {"queued_for_deletion": 1, "reminders": 2, "summaries": 1, "shop_summaries": 0}
     long_stopped.refresh_from_db()
     assert long_stopped.status == WorkspaceStatus.PENDING_DELETION
     overdue.refresh_from_db()
@@ -245,6 +290,7 @@ def test_subscription_jobs(admin, barber) -> None:  # type: ignore[no-untyped-de
         "queued_for_deletion": 0,
         "reminders": 0,
         "summaries": 0,
+        "shop_summaries": 0,
     }
 
 

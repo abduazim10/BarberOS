@@ -1,0 +1,57 @@
+{% load static %}<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b0b0c" />
+  <title>{% block title %}{{ t.meta_title }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ t.meta_description }}{% endblock %}" />
+  <link rel="canonical" href="{{ canonical }}{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" />
+  <link rel="alternate" hreflang="ru" href="{{ canonical }}" />
+  <link rel="alternate" hreflang="uz" href="{{ canonical }}?lang=uz" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BarberOS" />
+  <meta property="og:title" content="{% block og_title %}{{ t.meta_title }}{% endblock %}" />
+  <meta property="og:description" content="{% block og_description %}{{ t.meta_description }}{% endblock %}" />
+  <meta property="og:image" content="{{ og_image }}" />
+  <meta property="og:url" content="{{ canonical }}" />
+  <meta property="og:locale" content="{% if lang == 'uz' %}uz_UZ{% else %}ru_RU{% endif %}" />
+  <link rel="icon" href="{% static 'web/favicon.svg' %}" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="{% static 'web/apple-touch-icon.png' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'web/site.css' %}?v={{ asset_version }}" />
+  <script src="{% static 'web/site.js' %}?v={{ asset_version }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "web/pole.svg.html" %}
+  <header class="nav" data-nav>
+    <div class="nav__inner">
+      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="BarberOS">
+        <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
+        <span class="brand__word">Barber<b>OS</b></span>
+      </a>
+      {% block nav_links %}{% endblock %}
+      <div class="nav__end">
+        <a class="lang" href="?lang={{ other_lang }}" hreflang="{{ other_lang }}">{% if other_lang == 'uz' %}O‘zbekcha{% else %}Русский{% endif %}</a>
+        {% block nav_cta %}{% endblock %}
+      </div>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="BarberOS">
+        <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
+        <span class="brand__word">Barber<b>OS</b></span>
+      </a>
+      <p>{{ t.footer_note }}</p>
+      {% if connect_url %}<a class="footer__link" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
+    </div>
+  </footer>
+</body>
+</html>

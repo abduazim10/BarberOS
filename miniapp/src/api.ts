@@ -3,7 +3,7 @@
  * Mini App вход выполняется заново по свежему initData от Telegram.
  */
 
-import type { Availability, BarberCard, Language, MyAppointment, Roles, Session, User } from "./types";
+import type { Availability, BarberCard, Language, MyAppointment, Roles, Session, ShopCard, User } from "./types";
 
 /** Ошибка API в едином формате сервера: {"error": {"code", "message", "details"}}. */
 export class ApiError extends Error {
@@ -86,6 +86,10 @@ export const api = {
 
   setLanguage(language: Language): Promise<{ user: User }> {
     return request("PATCH", "/api/v1/auth/me", { body: { language } });
+  },
+
+  shop(slug: string): Promise<ShopCard> {
+    return request("GET", `/api/v1/client/shops/${encodeURIComponent(slug)}`);
   },
 
   barber(slug: string): Promise<BarberCard> {

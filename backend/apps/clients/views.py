@@ -15,8 +15,11 @@ from rest_framework.views import APIView
 from apps.core.pagination import DefaultPagination
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
+from apps.workspaces import shops
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
+from apps.workspaces.models import Workspace
 
+from .export import SHOP_LIST_LIMIT, client_rows, send_clients_export
 from .manual import create_manual_client, issue_link, set_blocked, unlink_telegram
 from .models import Client
 from .serializers import ClientSerializer, ManualClientSerializer
@@ -95,3 +98,46 @@ class ClientBlockView(BarberScopedMixin, APIView):
 
 def _client(client_id: UUID) -> Client:
     return get_object_or_404(Client.objects.all(), pk=client_id)  # только клиенты этого барбера
+
+
+class ClientExportView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/clients/export — своя база клиентов в Excel, файл приходит в чат с ботом."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request) -> Response:
+        workspace = current_workspace(request)
+        count = send_clients_export(request_user(request), [workspace], name=workspace.slug, with_barber=False)
+        return Response({"status": "sent", "clients": count}, status=status.HTTP_202_ACCEPTED)
+
+
+def _shop_workspaces(request: Request) -> tuple[str, list[Workspace]]:
+    shop = shops.owned_shop(request)
+    # Ушедшие барберы тоже: их клиенты остаются в шопе (D49).
+    return shop.slug, list(shop.workspaces.order_by("created_at"))
+
+
+class ShopClientListView(BarberScopedMixin, APIView):
+    """GET /api/v1/barber/shop/clients?q= — база всего барбершопа для владельца, с именем барбера."""
+
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        _, workspaces = _shop_workspaces(request)
+        rows = client_rows(workspaces)
+        query = request.query_params.get("q", "").strip().lower()
+        if query:
+            rows = [row for row in rows if query in row["name"].lower() or query in row["phone"]]
+        rows.sort(key=lambda row: row["name"].lower())
+        return Response({"count": len(rows), "results": rows[:SHOP_LIST_LIMIT]})
+
+
+class ShopClientExportView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/shop/clients/export — база всего шопа в Excel (колонка «Барбер»)."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request) -> Response:
+        slug, workspaces = _shop_workspaces(request)
+        count = send_clients_export(request_user(request), workspaces, name=slug, with_barber=True)
+        return Response({"status": "sent", "clients": count}, status=status.HTTP_202_ACCEPTED)

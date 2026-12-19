@@ -24,6 +24,7 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
     display_name: profile.display_name,
     description: profile.description,
     place_description: profile.place_description,
+    arrival_note: profile.arrival_note,
     address: profile.address,
     latitude: profile.latitude ?? "",
     longitude: profile.longitude ?? "",
@@ -77,6 +78,8 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         <TextArea label={bt("about", lang)} value={form.description} maxLength={1000} onChange={set("description")} />
         <Field label={bt("address", lang)} value={form.address} maxLength={255} onChange={(event) => set("address")(event.target.value)} />
         <TextArea label={bt("place", lang)} value={form.place_description} maxLength={1000} onChange={set("place_description")} />
+        <TextArea label={bt("arrival_note", lang)} value={form.arrival_note} maxLength={500} onChange={set("arrival_note")} />
+        <div className="hint">{bt("arrival_note_hint", lang)}</div>
         <div className="field__label">{bt("map_point", lang)}</div>
         <div className="row-2">
           <Field label={bt("latitude", lang)} inputMode="decimal" value={form.latitude} placeholder="41.285" onChange={(event) => set("latitude")(event.target.value)} />

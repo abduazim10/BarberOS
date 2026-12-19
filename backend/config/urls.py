@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/v1/barber/", include("apps.clients.urls")),
     path("api/v1/barber/", include("apps.booking.urls_barber")),
     path("api/v1/barber/", include("apps.finance.urls")),
+    path("api/v1/barber/", include("apps.reviews.urls")),
     # Клиент в Mini App: карточка барбера, свободное время, запись, мои записи.
     path("api/v1/client/", include("apps.booking.urls_client")),
     # Админ-панель владельца платформы (раздел 3.10).
@@ -36,3 +37,6 @@ if settings.DEBUG:
             name="docs",
         ),
     ]
+
+# Сайт — последним: главная и страницы мастеров /<адрес> не должны перехватывать /api/ и /health/.
+urlpatterns += [path("", include("apps.web.urls"))]

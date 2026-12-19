@@ -31,7 +31,21 @@ def roles_payload(roles: Roles) -> dict[str, Any]:
     return {
         "is_admin": roles.is_admin,
         "barber": (
-            {"workspace_id": str(workspace.id), "slug": workspace.slug, "status": workspace.status}
+            {
+                "workspace_id": str(workspace.id),
+                "slug": workspace.slug,
+                "status": workspace.status,
+                # Барбершоп (3.16): владелец видит раздел шопа, барбер — только своё.
+                "shop": (
+                    {
+                        "id": str(workspace.shop.id),
+                        "name": workspace.shop.display_name,
+                        "is_owner": workspace.is_shop_owner,
+                    }
+                    if workspace.shop
+                    else None
+                ),
+            }
             if workspace
             else None
         ),

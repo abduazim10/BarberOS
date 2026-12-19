@@ -190,7 +190,8 @@ def test_barber_cancel_notifies_client_with_reason_and_drops_reminders(barber, l
     api.post(f"/api/v1/barber/appointments/{appointment.id}/cancel", {"reason": "Заболел <i>"}, format="json")
 
     pending = queued(appointment)
-    assert set(pending) == {NotificationKind.CANCELLED}
+    # Клиенту — сообщение об отмене; карточку записи открепляем (D39).
+    assert set(pending) == {NotificationKind.CANCELLED, NotificationKind.CARD_UNPIN}
     assert pending[NotificationKind.CANCELLED].chat_id == user.telegram_id
     assert "Причина: Заболел &lt;i&gt;" in pending[NotificationKind.CANCELLED].text
     assert queued(appointment, NotificationStatus.CANCELLED)[NotificationKind.REMINDER_2H]
@@ -309,7 +310,7 @@ def test_two_workers_never_send_the_same_message() -> None:
 
 
 def barber_profile(workspace: Workspace) -> BotUserProfile:
-    return BotUserProfile(id=workspace.owner.telegram_id, first_name="Азиз")
+    return BotUserProfile(id=workspace.owner.telegram_id, first_name="Азиз")  # type: ignore[union-attr]
 
 
 @pytest.mark.django_db

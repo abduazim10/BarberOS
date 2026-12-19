@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.db import models
 
-from apps.core.models import TenantModel
+from apps.core.models import BaseModel, TenantModel
 
 
 class MoneyKind(models.TextChoices):
@@ -76,3 +76,27 @@ class Expense(TenantModel):
 
     def __str__(self) -> str:
         return f"Expense({self.category}, {self.amount})"
+
+
+class ShopExpense(BaseModel):
+    """Расход барбершопа (аренда, коммуналка), который вносит владелец шопа (раздел 3.16, п. 6).
+
+    Не под RLS: принадлежит шопу, а не кабинету барбера. Доступ — только владельцу шопа.
+    """
+
+    shop = models.ForeignKey("workspaces.Shop", on_delete=models.CASCADE, related_name="expenses")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    category = models.CharField(max_length=12, choices=ExpenseCategory.choices)
+    occurred_on = models.DateField()
+    comment = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-occurred_on", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0, amount__lte=1_000_000_000), name="shop_expense_amount_range"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"ShopExpense({self.category}, {self.amount})"

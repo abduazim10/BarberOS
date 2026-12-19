@@ -50,6 +50,13 @@ class PaymentMethod(models.TextChoices):
     CARD = "card", "Карта"
 
 
+class ClientReply(models.TextChoices):
+    """Ответ клиента на «Получится прийти?» в напоминании за 24 часа (D37). Пусто — не ответил."""
+
+    COMING = "coming", "Придёт"
+    CANT_COME = "cant_come", "Не сможет"
+
+
 class TsTzRange(Func):
     """PostgreSQL tstzrange(начало, конец, '[)') — интервал времени для проверки пересечений."""
 
@@ -94,6 +101,12 @@ class Appointment(TenantModel):
     # Чек хранится только как ссылка Telegram «photo:<file_id>» или «document:<file_id>» —
     # сами скриншоты у нас не сохраняются (раздел 8, пункт 9).
     receipt_file_ref = models.CharField(max_length=300, blank=True)
+    # Ответ на «Получится прийти?» (D37). Запись он не меняет — это подсказка барберу.
+    client_reply = models.CharField(max_length=12, choices=ClientReply.choices, blank=True)
+    client_replied_at = models.DateTimeField(null=True, blank=True)
+    # Сообщение с карточкой «Вы записаны», закреплённое в чате клиента (D39): по нему бот
+    # открепляет карточку после переноса, отмены или визита.
+    client_card_message_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta(TenantModel.Meta):
         ordering = ["start_at"]
@@ -133,6 +146,7 @@ class AppointmentEventType(models.TextChoices):
     PAYMENT_CONFIRMED = "paid", "Барбер подтвердил оплату"
     EXPIRED = "expired", "Бронь истекла"
     REFUNDED = "refunded", "Барбер вернул предоплату"
+    CLIENT_REPLIED = "client_reply", "Клиент ответил «Получится прийти?»"
 
 
 class AppointmentEvent(TenantModel):

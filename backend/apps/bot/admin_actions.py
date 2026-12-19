@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from django.db import transaction
+
 from apps.adminpanel.subscriptions import cancel, confirm
 from apps.core.exceptions import DomainError
 from apps.identity.services import BotUserProfile
@@ -15,6 +17,9 @@ from .replies import Reply
 from .texts import t
 
 
+# Как и остальные действия бота — в одной транзакции: подтверждение и сервисы блокируют строки
+# (select_for_update), а это работает только внутри транзакции.
+@transaction.atomic
 def handle_admin_confirm(profile: BotUserProfile, confirmation_id: str) -> list[Reply]:
     user = bot_user(profile)
     try:
@@ -24,6 +29,7 @@ def handle_admin_confirm(profile: BotUserProfile, confirmation_id: str) -> list[
     return [Reply(t(text_key, user.language))]
 
 
+@transaction.atomic
 def handle_admin_cancel(profile: BotUserProfile, confirmation_id: str) -> list[Reply]:
     user = bot_user(profile)
     try:

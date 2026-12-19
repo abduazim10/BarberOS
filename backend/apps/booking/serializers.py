@@ -112,6 +112,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "payment_claimed_at",
             "prepayment_paid",
             "prepayment_refunded",
+            "client_reply",  # ответ клиента на «Получится прийти?» (D37)
+            "client_replied_at",
         ]
 
     def get_prepayment_paid(self, appointment: Appointment) -> bool:

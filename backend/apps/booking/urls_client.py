@@ -8,9 +8,11 @@ from .views_client import (
     MyAppointmentPaymentClaimView,
     MyAppointmentRescheduleView,
     MyAppointmentsView,
+    ShopCardView,
 )
 
 urlpatterns = [
+    path("shops/<str:slug>", ShopCardView.as_view(), name="client-shop"),
     path("barbers/<str:slug>", BarberCardView.as_view(), name="client-barber"),
     path("barbers/<str:slug>/availability", ClientAvailabilityView.as_view(), name="client-availability"),
     path("barbers/<str:slug>/appointments", ClientBookView.as_view(), name="client-book"),

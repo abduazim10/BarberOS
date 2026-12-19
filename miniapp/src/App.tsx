@@ -1,6 +1,7 @@
 /**
  * Точка входа Mini App: вход по initData → выбор режима по адресу.
- * Адрес задаёт бот: ?mode=client&barber=<slug> — клиент, ?mode=barber — кабинет барбера
+ * Адрес задаёт бот: ?mode=client&barber=<slug> — клиент, ?mode=client&shop=<slug> — клиент барбершопа,
+ * ?mode=barber — кабинет барбера
  * и ?mode=admin — админ-панель владельца платформы.
  */
 
@@ -10,6 +11,7 @@ import { ApiError, api } from "./api";
 import { AdminApp } from "./admin/AdminApp";
 import { BarberApp } from "./barber/BarberApp";
 import { ClientApp } from "./client/ClientApp";
+import { ShopScreen } from "./client/ShopScreen";
 import { errorText, t } from "./i18n";
 import { closeMiniApp, enableTapHaptics, initData, prepareTelegramUi } from "./telegram";
 import type { Language, Roles, User } from "./types";
@@ -26,6 +28,7 @@ export function App() {
   const [lang, setLang] = useState<Language>(languageFromBrowser());
   const params = new URLSearchParams(window.location.search);
   const barberSlug = params.get("barber");
+  const shopSlug = params.get("shop");
   const mode = params.get("mode");
 
   useEffect(() => enableTapHaptics(), []);
@@ -72,5 +75,13 @@ export function App() {
       />
     );
   }
+  if (shopSlug && !barberSlug) return <ShopClient shop={shopSlug} lang={lang} onLanguage={changeLanguage} />;
   return <ClientApp slug={barberSlug} lang={lang} onLanguage={changeLanguage} />;
+}
+
+/** Клиент барбершопа: сначала список мастеров, после выбора — обычная запись к мастеру. */
+function ShopClient({ shop, lang, onLanguage }: { shop: string; lang: Language; onLanguage: (lang: Language) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  if (picked) return <ClientApp key={picked} slug={picked} lang={lang} onLanguage={onLanguage} onExit={() => setPicked(null)} />;
+  return <ShopScreen slug={shop} lang={lang} onLanguage={onLanguage} onPick={setPicked} />;
 }

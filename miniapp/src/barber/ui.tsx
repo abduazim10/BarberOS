@@ -114,6 +114,10 @@ export function isUnmarked(appointment: BarberAppointment, now: Date = new Date(
 /** Статус записи глазами барбера («Отменил клиент», «Не отмечено» и т. д.). */
 export function BarberStatusChip({ appointment, lang }: { appointment: BarberAppointment; lang: Language }) {
   if (isUnmarked(appointment)) return <span className="chip chip--awaiting_payment">{bt("unmarked", lang)}</span>;
+  // Клиент ответил «Не смогу» на напоминание за сутки (D37) — барберу важнее всего это.
+  if (appointment.status === "confirmed" && appointment.client_reply === "cant_come") {
+    return <span className="chip chip--cancelled">{bt("chip_cant_come", lang)}</span>;
+  }
   const labels: Record<string, string> = {
     confirmed: lang === "uz" ? "Tasdiqlangan" : "Подтверждена",
     completed: lang === "uz" ? "Yakunlangan" : "Завершена",

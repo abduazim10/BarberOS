@@ -1,10 +1,21 @@
 from django.urls import path
 
-from .views import BookingSettingsView, PhotoDetailView, PhotoListView, ProfileView
+from .views import (
+    BookingSettingsView,
+    PhotoDetailView,
+    PhotoListView,
+    ProfileView,
+    ShopBarberRemoveView,
+    ShopInviteView,
+    ShopView,
+)
 
 urlpatterns = [
     path("profile", ProfileView.as_view(), name="barber-profile"),
     path("photos", PhotoListView.as_view(), name="barber-photos"),
     path("photos/<uuid:photo_id>", PhotoDetailView.as_view(), name="barber-photo"),
     path("booking-settings", BookingSettingsView.as_view(), name="barber-booking-settings"),
+    path("shop", ShopView.as_view(), name="barber-shop"),
+    path("shop/invites", ShopInviteView.as_view(), name="barber-shop-invites"),
+    path("shop/barbers/<uuid:workspace_id>/remove", ShopBarberRemoveView.as_view(), name="barber-shop-remove"),
 ]

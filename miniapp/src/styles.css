@@ -44,7 +44,8 @@ body,
 }
 
 button,
-input {
+input,
+textarea {
   font-family: inherit;
 }
 
@@ -109,17 +110,24 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Montserrat, sans-serif;
-  font-weight: 600;
-  font-size: 18px;
+  flex: none;
   color: var(--gold);
 }
 
+.brand__mark svg {
+  width: 26px;
+  height: 26px;
+}
+
 .brand__word {
-  font-family: Montserrat, sans-serif;
-  font-weight: 500;
-  font-size: 13px;
-  letter-spacing: 0.32em;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.brand__word b {
+  font-weight: 800;
   color: var(--gold);
 }
 
@@ -244,12 +252,16 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Montserrat, sans-serif;
-  font-size: 64px;
-  font-weight: 600;
   color: var(--gold);
   background: #000;
   border: 1px solid var(--border);
+}
+
+.photo--placeholder svg {
+  width: 30%;
+  max-width: 120px;
+  height: auto;
+  opacity: 0.85;
 }
 
 .title {
@@ -1190,4 +1202,53 @@ input {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* --- Оценки и отзывы (D40) ------------------------------------------------------------ */
+
+.stars { display: inline-flex; gap: 2px; font-size: 15px; letter-spacing: 0; line-height: 1; }
+.stars__on { color: var(--gold); }
+.stars__off { color: var(--border); }
+
+.rating-summary { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; }
+.rating-summary__value { font-size: 34px; font-weight: 800; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; }
+.rating-summary__note { grid-column: 1 / -1; }
+
+.review { display: grid; gap: 6px; }
+.review__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review--hidden { opacity: 0.55; }
+
+.rating-inline { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--gold); }
+.rating-inline .hint { font-weight: 400; }
+
+/* Подсказка «Ближайший свободный день» на выборе времени (D41). */
+.nearest-day { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+
+/* Барбершоп: строка мастера с фото слева (3.16). */
+.shop-barber {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.shop-barber__photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.shop-barber__photo svg {
+  width: 40%;
+}
+
+.shop-barber__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

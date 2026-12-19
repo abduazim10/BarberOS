@@ -30,7 +30,7 @@ docs/      спецификация и решения
 ```powershell
 cd miniapp
 npm install
-npm run dev        # http://localhost:5173, /api и /media пересылаются в Django (localhost:8000)
+npm run dev        # Mini App: http://localhost:5173/app/; остальное (сайт, /api, /media, /static) — из Django (localhost:8000)
 npm test           # тесты логики
 npm run build      # сборка в miniapp/dist
 ```
@@ -40,10 +40,15 @@ npm run build      # сборка в miniapp/dist
 ```powershell
 python manage.py seed_demo                      # демо-барбер demo_barber и клиент 100000002
 python manage.py dev_init_data 100000002        # подписанный initData на 10 минут
+python manage.py seed_showcase                  # витрина: клиенты, визиты, финансы, отзывы у demo_barber
+python manage.py seed_showcase --reset          # пересоздать витрину (даты — от сегодняшнего дня)
 ```
 
-Затем откройте `http://localhost:5173/?mode=client&barber=demo_barber#tgWebAppData=<вывод команды>`.
-Внутри Telegram Mini App работает только по HTTPS-адресу (`MINI_APP_URL` в `.env`).
+Затем откройте `http://localhost:5173/app/?mode=client&barber=demo_barber#tgWebAppData=<вывод команды>`.
+Внутри Telegram Mini App работает только по HTTPS-адресу (`MINI_APP_URL` в `.env`, с `/app/` на конце).
+
+Сайт (этап 12): главная — `http://localhost:5173/`, страница барбера — `http://localhost:5173/demo_barber`,
+по-узбекски — `?lang=uz`.
 
 ## Запуск локально (Docker)
 

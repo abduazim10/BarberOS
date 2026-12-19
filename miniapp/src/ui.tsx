@@ -42,9 +42,7 @@ export function Message({ title, text, action }: { title?: string; text: string;
   return (
     <div className="center">
       <div className="center__body">
-        <div className="brand__mark" aria-hidden="true">
-          B
-        </div>
+        <BrandMark />
         {title && <h1 className="title">{title}</h1>}
         <p className="muted">{text}</p>
       </div>
@@ -85,5 +83,34 @@ export function CheckIcon() {
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
+  );
+}
+
+/** Знак BarberOS — барберский столб (D43). Та же геометрия, что в design/logo/barberos-mark.svg. */
+export function PoleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <g fill="currentColor">
+        <rect x="24" y="8" width="52" height="8" rx="4" />
+        <rect x="24" y="84" width="52" height="8" rx="4" />
+      </g>
+      <rect x="31" y="21" width="38" height="58" rx="7" fill="none" stroke="currentColor" strokeWidth="5" />
+      <svg x="33.5" y="23.5" width="33" height="53" viewBox="33.5 23.5 33 53" overflow="hidden">
+        <g stroke="currentColor" strokeWidth="7">
+          {[30, 47, 64, 81, 98, 115].map((offset) => (
+            <path key={offset} d={`M20 ${offset} L80 ${offset - 40}`} />
+          ))}
+        </g>
+      </svg>
+    </svg>
+  );
+}
+
+/** Знак в плашке — для шапок экранов. */
+export function BrandMark() {
+  return (
+    <div className="brand__mark" aria-hidden="true">
+      <PoleIcon />
+    </div>
   );
 }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uz" data-resolution="portrait" data-composition-variables='[
+  {"id":"color-ground","type":"color","label":"Fon","default":"#0b0b0c"},
+  {"id":"color-ink","type":"color","label":"Matn","default":"#f4efe6"},
+  {"id":"color-accent","type":"color","label":"Aksent","default":"#d9ae73"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+      :root { --color-ground: #0b0b0c; --color-ink: #f4efe6; --color-accent: #d9ae73; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--color-ground); }
+      #root { position: relative; width: 100%; height: 100%; font-family: 'Manrope', sans-serif; }
+      #bg { position: absolute; inset: 0; z-index: 0;
+        background: radial-gradient(900px 760px at 50% 62%, rgba(217,174,115,.22), transparent 70%),
+                    radial-gradient(700px 420px at 50% 0%, rgba(217,174,115,.12), transparent 70%), var(--color-ground); }
+      #bg-dots { position: absolute; inset: 0; }
+      #bg-dots i { position: absolute; border-radius: 50%; background: #e8d2ae; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="32.0" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="32.0" data-track-index="0"><div id="bg-dots"><i style="left:0px; top:0px; opacity:0.15; width:2px; height:2px"></i><i style="left:397px; top:263px; opacity:0.22; width:3px; height:3px"></i><i style="left:794px; top:526px; opacity:0.29; width:4px; height:4px"></i><i style="left:111px; top:789px; opacity:0.36; width:2px; height:2px"></i><i style="left:508px; top:1052px; opacity:0.43; width:3px; height:3px"></i><i style="left:905px; top:1315px; opacity:0.15; width:4px; height:4px"></i><i style="left:222px; top:1578px; opacity:0.22; width:2px; height:2px"></i><i style="left:619px; top:1841px; opacity:0.29; width:3px; height:3px"></i><i style="left:1016px; top:184px; opacity:0.36; width:4px; height:4px"></i><i style="left:333px; top:447px; opacity:0.43; width:2px; height:2px"></i><i style="left:730px; top:710px; opacity:0.15; width:3px; height:3px"></i><i style="left:47px; top:973px; opacity:0.22; width:4px; height:4px"></i><i style="left:444px; top:1236px; opacity:0.29; width:2px; height:2px"></i><i style="left:841px; top:1499px; opacity:0.36; width:3px; height:3px"></i><i style="left:158px; top:1762px; opacity:0.43; width:4px; height:4px"></i><i style="left:555px; top:105px; opacity:0.15; width:2px; height:2px"></i><i style="left:952px; top:368px; opacity:0.22; width:3px; height:3px"></i><i style="left:269px; top:631px; opacity:0.29; width:4px; height:4px"></i><i style="left:666px; top:894px; opacity:0.36; width:2px; height:2px"></i><i style="left:1063px; top:1157px; opacity:0.43; width:3px; height:3px"></i><i style="left:380px; top:1420px; opacity:0.15; width:4px; height:4px"></i><i style="left:777px; top:1683px; opacity:0.22; width:2px; height:2px"></i><i style="left:94px; top:26px; opacity:0.29; width:3px; height:3px"></i><i style="left:491px; top:289px; opacity:0.36; width:4px; height:4px"></i><i style="left:888px; top:552px; opacity:0.43; width:2px; height:2px"></i><i style="left:205px; top:815px; opacity:0.15; width:3px; height:3px"></i><i style="left:602px; top:1078px; opacity:0.22; width:4px; height:4px"></i><i style="left:999px; top:1341px; opacity:0.29; width:2px; height:2px"></i><i style="left:316px; top:1604px; opacity:0.36; width:3px; height:3px"></i><i style="left:713px; top:1867px; opacity:0.43; width:4px; height:4px"></i><i style="left:30px; top:210px; opacity:0.15; width:2px; height:2px"></i><i style="left:427px; top:473px; opacity:0.22; width:3px; height:3px"></i><i style="left:824px; top:736px; opacity:0.29; width:4px; height:4px"></i><i style="left:141px; top:999px; opacity:0.36; width:2px; height:2px"></i><i style="left:538px; top:1262px; opacity:0.43; width:3px; height:3px"></i><i style="left:935px; top:1525px; opacity:0.15; width:4px; height:4px"></i><i style="left:252px; top:1788px; opacity:0.22; width:2px; height:2px"></i><i style="left:649px; top:131px; opacity:0.29; width:3px; height:3px"></i><i style="left:1046px; top:394px; opacity:0.36; width:4px; height:4px"></i><i style="left:363px; top:657px; opacity:0.43; width:2px; height:2px"></i><i style="left:760px; top:920px; opacity:0.15; width:3px; height:3px"></i><i style="left:77px; top:1183px; opacity:0.22; width:4px; height:4px"></i><i style="left:474px; top:1446px; opacity:0.29; width:2px; height:2px"></i><i style="left:871px; top:1709px; opacity:0.36; width:3px; height:3px"></i><i style="left:188px; top:52px; opacity:0.43; width:4px; height:4px"></i><i style="left:585px; top:315px; opacity:0.15; width:2px; height:2px"></i><i style="left:982px; top:578px; opacity:0.22; width:3px; height:3px"></i><i style="left:299px; top:841px; opacity:0.29; width:4px; height:4px"></i><i style="left:696px; top:1104px; opacity:0.36; width:2px; height:2px"></i><i style="left:13px; top:1367px; opacity:0.43; width:3px; height:3px"></i><i style="left:410px; top:1630px; opacity:0.15; width:4px; height:4px"></i><i style="left:807px; top:1893px; opacity:0.22; width:2px; height:2px"></i><i style="left:124px; top:236px; opacity:0.29; width:3px; height:3px"></i><i style="left:521px; top:499px; opacity:0.36; width:4px; height:4px"></i><i style="left:918px; top:762px; opacity:0.43; width:2px; height:2px"></i><i style="left:235px; top:1025px; opacity:0.15; width:3px; height:3px"></i><i style="left:632px; top:1288px; opacity:0.22; width:4px; height:4px"></i><i style="left:1029px; top:1551px; opacity:0.29; width:2px; height:2px"></i><i style="left:346px; top:1814px; opacity:0.36; width:3px; height:3px"></i><i style="left:743px; top:157px; opacity:0.43; width:4px; height:4px"></i><i style="left:60px; top:420px; opacity:0.15; width:2px; height:2px"></i><i style="left:457px; top:683px; opacity:0.22; width:3px; height:3px"></i><i style="left:854px; top:946px; opacity:0.29; width:4px; height:4px"></i><i style="left:171px; top:1209px; opacity:0.36; width:2px; height:2px"></i><i style="left:568px; top:1472px; opacity:0.43; width:3px; height:3px"></i><i style="left:965px; top:1735px; opacity:0.15; width:4px; height:4px"></i><i style="left:282px; top:78px; opacity:0.22; width:2px; height:2px"></i><i style="left:679px; top:341px; opacity:0.29; width:3px; height:3px"></i><i style="left:1076px; top:604px; opacity:0.36; width:4px; height:4px"></i><i style="left:393px; top:867px; opacity:0.43; width:2px; height:2px"></i></div></div>
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0.0" data-duration="3.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="logo" data-composition-id="logo" data-composition-src="compositions/logo.html" data-start="3.6" data-duration="1.1" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="book" data-composition-id="book" data-composition-src="compositions/book.html" data-start="4.7" data-duration="4.8" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="remind" data-composition-id="remind" data-composition-src="compositions/remind.html" data-start="9.5" data-duration="4.0" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="calendar" data-composition-id="calendar" data-composition-src="compositions/calendar.html" data-start="13.5" data-duration="3.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="rating" data-composition-id="rating" data-composition-src="compositions/rating.html" data-start="17.0" data-duration="3.7" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="money" data-composition-id="money" data-composition-src="compositions/money.html" data-start="20.7" data-duration="3.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="wheel" data-composition-id="wheel" data-composition-src="compositions/wheel.html" data-start="24.3" data-duration="3.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="end" data-composition-id="end" data-composition-src="compositions/end.html" data-start="27.7" data-duration="4.3" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <audio id="music" src="assets/audio/music.wav" data-start="0" data-duration="32.0" data-track-index="2" data-volume="0.8"></audio>
+      <audio id="sfx" src="assets/audio/sfx.wav" data-start="0" data-duration="32.0" data-track-index="3" data-volume="0.9"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#bg-dots", { y: 0 }, { y: -120, duration: 32.0, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

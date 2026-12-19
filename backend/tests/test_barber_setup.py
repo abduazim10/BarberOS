@@ -75,6 +75,14 @@ def test_profile_rejects_taken_slug_and_bad_values(barber) -> None:  # type: ign
     assert {"slug", "timezone"} <= set(fields)
 
 
+def test_profile_rejects_reserved_slug(barber) -> None:  # type: ignore[no-untyped-def]
+    """barberos.uz/app — это Mini App, а не страница мастера (D44)."""
+    client, _ = barber()
+    response = client.patch("/api/v1/barber/profile", {"slug": "App"}, format="json")
+    assert response.status_code == 400
+    assert "slug" in response.json()["error"]["fields"]
+
+
 def test_status_cannot_be_changed_by_barber(barber) -> None:  # type: ignore[no-untyped-def]
     client, workspace = barber()
     client.patch("/api/v1/barber/profile", {"status": "active"}, format="json")

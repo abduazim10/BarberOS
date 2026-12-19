@@ -34,7 +34,7 @@ from apps.core.exceptions import DomainError
 from apps.identity.models import TelegramUser
 from apps.notifications.models import NotificationKind
 from apps.notifications.queue import callback_button, enqueue
-from apps.workspaces.models import Plan, PlanCode, Workspace, WorkspaceStatus
+from apps.workspaces.models import SHOP_PLAN_CODES, Plan, PlanCode, Workspace, WorkspaceStatus
 
 from .deletion import delete_workspace_data
 from .models import AdminConfirmation, ConfirmAction
@@ -51,15 +51,17 @@ MAX_PAYMENT_WINDOW = 1440
 def activate(admin: TelegramUser, workspace: Workspace, plan_code: str, active_until: date) -> Workspace:
     """Ожидает активации или остановлен → активен. Барберу — уведомление с клиентской ссылкой."""
     workspace = _lock(workspace)
+    _ensure_not_shop_member(workspace)
     if workspace.status not in (WorkspaceStatus.PENDING_ACTIVATION, WorkspaceStatus.STOPPED):
         raise DomainError("already_active", "Барбер уже активен")
     _ensure_future(active_until)
     previous = workspace.status
-    workspace.plan = _plan(plan_code)
+    workspace.plan = _plan(plan_code, workspace)
     workspace.active_until = end_of_day(active_until, workspace)
     workspace.status = WorkspaceStatus.ACTIVE
     workspace.stopped_at = None
     workspace.save(update_fields=["plan", "active_until", "status", "stopped_at", "updated_at"])
+    _sync_shop(workspace)
     _audit(admin, workspace, "admin.activated", {"from": previous, "plan": plan_code, "active_until": active_until})
     _notify_barber_activated(workspace)
     return workspace
@@ -71,19 +73,24 @@ def extend(
 ) -> Workspace:
     """Продлить подписку на N месяцев (от «активен до» или от сегодня, D32) или до своей даты."""
     workspace = _lock(workspace)
+    _ensure_not_shop_member(workspace)
     if workspace.status != WorkspaceStatus.ACTIVE:
         raise DomainError("not_active", "Продлить можно только активного барбера")
     tz = ZoneInfo(workspace.timezone)
     today = timezone.now().astimezone(tz).date()
+    current = workspace.active_until.astimezone(tz).date() if workspace.active_until else None
     if until is None:
         if not months or months < 1:
             raise DomainError("bad_extension", "Укажите срок продления")
-        current = workspace.active_until.astimezone(tz).date() if workspace.active_until else today
-        until = add_months(max(current, today), months)
+        until = add_months(max(current or today, today), months)
+    elif current is not None and until <= current:
+        # «Продлить» не должно сокращать подписку по ошибке (D42).
+        raise DomainError("extension_shorter", f"Дата должна быть позже текущей «активен до» ({current:%d.%m.%Y})")
     _ensure_future(until)
     previous = workspace.active_until
     workspace.active_until = end_of_day(until, workspace)
     workspace.save(update_fields=["active_until", "updated_at"])
+    _sync_shop(workspace)
     _audit(admin, workspace, "admin.extended", {"before": previous, "after": workspace.active_until})
     _notify_barber_activated(workspace)
     return workspace
@@ -93,9 +100,11 @@ def extend(
 def change_plan(admin: TelegramUser, workspace: Workspace, plan_code: str) -> Workspace:
     """Смена тарифа. Брони, которые уже ждут оплату, доживают по старым правилам (раздел 14, п. 1)."""
     workspace = _lock(workspace)
+    _ensure_not_shop_member(workspace)
     previous = workspace.plan.code if workspace.plan else None
-    workspace.plan = _plan(plan_code)
+    workspace.plan = _plan(plan_code, workspace)
     workspace.save(update_fields=["plan", "updated_at"])
+    _sync_shop(workspace)
     _audit(admin, workspace, "admin.plan_changed", {"before": previous, "after": plan_code})
     return workspace
 
@@ -117,6 +126,7 @@ def set_payment_window(admin: TelegramUser, workspace: Workspace, minutes: int) 
 def resume(admin: TelegramUser, workspace: Workspace, active_until: date) -> Workspace:
     """Остановлен или ожидает удаления → снова активен (например, барбер оплатил)."""
     workspace = _lock(workspace)
+    _ensure_not_shop_member(workspace)
     if workspace.status not in (WorkspaceStatus.STOPPED, WorkspaceStatus.PENDING_DELETION):
         raise DomainError("not_stopped", "Возобновить можно только остановленного барбера")
     _ensure_future(active_until)
@@ -125,6 +135,7 @@ def resume(admin: TelegramUser, workspace: Workspace, active_until: date) -> Wor
     workspace.stopped_at = None
     workspace.active_until = end_of_day(active_until, workspace)
     workspace.save(update_fields=["status", "stopped_at", "active_until", "updated_at"])
+    _sync_shop(workspace)
     _audit(admin, workspace, "admin.resumed", {"from": previous, "active_until": active_until})
     _notify_barber_activated(workspace)
     return workspace
@@ -137,6 +148,8 @@ def resume(admin: TelegramUser, workspace: Workspace, active_until: date) -> Wor
 def request_confirmation(admin: TelegramUser, workspace: Workspace, action: ConfirmAction) -> AdminConfirmation:
     """Первый шаг опасного действия: бот присылает админу кнопки [Подтвердить] / [Отмена]."""
     workspace = _lock(workspace)
+    if action == ConfirmAction.STOP:
+        _ensure_not_shop_member(workspace)
     if action == ConfirmAction.STOP and workspace.status != WorkspaceStatus.ACTIVE:
         raise DomainError("not_active", "Остановить можно только активного барбера")
     if action == ConfirmAction.DELETE and workspace.status != WorkspaceStatus.PENDING_DELETION:
@@ -181,6 +194,7 @@ def confirm(admin: TelegramUser, confirmation_id: str) -> str:
         workspace.status = WorkspaceStatus.STOPPED
         workspace.stopped_at = timezone.now()
         workspace.save(update_fields=["status", "stopped_at", "updated_at"])
+        _sync_shop(workspace)
         _audit(admin, workspace, "admin.stopped", {})
         _notify_barber_stopped(workspace)
         return "admin_stopped_done"
@@ -247,14 +261,36 @@ def _ensure_future(day: date) -> None:
         raise DomainError("date_in_past", "Дата «активен до» уже прошла")
 
 
-def _plan(code: str) -> Plan:
+def _plan(code: str, workspace: Workspace) -> Plan:
     if code not in PlanCode.values:
         raise DomainError("bad_plan", "Неизвестный тариф")
+    # Шопу — тарифы барбершопа, одиночному барберу — обычные (D46).
+    if (code in SHOP_PLAN_CODES) != (workspace.shop_id is not None):
+        raise DomainError("bad_plan", "Этот тариф не подходит: у барбершопа и барбера разные тарифы")
     return Plan.objects.get(code=code)
 
 
+def _ensure_not_shop_member(workspace: Workspace) -> None:
+    """Подписка барбера шопа меняется только через кабинет владельца (D46)."""
+    if workspace.shop_id is not None and not workspace.is_shop_owner:
+        raise DomainError("managed_by_shop", "Подписка барбера шопа меняется через владельца шопа")
+
+
+def _sync_shop(workspace: Workspace) -> None:
+    """Подписка шопа живёт в кабинете владельца: копируем её всем барберам шопа (D46)."""
+    if not workspace.is_shop_owner:
+        return
+    Workspace.objects.filter(shop=workspace.shop, owner__isnull=False).exclude(pk=workspace.pk).update(
+        plan=workspace.plan,
+        status=workspace.status,
+        active_until=workspace.active_until,
+        stopped_at=workspace.stopped_at,
+        updated_at=timezone.now(),
+    )
+
+
 def _lock(workspace: Workspace) -> Workspace:
-    return Workspace.objects.select_for_update().select_related("owner").get(pk=workspace.pk)
+    return Workspace.objects.select_for_update(of=("self",)).select_related("owner", "shop").get(pk=workspace.pk)
 
 
 def _uuid_or_none(value: str) -> str | None:
@@ -277,6 +313,8 @@ def _audit(admin: TelegramUser, workspace: Workspace, action: str, details: dict
 
 def _notify_barber_activated(workspace: Workspace) -> None:
     barber = workspace.owner
+    if barber is None:
+        return  # барбер ушёл из шопа (D49): сообщать некому
     tz = ZoneInfo(workspace.timezone)
     until = workspace.active_until.astimezone(tz).strftime("%d.%m.%Y") if workspace.active_until else ""
     link = (
@@ -295,4 +333,6 @@ def _notify_barber_activated(workspace: Workspace) -> None:
 def _notify_barber_stopped(workspace: Workspace) -> None:
     # Без workspace_id: сообщения остановленных барберов воркер не отправляет, а это — нужно.
     barber = workspace.owner
+    if barber is None:
+        return  # барбер ушёл из шопа (D49): сообщать некому
     enqueue(barber, NotificationKind.SUBSCRIPTION_STOPPED, t("sub_stopped", barber.language))

@@ -15,3 +15,7 @@ PAY_OK = "pay_ok:"  # барбер: [Деньги пришли]
 PAY_NO = "pay_no:"  # барбер: [Не пришли]
 ADMIN_CONFIRM = "adm_ok:"  # админ подтверждает остановку или удаление барбера
 ADMIN_CANCEL = "adm_no:"
+CLIENT_COMING = "come:"  # клиент: «Получится прийти?» → [Приду] (D37)
+CLIENT_CANT_COME = "cant:"  # клиент: [Не смогу]
+RATE = "rate:"  # клиент оценил визит: rate:<1–5>:<id записи> (D40)
+REVIEW_SKIP = "rv_skip"  # клиент: [Без комментария] после оценки

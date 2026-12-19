@@ -57,6 +57,9 @@ export function AppointmentScreen({ appointment, tz, lang, onBack, onChanged, on
     const state = appointment.prepayment_refunded ? bt("refunded", lang) : appointment.prepayment_paid ? bt("prepaid", lang) : "";
     rows.push([bt("field_prepayment", lang), `${formatPrice(appointment.prepayment_amount, lang)}${state ? ` · ${state}` : ""}`]);
   }
+  if (appointment.client_reply && appointment.status === "confirmed") {
+    rows.push([bt("field_client_reply", lang), bt(appointment.client_reply === "coming" ? "reply_coming" : "reply_cant_come", lang)]);
+  }
   const canRefund =
     (appointment.status === "cancelled" || appointment.status === "no_show") &&
     appointment.prepayment_paid &&
@@ -85,6 +88,9 @@ export function AppointmentScreen({ appointment, tz, lang, onBack, onChanged, on
           ))}
         </div>
 
+        {appointment.client_reply === "cant_come" && appointment.status === "confirmed" && !started && (
+          <div className="notice">{bt("cant_come_notice", lang)}</div>
+        )}
         {appointment.status === "cancelled" && appointment.cancel_reason && (
           <div className="hint">«{appointment.cancel_reason}»</div>
         )}

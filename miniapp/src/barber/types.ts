@@ -7,6 +7,8 @@ export interface Profile {
   display_name: string;
   description: string;
   place_description: string;
+  /** «Что ждёт на месте» — в напоминании за 2 часа (D38). */
+  arrival_note: string;
   address: string;
   latitude: string | null;
   longitude: string | null;
@@ -14,11 +16,70 @@ export interface Profile {
   status: "pending_activation" | "active" | "stopped" | "pending_deletion";
   active_until: string | null;
   client_link: string | null;
-  plan: { code: "TARIFF_1" | "TARIFF_2"; has_prepayment: boolean } | null;
+  plan: { code: "TARIFF_1" | "TARIFF_2" | "SHOP_1" | "SHOP_2"; has_prepayment: boolean } | null;
   card_number: string;
   card_holder: string;
   /** Сколько минут клиент держит время при оплате (меняет админ). */
   payment_window_min: number;
+  /** Владелец барбершопа видит раздел «Барбершоп» (3.16). */
+  is_shop_owner: boolean;
+}
+
+/** Барбершоп владельца: состав, ссылка, уведомления. */
+export interface Shop {
+  id: string;
+  slug: string;
+  display_name: string;
+  description: string;
+  address: string;
+  max_barbers: number;
+  barbers_count: number;
+  notify_summary: boolean;
+  notify_other_bookings: boolean;
+  link: string | null;
+  barbers: { workspace_id: string; display_name: string; slug: string; status: Profile["status"]; is_owner: boolean }[];
+}
+
+export interface ShopBarberStats {
+  workspace_id: string;
+  display_name: string;
+  slug: string;
+  is_owner: boolean;
+  left: boolean;
+  income: string;
+  expenses: string;
+  profit: string;
+  appointments: number;
+  completed: number;
+  no_show: number;
+  cancelled: number;
+  clients: number;
+}
+
+export interface ShopReport {
+  totals: {
+    income: string;
+    refunds: string;
+    barber_expenses: string;
+    shop_expenses: string;
+    profit: string;
+    appointments: number;
+    completed: number;
+    cancelled: number;
+    no_show: number;
+    clients: number;
+  };
+  leaders: { clients: string | null; income: string | null; cancelled: string | null };
+  barbers: ShopBarberStats[];
+}
+
+export interface ShopClient {
+  id: string;
+  barber: string;
+  name: string;
+  phone: string;
+  visits: number;
+  last_visit: string | null;
 }
 
 export interface Photo {
@@ -111,6 +172,9 @@ export interface BarberAppointment {
   payment_claimed_at: string | null;
   prepayment_paid: boolean;
   prepayment_refunded: boolean;
+  /** Ответ клиента на «Получится прийти?» за сутки (D37); "" — не отвечал. */
+  client_reply: "" | "coming" | "cant_come";
+  client_replied_at: string | null;
 }
 
 export interface ClientHistory {

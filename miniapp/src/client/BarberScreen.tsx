@@ -1,18 +1,23 @@
+import { useEffect } from "react";
+
 import { t } from "../i18n";
-import { openExternalLink } from "../telegram";
+import { openExternalLink, showBackButton } from "../telegram";
+import { Stars, formatRating } from "../reviews";
 import type { BarberCard, Language } from "../types";
-import { Footer, LanguageSwitch } from "../ui";
+import { BrandMark, Footer, LanguageSwitch, PoleIcon } from "../ui";
 
 interface Props {
   barber: BarberCard;
   lang: Language;
   onLanguage: (lang: Language) => void;
+  onBack?: () => void;
   onBook: () => void;
   onMyAppointments: () => void;
 }
 
 /** Первый экран клиента: кто мастер, где он работает, кнопка «Записаться». */
-export function BarberScreen({ barber, lang, onLanguage, onBook, onMyAppointments }: Props) {
+export function BarberScreen({ barber, lang, onLanguage, onBack, onBook, onMyAppointments }: Props) {
+  useEffect(() => (onBack ? showBackButton(onBack) : undefined), [onBack]);
   const hasMap = barber.latitude !== null && barber.longitude !== null;
   const mapUrl = `https://yandex.uz/maps/?pt=${barber.longitude},${barber.latitude}&z=17&l=map`;
 
@@ -20,10 +25,10 @@ export function BarberScreen({ barber, lang, onLanguage, onBook, onMyAppointment
     <div className="screen">
       <div className="topbar">
         <div className="brand">
-          <div className="brand__mark" aria-hidden="true">
-            B
-          </div>
-          <span className="brand__word">BARBEROS</span>
+          <BrandMark />
+          <span className="brand__word">
+            Barber<b>OS</b>
+          </span>
         </div>
         <div className="brand">
           <LanguageSwitch lang={lang} onChange={onLanguage} />
@@ -38,12 +43,19 @@ export function BarberScreen({ barber, lang, onLanguage, onBook, onMyAppointment
           <img className="photo" src={barber.photos[0]} alt={barber.display_name} />
         ) : (
           <div className="photo photo--placeholder" aria-hidden="true">
-            B
+            <PoleIcon />
           </div>
         )}
 
         <div>
           <h1 className="title">{barber.display_name}</h1>
+          {barber.rating?.average && (
+            <div className="rating-inline">
+              {formatRating(barber.rating.average)}
+              <Stars value={Number(barber.rating.average)} />
+              <span className="hint">{t("ratings_count", lang, { n: String(barber.rating.count) })}</span>
+            </div>
+          )}
           {barber.description && <p className="muted">{barber.description}</p>}
         </div>
 

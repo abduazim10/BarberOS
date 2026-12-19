@@ -13,7 +13,13 @@ export interface User {
 export interface Roles {
   is_admin: boolean;
   /** Кабинет барбера, если пользователь — барбер. */
-  barber: { workspace_id: string; slug: string; status: "pending_activation" | "active" | "stopped" | "pending_deletion" } | null;
+  barber: {
+    workspace_id: string;
+    slug: string;
+    status: "pending_activation" | "active" | "stopped" | "pending_deletion";
+    /** Барбершоп (3.16): владелец видит раздел шопа. */
+    shop: { id: string; name: string; is_owner: boolean } | null;
+  } | null;
 }
 
 export interface Session {
@@ -43,6 +49,26 @@ export interface BarberCard {
   timezone: string;
   photos: string[];
   services: Service[];
+  /** Средняя оценка; null — оценок пока меньше пяти (D40). */
+  rating: { average: string | null; count: number } | null;
+}
+
+/** Барбершоп для клиента: барберы по убыванию свободного времени (D48). */
+export interface ShopCard {
+  slug: string;
+  display_name: string;
+  description: string;
+  address: string;
+  from_price: string | null;
+  barbers: {
+    slug: string;
+    display_name: string;
+    description: string;
+    photo: string | null;
+    from_price: string;
+    free_slots: number;
+    rating: { average: string | null; count: number } | null;
+  }[];
 }
 
 export interface AvailabilityDay {

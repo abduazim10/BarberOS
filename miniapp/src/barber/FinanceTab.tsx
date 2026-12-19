@@ -191,7 +191,7 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
   );
 }
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+export function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="row">
       <span className="row__label">{label}</span>
@@ -202,7 +202,7 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="stat">
       <span className="stat__value">{value}</span>

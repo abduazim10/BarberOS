@@ -18,11 +18,16 @@ from apps.audit.services import record_event
 from apps.catalog.models import Service
 from apps.catalog.serializers import ServiceSerializer
 from apps.core import tenant
+from apps.core.exceptions import DomainError
 from apps.core.pagination import DefaultPagination
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsPlatformAdmin
-from apps.workspaces.invites import create_invite
-from apps.workspaces.models import Invite, Plan, PlanCode, Workspace, WorkspaceStatus
+from apps.reviews.api import reviews_payload
+from apps.reviews.models import Review
+from apps.reviews.services import set_hidden
+from apps.workspaces import shops
+from apps.workspaces.invites import InviteError, create_invite
+from apps.workspaces.models import Invite, InviteKind, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
 
 from . import subscriptions
 from .export import send_export
@@ -40,6 +45,7 @@ class BarberSerializer(serializers.ModelSerializer):
     owner = serializers.SerializerMethodField()
     plan = serializers.SerializerMethodField()
     has_card = serializers.SerializerMethodField()
+    shop = serializers.SerializerMethodField()
 
     class Meta:
         model = Workspace
@@ -55,11 +61,14 @@ class BarberSerializer(serializers.ModelSerializer):
             "created_at",
             "payment_window_min",
             "has_card",
+            "shop",
             "timezone",
         ]
 
-    def get_owner(self, workspace: Workspace) -> dict[str, Any]:
+    def get_owner(self, workspace: Workspace) -> dict[str, Any] | None:
         owner = workspace.owner
+        if owner is None:
+            return None  # барбер ушёл из шопа (D49)
         return {
             "telegram_id": owner.telegram_id,
             "name": owner.full_name,
@@ -69,6 +78,18 @@ class BarberSerializer(serializers.ModelSerializer):
 
     def get_plan(self, workspace: Workspace) -> str | None:
         return workspace.plan.code if workspace.plan else None
+
+    def get_shop(self, workspace: Workspace) -> dict[str, Any] | None:
+        shop = workspace.shop
+        if shop is None:
+            return None
+        return {
+            "id": str(shop.id),
+            "slug": shop.slug,
+            "name": shop.display_name,
+            "max_barbers": shop.max_barbers,
+            "is_owner": workspace.is_shop_owner,
+        }
 
     def get_has_card(self, workspace: Workspace) -> bool:
         return bool(workspace.card_number)
@@ -101,6 +122,27 @@ class ResumeSerializer(serializers.Serializer):
     active_until = serializers.DateField()
 
 
+class ReviewHideSerializer(serializers.Serializer):
+    hidden = serializers.BooleanField()
+
+
+class InviteCreateSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=InviteKind.choices, default=InviteKind.BARBER)
+    max_barbers = serializers.IntegerField(min_value=1, max_value=100, required=False)
+    shop_id = serializers.UUIDField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["kind"] == InviteKind.SHOP and not attrs.get("max_barbers"):
+            raise serializers.ValidationError({"max_barbers": "Укажите, сколько барберов может быть в шопе"})
+        if attrs["kind"] == InviteKind.SHOP and attrs.get("shop_id"):
+            raise serializers.ValidationError({"shop_id": "Новый барбершоп создаётся без ссылки на существующий"})
+        return attrs
+
+
+class ShopSettingsSerializer(serializers.Serializer):
+    max_barbers = serializers.IntegerField(min_value=1, max_value=100)
+
+
 class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
@@ -112,14 +154,16 @@ class PlanSerializer(serializers.ModelSerializer):
 
 
 def _barber(workspace_id: UUID) -> Workspace:
-    return get_object_or_404(Workspace.objects.select_related("owner", "plan"), pk=workspace_id)
+    return get_object_or_404(Workspace.objects.select_related("owner", "plan", "shop"), pk=workspace_id)
 
 
 class BarberListView(AdminView):
     """GET /api/v1/admin/barbers?status= — все барберы платформы."""
 
     def get(self, request: Request) -> Response:
-        barbers = Workspace.objects.select_related("owner", "plan").order_by("status", "active_until", "display_name")
+        barbers = Workspace.objects.select_related("owner", "plan", "shop").order_by(
+            "status", "active_until", "display_name"
+        )
         wanted = request.query_params.get("status")
         if wanted in WorkspaceStatus.values:
             barbers = barbers.filter(status=wanted)
@@ -170,9 +214,35 @@ class BarberActionView(AdminView):
         elif action == "export":
             send_export(admin, workspace)
             return Response({"status": "sent"}, status=status.HTTP_202_ACCEPTED)
+        elif action == "leave-shop":
+            if workspace.shop is None:
+                raise DomainError("not_in_shop", "Барбер не в барбершопе")
+            workspace = shops.remove_barber(admin, workspace.shop, workspace.id)
         else:
             return Response(status=status.HTTP_404_NOT_FOUND)
         return Response(BarberSerializer(_barber(workspace.id)).data)
+
+
+class BarberReviewsView(AdminView):
+    """GET /api/v1/admin/barbers/<id>/reviews — отзывы барбера, включая скрытые."""
+
+    def get(self, request: Request, workspace_id: UUID) -> Response:
+        workspace = _barber(workspace_id)
+        with tenant.tenant_context(workspace.id):
+            return Response(reviews_payload(workspace, for_admin=True))
+
+
+class BarberReviewHideView(AdminView):
+    """POST /api/v1/admin/barbers/<id>/reviews/<review_id> {"hidden": true|false} — скрыть
+    отзыв (например, с оскорблениями) или вернуть. Скрытый не учитывается в рейтинге (D40)."""
+
+    def post(self, request: Request, workspace_id: UUID, review_id: UUID) -> Response:
+        workspace = _barber(workspace_id)
+        values = _valid(ReviewHideSerializer, request.data if isinstance(request.data, dict) else {})
+        with tenant.tenant_context(workspace.id):
+            review = get_object_or_404(Review.objects.all(), pk=review_id)
+            set_hidden(review, hidden=values["hidden"], admin_telegram_id=request_user(request).telegram_id)
+            return Response(reviews_payload(workspace, for_admin=True))
 
 
 class BarberServiceView(AdminView):
@@ -210,7 +280,7 @@ class InviteListView(AdminView):
 
     def get(self, request: Request) -> Response:
         now = timezone.now()
-        invites = Invite.objects.select_related("used_by", "workspace").order_by("-created_at")[: self.RECENT]
+        invites = Invite.objects.select_related("used_by", "workspace", "shop").order_by("-created_at")[: self.RECENT]
         return Response(
             [
                 {
@@ -220,16 +290,50 @@ class InviteListView(AdminView):
                     "status": "used" if invite.used_at else "expired" if invite.expires_at <= now else "active",
                     "used_by": invite.used_by.full_name if invite.used_by else "",
                     "workspace_slug": invite.workspace.slug if invite.workspace else "",
+                    "kind": invite.kind,
+                    "shop": invite.shop.display_name if invite.shop else "",
                 }
                 for invite in invites
             ]
         )
 
     def post(self, request: Request) -> Response:
-        created = create_invite(created_by_telegram_id=request_user(request).telegram_id)
+        values = _valid(InviteCreateSerializer, request.data if isinstance(request.data, dict) else {})
+        shop = get_object_or_404(Shop, pk=values["shop_id"]) if values.get("shop_id") else None
+        try:
+            created = create_invite(
+                request_user(request).telegram_id,
+                kind=values["kind"],
+                max_barbers=values.get("max_barbers"),
+                shop=shop,
+            )
+        except InviteError as error:
+            raise DomainError("shop_full", "В барбершопе нет свободных мест") from error
         username = settings.TELEGRAM_BOT_USERNAME
         url = f"https://t.me/{username}?start={created.start_payload}" if username else created.start_payload
         return Response({"url": url, "expires_at": created.invite.expires_at}, status=status.HTTP_201_CREATED)
+
+
+class ShopDetailView(AdminView):
+    """GET — барбершоп и его барберы; PATCH — лимит барберов (D46)."""
+
+    def get(self, request: Request, shop_id: UUID) -> Response:
+        return Response(shops.shop_payload(get_object_or_404(Shop, pk=shop_id)))
+
+    def patch(self, request: Request, shop_id: UUID) -> Response:
+        shop = get_object_or_404(Shop, pk=shop_id)
+        limit = _valid(ShopSettingsSerializer, request.data if isinstance(request.data, dict) else {})["max_barbers"]
+        before = shop.max_barbers
+        shop.max_barbers = limit
+        shop.save(update_fields=["max_barbers", "updated_at"])
+        record_event(
+            action="admin.shop_limit_changed",
+            actor_telegram_id=request_user(request).telegram_id,
+            object_type="shop",
+            object_id=str(shop.id),
+            details={"before": before, "after": limit},
+        )
+        return Response(shops.shop_payload(shop))
 
 
 class PlanListView(AdminView):

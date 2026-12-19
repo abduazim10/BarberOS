@@ -3,12 +3,21 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { addDays, dayNumber, dayTitle, formatDuration, timeOf, todayIn, weekdayShort } from "../format";
 import { errorText, t } from "../i18n";
-import type { BarberCard, Language, MyAppointment, Service } from "../types";
+import type { AvailabilityDay, BarberCard, Language, MyAppointment, Service } from "../types";
 import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 
 // Сколько дней показываем за раз (столько же разрешает API клиента).
 const DAYS_AHEAD = 14;
+
+/**
+ * Первый день со свободным временем, если это не сегодня (D41): клиент сразу видит,
+ * когда мастер свободен, а не листает занятые дни. null — сегодня есть время или свободных дней нет.
+ */
+export function nearestFreeDay(days: AvailabilityDay[], today: string): string | null {
+  const first = days.find((item) => item.starts.length > 0)?.date ?? null;
+  return first && first !== today ? first : null;
+}
 
 interface Props {
   barber: BarberCard;
@@ -61,10 +70,23 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
   }
 
   const selectedDay = data.days.find((item) => item.date === day);
+  const nearest = nearestFreeDay(data.days, today);
   return (
     <div className="screen">
       {header}
       <div className="content">
+        {nearest && (
+          <button
+            type="button"
+            className="notice notice--info nearest-day"
+            onClick={() => {
+              setDay(nearest);
+              setStart(null);
+            }}
+          >
+            {t("nearest_free_day", lang, { day: dayTitle(nearest, lang, today) })}
+          </button>
+        )}
         <div className="days" role="group" aria-label={t("date_and_time", lang)}>
           {data.days.map((item) => (
             <button

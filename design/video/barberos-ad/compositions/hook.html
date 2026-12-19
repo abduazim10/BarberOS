@@ -1,0 +1,123 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Manrope'; font-weight: 400 800; font-display: block;
+  src: url('assets/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+.sc { position: absolute; inset: 0; font-family: 'Manrope', sans-serif; color: var(--color-ink, #f4efe6); overflow: hidden; }
+.hdr { position: absolute; left: 72px; right: 72px; top: 118px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.hdr .brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; }
+.hdr .brand svg { width: 52px; height: 52px; }
+.hdr .brand b { color: var(--color-accent, #d9ae73); font-weight: 800; }
+.chip { display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 40px; font-size: 32px; font-weight: 700;
+  background: rgba(255,255,255,.06); border: 2px solid rgba(217,174,115,.35); font-variant-numeric: tabular-nums; }
+.chip svg { width: 30px; height: 30px; color: var(--color-accent, #d9ae73); }
+.ttl { position: absolute; left: 72px; right: 72px; top: 290px; }
+.ttl .l { display: block; font-size: 84px; line-height: 1.04; font-weight: 800; letter-spacing: -2px; }
+.ttl .l2 { color: var(--color-accent, #d9ae73); }
+.ttl .sub { display: block; margin-top: 22px; font-size: 32px; font-weight: 500; color: #a39d92; }
+.phone { position: absolute; left: 260px; top: 610px; width: 560px; height: 1235px; border-radius: 86px; padding: 14px;
+  background: linear-gradient(150deg, #5a5a61 0%, #232328 20%, #121215 52%, #26262b 80%, #66666d 100%);
+  box-shadow: 0 60px 120px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,255,255,.05);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 1110px, rgba(0,0,0,.25) 1235px);
+          mask-image: linear-gradient(180deg, #000 0, #000 1110px, rgba(0,0,0,.25) 1235px); }
+.screen { position: relative; width: 532px; height: 1207px; border-radius: 72px; overflow: hidden; background: #0b0b0c; }
+.island { position: absolute; top: 16px; left: 50%; width: 150px; height: 42px; margin-left: -75px; border-radius: 22px; background: #000; z-index: 9; }
+.sbar { position: absolute; left: 0; right: 0; top: 0; height: 74px; display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 46px 0 56px; font-size: 25px; font-weight: 700; color: #fff; z-index: 8; }
+.sbar .sb-icons { width: 92px; height: 22px; color: #fff; }
+.view { position: absolute; left: 0; top: 74px; width: 532px; height: 1133px; overflow: hidden; }
+.view img.shot { position: absolute; left: 0; top: -18px; width: 532px; display: block; }
+.tap { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; z-index: 20;
+  background: rgba(255,255,255,.28); border: 3px solid rgba(255,255,255,.75); opacity: 0; }
+.pop { position: absolute; z-index: 30; border-radius: 36px; box-shadow: 0 50px 110px rgba(0,0,0,.75), 0 0 0 2px rgba(217,174,115,.25); }
+.pill { position: absolute; z-index: 31; display: inline-flex; align-items: center; gap: 12px; padding: 14px 28px; border-radius: 40px;
+  background: var(--color-accent, #d9ae73); color: #17130d; font-size: 30px; font-weight: 800; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.pill svg { width: 30px; height: 30px; }
+.digits { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 520px; font-weight: 800; letter-spacing: -20px;
+  color: rgba(255,255,255,.035); line-height: 1; }
+/* Telegram, тёмная тема: всё в CSS-пикселях экрана 390, масштаб K */
+.tg { position: absolute; left: 0; top: 0; width: 390px; height: 831px; transform-origin: 0 0; background: #0f0f11; font-size: 15px; color: #f2f2f2; }
+.tg .tg-head { position: absolute; left: 0; right: 0; top: 0; height: 56px; background: #1a1a1d; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  border-bottom: 1px solid #000; }
+.tg .tg-back { width: 12px; height: 12px; border-left: 2.5px solid #d9ae73; border-bottom: 2.5px solid #d9ae73; transform: rotate(45deg); margin-right: 4px; }
+.tg .tg-ava { width: 38px; height: 38px; border-radius: 50%; background: #0b0b0c; border: 1px solid #2b2b2f; display: grid; place-items: center; }
+.tg .tg-ava svg { width: 30px; height: 30px; }
+.tg .tg-name { font-weight: 700; font-size: 16px; line-height: 1.2; }
+.tg .tg-name small { display: block; font-weight: 500; font-size: 13px; color: #8b8b92; }
+.tg .tg-body { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; padding: 12px 10px;
+  background: radial-gradient(260px 200px at 80% 20%, rgba(217,174,115,.06), transparent 70%), #0f0f11; }
+.tg .day { margin: 4px auto 10px; width: max-content; padding: 3px 10px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 13px; color: #c9c9cf; }
+.tg .msg { max-width: 300px; padding: 8px 11px 7px; border-radius: 16px 16px 16px 6px; background: #212124; line-height: 1.38; white-space: pre-line; margin-bottom: 4px; }
+.tg .msg b { font-weight: 700; }
+.tg .msg .tm { display: block; text-align: right; font-size: 11.5px; color: #85858c; margin-top: 2px; }
+.tg .out { margin-left: auto; border-radius: 16px 16px 6px 16px; background: #5a4a2f; }
+.tg .kb { display: flex; gap: 4px; max-width: 300px; margin-bottom: 10px; }
+.tg .pkb div { background: #2c2c30 !important; }
+.tg .kb div { flex: 1; text-align: center; padding: 8px 0; border-radius: 10px; background: rgba(255,255,255,.10); font-weight: 600; font-size: 14.5px; }
+.tg .photo { width: 300px; border-radius: 16px 16px 16px 6px; overflow: hidden; margin-bottom: 4px; background: #212124; }
+.tg .photo img { width: 100%; display: block; }
+.tg .photo .cap { padding: 7px 11px 8px; line-height: 1.38; }
+
+    #root { position: absolute; inset: 0; perspective: 1800px; }
+    
+.lock { position: absolute; inset: 0; background: radial-gradient(420px 520px at 30% 70%, rgba(217,174,115,.35), transparent 70%),
+  radial-gradient(360px 420px at 85% 25%, rgba(140,100,60,.35), transparent 70%), #0e0c0a; }
+.lock .ck { position: absolute; left: 0; right: 0; opacity: 0; }
+#hook-ck0 { opacity: 1; }
+.lock .clk { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-size: 150px; font-weight: 700; letter-spacing: -4px; color: #fff; font-variant-numeric: tabular-nums; }
+.lock .dt { position: absolute; left: 0; right: 0; top: 116px; text-align: center; font-size: 28px; font-weight: 600; color: rgba(255,255,255,.8); }
+.note { position: absolute; left: 110px; width: 860px; height: 118px; border-radius: 34px; background: rgba(38,36,34,.92); z-index: 10;
+  display: flex; align-items: center; gap: 22px; padding: 0 28px; box-shadow: 0 24px 60px rgba(0,0,0,.55); border: 1.5px solid rgba(255,255,255,.07); }
+.note .av { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 32px; color: #17130d; background: #d9ae73; flex: none; }
+.note .tx { flex: 1; min-width: 0; }
+.note .nm { font-size: 29px; font-weight: 800; }
+.note .ms { font-size: 27px; font-weight: 500; color: #cfc8bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note .tm2 { font-size: 24px; color: #a39d92; align-self: flex-start; margin-top: 26px; }
+.badge { position: absolute; left: 912px; top: 1012px; z-index: 40; min-width: 96px; height: 70px; padding: 0 20px; border-radius: 35px;
+  background: #e5484d; color: #fff; font-size: 36px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(229,72,77,.5); }
+.burst { position: absolute; left: 540px; top: 1100px; width: 0; height: 0; z-index: 5; }
+.burst i { position: absolute; left: 0; top: -2px; width: 900px; height: 4px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, rgba(217,174,115,.65) 40%, transparent); }
+
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920" data-start="0" data-duration="3.6" data-layout-allow-overflow data-layout-allow-overlap>
+    <div class="sc" id="hook-sc">
+<div class="ttl"><span class="l" id="hook-l1">Клиенты пишут,</span><span class="l l2" id="hook-l2">а вы стрижёте?</span></div><div class="burst" id="hook-burst"><i style="transform: rotate(0deg)"></i><i style="transform: rotate(15deg)"></i><i style="transform: rotate(30deg)"></i><i style="transform: rotate(45deg)"></i><i style="transform: rotate(60deg)"></i><i style="transform: rotate(75deg)"></i><i style="transform: rotate(90deg)"></i><i style="transform: rotate(105deg)"></i><i style="transform: rotate(120deg)"></i><i style="transform: rotate(135deg)"></i><i style="transform: rotate(150deg)"></i><i style="transform: rotate(165deg)"></i><i style="transform: rotate(180deg)"></i><i style="transform: rotate(195deg)"></i><i style="transform: rotate(210deg)"></i><i style="transform: rotate(225deg)"></i><i style="transform: rotate(240deg)"></i><i style="transform: rotate(255deg)"></i><i style="transform: rotate(270deg)"></i><i style="transform: rotate(285deg)"></i><i style="transform: rotate(300deg)"></i><i style="transform: rotate(315deg)"></i><i style="transform: rotate(330deg)"></i><i style="transform: rotate(345deg)"></i></div><div class="phone" id="hook-phone"><div class="screen"><div class="island"></div><div class="sbar"><span></span><svg viewBox="0 0 66 16" class="sb-icons"><g fill="currentColor"><rect x="0" y="10" width="3.5" height="6" rx="1"/><rect x="5.5" y="7" width="3.5" height="9" rx="1"/><rect x="11" y="4" width="3.5" height="12" rx="1"/><rect x="16.5" y="1" width="3.5" height="15" rx="1"/></g><path d="M28 6.5a11 11 0 0 1 14 0M31 9.6a6.5 6.5 0 0 1 8 0M34 12.8a2 2 0 0 1 2 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="46" y="3" width="17" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="48" y="5" width="12" height="6" rx="1.5" fill="currentColor"/></svg></div><div class="view"><div class="lock"><div class="dt">Понедельник, 14 декабря</div><div class="clk"><span class="ck" id="hook-ck0">14:20</span><span class="ck" id="hook-ck1">14:31</span><span class="ck" id="hook-ck2">14:52</span><span class="ck" id="hook-ck3">15:07</span><span class="ck" id="hook-ck4">15:40</span><span class="ck" id="hook-ck5">16:12</span></div></div></div></div></div><div class="note" id="hook-n0" style="top:1040px; z-index:20"><div class="av">А</div><div class="tx"><div class="nm">Азиз</div><div class="ms">Ака, сегодня есть окно?</div></div><div class="tm2">14:20</div></div>
+<div class="note" id="hook-n1" style="top:1174px; z-index:19"><div class="av">С</div><div class="tx"><div class="nm">Сардор</div><div class="ms">Сколько стоит стрижка с бородой?</div></div><div class="tm2">14:31</div></div>
+<div class="note" id="hook-n2" style="top:1308px; z-index:18"><div class="av">Т</div><div class="tx"><div class="nm">Тимур</div><div class="ms">На завтра в 18:00 можно?</div></div><div class="tm2">14:52</div></div>
+<div class="note" id="hook-n3" style="top:1442px; z-index:17"><div class="av">Б</div><div class="tx"><div class="nm">Бобур</div><div class="ms">Вы до скольки работаете?</div></div><div class="tm2">15:07</div></div>
+<div class="badge" id="hook-badge">+27</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+tl.fromTo("#hook-n0", {y: -60, scale: .9, opacity: 0}, {y: 0, scale: 1, opacity: 1, duration: .38, ease: "back.out(1.6)"}, 0.3);
+tl.fromTo("#hook-n1", {y: -60, scale: .9, opacity: 0}, {y: 0, scale: 1, opacity: 1, duration: .38, ease: "back.out(1.6)"}, 0.72);
+tl.fromTo("#hook-n2", {y: -60, scale: .9, opacity: 0}, {y: 0, scale: 1, opacity: 1, duration: .38, ease: "back.out(1.6)"}, 1.14);
+tl.fromTo("#hook-n3", {y: -60, scale: .9, opacity: 0}, {y: 0, scale: 1, opacity: 1, duration: .38, ease: "back.out(1.6)"}, 1.56);
+tl.set("#hook-ck0", {opacity: 0}, 0.72);
+tl.set("#hook-ck1", {opacity: 1}, 0.72);
+tl.set("#hook-ck1", {opacity: 0}, 1.14);
+tl.set("#hook-ck2", {opacity: 1}, 1.14);
+tl.set("#hook-ck2", {opacity: 0}, 1.56);
+tl.set("#hook-ck3", {opacity: 1}, 1.56);
+tl.set("#hook-ck3", {opacity: 0}, 1.98);
+tl.set("#hook-ck4", {opacity: 1}, 1.98);
+tl.set("#hook-ck4", {opacity: 0}, 2.40);
+tl.set("#hook-ck5", {opacity: 1}, 2.40);
+tl.to(["#hook-n0", "#hook-n1", "#hook-n2", "#hook-n3"], {y: (i) => -i * 134 + i * 18, scale: (i) => 1 - i * .05, duration: .4, ease: "power3.inOut"}, 2.3);
+tl.to(["#hook-n1 .tx", "#hook-n2 .tx", "#hook-n3 .tx", "#hook-n1 .av", "#hook-n2 .av", "#hook-n3 .av", "#hook-n1 .tm2", "#hook-n2 .tm2", "#hook-n3 .tm2"], {opacity: 0, duration: .2}, 2.3);
+tl.fromTo("#hook-badge", {scale: 0, opacity: 0}, {scale: 1, opacity: 1, duration: .3, ease: "back.out(2.4)"}, 2.55);
+tl.fromTo("#hook-burst", {scale: .2, opacity: 0}, {scale: 1.4, opacity: 1, duration: .5, ease: "power2.out"}, 3.0);
+tl.to(["#hook-phone", "#hook-n0", "#hook-n1", "#hook-n2", "#hook-n3", "#hook-badge"], {scale: 1.25, opacity: 0, filter: "blur(16px)", duration: .45, ease: "power2.in"}, 3.1);
+tl.to(["#hook-l1", "#hook-l2"], {opacity: 0, filter: "blur(12px)", duration: .35, ease: "power2.in"}, 3.15);
+tl.to("#hook-burst", {opacity: 0, duration: .18}, 3.38);
+
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

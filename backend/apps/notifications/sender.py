@@ -14,6 +14,11 @@
 - сбой сети или 5xx → повтор с нарастающей паузой, после MAX_ATTEMPTS — «не доставлено».
 
 Если барбер остановлен (подписка остановлена, раздел 3.11), его сообщения не отправляются.
+
+Особые отправки (поле action, D39):
+- карточка записи — картинка рисуется здесь же (cards.py), сообщение закрепляется в чате
+  клиента, прежняя карточка той же записи открепляется;
+- открепление карточки — после отмены или визита.
 """
 
 from __future__ import annotations
@@ -28,10 +33,13 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from apps.booking.models import Appointment, AppointmentStatus
+from apps.core import tenant
 from apps.identity.models import TelegramUser
 from apps.workspaces.models import Workspace, WorkspaceStatus
 
-from .models import Notification, NotificationStatus
+from .cards import render_booking_card
+from .models import Notification, NotificationAction, NotificationStatus
 from .telegram_api import TelegramTransport, http_transport
 
 logger = logging.getLogger(__name__)
@@ -74,28 +82,52 @@ def send_due(
                 _finish(notification, NotificationStatus.CANCELLED, "workspace_stopped")
                 result.cancelled += 1
                 continue
-            _deliver(notification, transport, result)
+            if notification.action == NotificationAction.BOOKING_CARD:
+                _deliver_booking_card(notification, transport, result)
+            elif notification.action == NotificationAction.UNPIN_CARD:
+                _unpin_booking_card(notification, transport, result)
+            else:
+                _deliver(notification, transport, result)
             if pause:
                 time.sleep(pause)
     return result
 
 
 def _deliver(notification: Notification, transport: TelegramTransport, result: BatchResult) -> None:
+    _call(notification, transport, _method(notification), _payload(notification), result)
+
+
+def _call(
+    notification: Notification,
+    transport: TelegramTransport,
+    method: str,
+    payload: dict[str, Any],
+    result: BatchResult,
+) -> dict[str, Any] | None:
+    """Вызвать Bot API и записать итог в строку очереди. Возвращает ответ Telegram при успехе."""
     try:
-        response = transport(_method(notification), _payload(notification))
+        response = transport(method, payload)
     except OSError as error:  # сеть, таймаут
         _retry_later(notification, f"network: {type(error).__name__}", result)
-        return
+        return None
 
     if response.get("ok"):
-        notification.status = NotificationStatus.SENT
-        notification.sent_at = timezone.now()
-        notification.attempts += 1
-        notification.last_error = ""
-        notification.save(update_fields=["status", "sent_at", "attempts", "last_error", "updated_at"])
-        result.sent += 1
-        return
+        _mark_sent(notification, result)
+        return response
+    _handle_error(notification, response, result)
+    return None
 
+
+def _mark_sent(notification: Notification, result: BatchResult) -> None:
+    notification.status = NotificationStatus.SENT
+    notification.sent_at = timezone.now()
+    notification.attempts += 1
+    notification.last_error = ""
+    notification.save(update_fields=["status", "sent_at", "attempts", "last_error", "updated_at"])
+    result.sent += 1
+
+
+def _handle_error(notification: Notification, response: dict[str, Any], result: BatchResult) -> None:
     code = int(response.get("error_code") or 0)
     description = str(response.get("description", ""))[:200]
     if code == 429:
@@ -114,6 +146,78 @@ def _deliver(notification: Notification, transport: TelegramTransport, result: B
         result.failed += 1
     else:
         _retry_later(notification, f"{code} {description}", result)
+
+
+# --- Карточка записи: отправить картинку и закрепить; открепить (D39) ---------------------
+
+
+def _deliver_booking_card(notification: Notification, transport: TelegramTransport, result: BatchResult) -> None:
+    with tenant.tenant_context(notification.workspace_id):  # type: ignore[arg-type]
+        appointment = _card_appointment(notification)
+        if appointment is None:
+            # Запись успели отменить или перенести — эта карточка уже неактуальна.
+            _finish(notification, NotificationStatus.CANCELLED, "appointment_changed")
+            result.cancelled += 1
+            return
+        workspace = Workspace.objects.get(pk=appointment.workspace_id)
+        image = render_booking_card(appointment, workspace, notification.recipient.language)
+        payload = _payload(notification)
+        payload.pop("text", None)
+        payload.pop("link_preview_options", None)
+        payload["photo"] = ("booking.jpg", image, "image/jpeg")
+        payload["caption"] = notification.text
+        response = _call(notification, transport, "sendPhoto", payload, result)
+        if response is None:
+            return
+        message_id = int((response.get("result") or {}).get("message_id") or 0)
+        previous = appointment.client_card_message_id
+        Appointment.objects.filter(pk=appointment.pk).update(client_card_message_id=message_id or None)
+    chat = {"chat_id": notification.chat_id}
+    # Закреп — удобство, а не главное: если не вышло, карточка всё равно уже у клиента.
+    if previous and previous != message_id:
+        _try(transport, "unpinChatMessage", {**chat, "message_id": previous})
+    if message_id:
+        _try(transport, "pinChatMessage", {**chat, "message_id": message_id, "disable_notification": True})
+
+
+def _card_appointment(notification: Notification) -> Appointment | None:
+    """Запись для карточки: только подтверждённая и той же версии, что при постановке в очередь."""
+    appointment = Appointment.objects.filter(pk=notification.appointment_id).first()
+    if appointment is None or appointment.status != AppointmentStatus.CONFIRMED:
+        return None
+    expected = f"card:{appointment.id}:{appointment.version}"
+    return appointment if notification.dedupe_key in (None, expected) else None
+
+
+def _unpin_booking_card(notification: Notification, transport: TelegramTransport, result: BatchResult) -> None:
+    with tenant.tenant_context(notification.workspace_id):  # type: ignore[arg-type]
+        appointment = Appointment.objects.filter(pk=notification.appointment_id).first()
+        message_id = appointment.client_card_message_id if appointment else None
+        if appointment is None or not message_id:
+            _mark_sent(notification, result)  # откреплять нечего
+            return
+        try:
+            response = transport("unpinChatMessage", {"chat_id": notification.chat_id, "message_id": message_id})
+        except OSError as error:
+            _retry_later(notification, f"network: {type(error).__name__}", result)
+            return
+        # 400 — сообщение уже откреплено или удалено клиентом: цель всё равно достигнута.
+        if response.get("ok") or int(response.get("error_code") or 0) == 400:
+            Appointment.objects.filter(pk=appointment.pk).update(client_card_message_id=None)
+            _mark_sent(notification, result)
+        else:
+            _handle_error(notification, response, result)
+
+
+def _try(transport: TelegramTransport, method: str, payload: dict[str, Any]) -> None:
+    """Необязательный вызов Bot API (закрепить, открепить): ошибку только пишем в лог."""
+    try:
+        response = transport(method, payload)
+    except OSError:
+        logger.warning("Telegram %s не выполнен: сбой сети", method)
+        return
+    if not response.get("ok"):
+        logger.warning("Telegram %s не выполнен: %s", method, str(response.get("description", ""))[:200])
 
 
 def _retry_later(notification: Notification, error: str, result: BatchResult) -> None:

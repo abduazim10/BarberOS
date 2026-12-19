@@ -13,4 +13,7 @@ FROM nginx:1.27-alpine
 COPY infra/nginx/templates/ /etc/nginx/templates/
 COPY infra/nginx/bootstrap-cert.sh /docker-entrypoint.d/05-bootstrap-cert.sh
 RUN chmod +x /docker-entrypoint.d/05-bootstrap-cert.sh && apk add --no-cache openssl
-COPY --from=miniapp /build/dist /srv/miniapp
+# Mini App открывается по /app/ (D44).
+COPY --from=miniapp /build/dist /srv/app
+# Статика сайта (этап 12): Django в production её не раздаёт.
+COPY backend/apps/web/static/ /srv/static/

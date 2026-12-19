@@ -1,0 +1,399 @@
+"""Барбершоп (раздел 3.16): приглашения, лимит, подписка шопа, уход барбера, список барберов, ссылка s_."""
+
+from __future__ import annotations
+
+import itertools
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.utils import timezone
+
+from apps.bot import flows
+from apps.catalog.models import Service
+from apps.core import tenant
+from apps.identity.models import TelegramUser
+from apps.identity.services import BotUserProfile
+from apps.schedule.models import TimeOff, WorkPattern
+from apps.workspaces.invites import InviteError, create_invite, redeem_invite
+from apps.workspaces.models import InviteKind, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
+
+pytestmark = pytest.mark.django_db
+
+ADMIN_ID = 7_800_001
+CTX = flows.BotContext(bot_username="BarberOSBot")
+_ids = itertools.count(7_800_100)
+_hours = itertools.count(0, 2)
+
+
+def person(verified: bool = True) -> TelegramUser:
+    return TelegramUser.objects.create(
+        telegram_id=next(_ids),
+        first_name="Тест",
+        phone="+998901112233" if verified else "",
+        phone_verified_at=timezone.now() if verified else None,
+    )
+
+
+def token_of(created) -> str:  # type: ignore[no-untyped-def]
+    return created.start_payload.removeprefix("inv_")
+
+
+@pytest.fixture
+def admin(settings, login):  # type: ignore[no-untyped-def]
+    settings.ADMIN_TELEGRAM_IDS = frozenset({ADMIN_ID})
+    settings.TELEGRAM_BOT_USERNAME = "BarberOSBot"
+    settings.MINI_APP_URL = "https://example.test/app/"
+    for code, prepayment in ((PlanCode.TARIFF_1, False), (PlanCode.SHOP_1, False), (PlanCode.SHOP_2, True)):
+        Plan.objects.get_or_create(code=code, defaults={"name": code, "has_prepayment": prepayment})
+    return login(ADMIN_ID)
+
+
+def new_shop(max_barbers: int = 3) -> tuple[Shop, Workspace]:
+    owner = person()
+    redeem_invite(token_of(create_invite(ADMIN_ID, kind=InviteKind.SHOP, max_barbers=max_barbers)), owner)
+    shop = Shop.objects.get(owner=owner)
+    return shop, Workspace.objects.get(owner=owner)
+
+
+def join(shop: Shop) -> Workspace:
+    barber = person()
+    redeem_invite(token_of(create_invite(ADMIN_ID, shop=shop)), barber)
+    return Workspace.objects.get(owner=barber)
+
+
+def open_for_booking(workspace: Workspace, price: int, *, days_off: int = 0) -> None:
+    """Работает каждый день 10–20, одна услуга; days_off ближайших дней — выходные (меньше свободных окон)."""
+    with tenant.tenant_context(workspace.id):
+        for weekday in range(7):
+            WorkPattern.objects.create(weekday=weekday, start_time=time(10), end_time=time(20))
+        Service.objects.create(name="Стрижка", price=price, duration_min=60)
+        if days_off:
+            today = date.today()
+            TimeOff.objects.create(starts_on=today, ends_on=today + timedelta(days=days_off - 1))
+
+
+def test_shop_invite_creates_shop_and_owner_cabinet_and_limit_holds(admin) -> None:  # type: ignore[no-untyped-def]
+    response = admin.post("/api/v1/admin/invites", {"kind": "shop"}, format="json")
+    assert response.status_code == 400  # без лимита барберов шоп не создать
+
+    shop, owner_ws = new_shop(max_barbers=2)
+    assert owner_ws.shop == shop and owner_ws.is_shop_owner and shop.slug != owner_ws.slug
+    member = join(shop)
+    assert member.shop == shop and not member.is_shop_owner
+
+    with pytest.raises(InviteError):  # 2 из 2: третьего не пригласить
+        create_invite(ADMIN_ID, shop=shop)
+    full = admin.post("/api/v1/admin/invites", {"shop_id": str(shop.id)}, format="json")
+    assert full.json()["error"]["code"] == "shop_full"
+
+    raised = admin.patch(f"/api/v1/admin/shops/{shop.id}", {"max_barbers": 3}, format="json")
+    assert raised.status_code == 200 and raised.json()["max_barbers"] == 3
+    assert admin.post("/api/v1/admin/invites", {"shop_id": str(shop.id)}, format="json").status_code == 201
+
+
+def test_invite_redeemed_after_shop_filled_up_is_refused(admin) -> None:  # type: ignore[no-untyped-def]
+    shop, _ = new_shop(max_barbers=2)
+    first, second = create_invite(ADMIN_ID, shop=shop), create_invite(ADMIN_ID, shop=shop)
+    redeem_invite(token_of(first), person())
+    with pytest.raises(InviteError) as error:
+        redeem_invite(token_of(second), person())
+    assert error.value.reason == "shop_full"
+
+
+def test_shop_subscription_is_managed_by_owner_and_copied_to_barbers(admin) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    until = (date.today() + timedelta(days=30)).isoformat()
+
+    single = admin.post(
+        f"/api/v1/admin/barbers/{owner_ws.id}/activate", {"plan": "TARIFF_1", "active_until": until}, format="json"
+    )
+    assert single.json()["error"]["code"] == "bad_plan"  # шопу — только тарифы барбершопа
+    own = admin.post(
+        f"/api/v1/admin/barbers/{member.id}/activate", {"plan": "SHOP_1", "active_until": until}, format="json"
+    )
+    assert own.json()["error"]["code"] == "managed_by_shop"
+
+    done = admin.post(
+        f"/api/v1/admin/barbers/{owner_ws.id}/activate", {"plan": "SHOP_2", "active_until": until}, format="json"
+    )
+    assert done.status_code == 200, done.content
+    member.refresh_from_db()
+    assert member.status == WorkspaceStatus.ACTIVE and member.plan is not None and member.plan.code == "SHOP_2"
+    assert member.active_until == Workspace.objects.get(pk=owner_ws.pk).active_until
+
+    late = join(shop)  # пришёл позже — сразу с подпиской шопа
+    assert late.status == WorkspaceStatus.ACTIVE and late.plan is not None and late.plan.code == "SHOP_2"
+
+
+def test_owner_manages_shop_and_others_do_not_see_it(admin, login) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    assert owner_ws.owner is not None and member.owner is not None
+    owner_api, member_api = login(owner_ws.owner.telegram_id), login(member.owner.telegram_id)
+
+    assert member_api.get("/api/v1/barber/shop").status_code == 404
+    assert login(owner_ws.owner.telegram_id).get("/api/v1/auth/me").json()["roles"]["barber"]["shop"]["is_owner"]
+
+    body = owner_api.get("/api/v1/barber/shop").json()
+    assert [row["is_owner"] for row in body["barbers"]] == [True, False]
+    assert body["link"] == f"https://t.me/BarberOSBot?start=s_{shop.slug}"
+    toggled = owner_api.patch("/api/v1/barber/shop", {"notify_other_bookings": True}, format="json")
+    assert toggled.json()["notify_other_bookings"] is True
+    renamed = owner_api.patch(
+        "/api/v1/barber/shop",
+        {"slug": "Gold_Cuts", "display_name": "Gold Cuts", "description": "Центр", "address": "Чиланзар 5"},
+        format="json",
+    ).json()
+    assert renamed["link"] == "https://t.me/BarberOSBot?start=s_gold_cuts"
+    assert (renamed["display_name"], renamed["address"]) == ("Gold Cuts", "Чиланзар 5")
+    taken = owner_api.patch("/api/v1/barber/shop", {"slug": member.slug}, format="json")
+    assert taken.status_code == 400  # адрес барбера занят: общее пространство имён
+    assert owner_api.patch("/api/v1/barber/shop", {"display_name": " "}, format="json").status_code == 400
+    assert owner_api.post("/api/v1/barber/shop/invites").status_code == 201
+
+    own = owner_api.post(f"/api/v1/barber/shop/barbers/{owner_ws.id}/remove")
+    assert own.json()["error"]["code"] == "cannot_remove_owner"
+
+
+def test_barber_leaves_shop_history_stays(admin, login) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    former = member.owner
+    assert owner_ws.owner is not None and former is not None
+    with tenant.tenant_context(member.id):
+        Service.objects.create(name="Стрижка", price=100000, duration_min=60)
+
+    response = login(owner_ws.owner.telegram_id).post(f"/api/v1/barber/shop/barbers/{member.id}/remove")
+    assert response.status_code == 200, response.content
+    assert len(response.json()["barbers"]) == 1
+
+    member.refresh_from_db()
+    assert member.owner is None and member.shop == shop and member.status == WorkspaceStatus.STOPPED
+    with tenant.tenant_context(member.id):
+        assert Service.objects.count() == 1  # история и данные остались у шопа
+    assert login(former.telegram_id).get("/api/v1/barber/profile").status_code == 403  # доступа больше нет
+    assert join(shop).shop == shop  # место освободилось
+
+    # через месяц кабинет ушедшего барбера не попадает в очередь на удаление
+    from apps.adminpanel.jobs import run_subscription_jobs
+
+    run_subscription_jobs(timezone.now() + timedelta(days=30))
+    member.refresh_from_db()
+    assert member.status == WorkspaceStatus.STOPPED
+
+
+def test_client_sees_barbers_sorted_by_free_time_with_from_price(admin, login) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    busy, free = join(shop), join(shop)
+    for workspace in (owner_ws, busy, free):
+        Workspace.objects.filter(pk=workspace.pk).update(status=WorkspaceStatus.ACTIVE)
+    open_for_booking(owner_ws, 90000, days_off=2)
+    open_for_booking(busy, 50000, days_off=4)
+    open_for_booking(free, 70000)
+
+    client = person()
+    body = login(client.telegram_id).get(f"/api/v1/client/shops/{shop.slug}").json()
+    assert [row["slug"] for row in body["barbers"]] == [free.slug, owner_ws.slug, busy.slug]
+    assert [row["from_price"] for row in body["barbers"]] == ["70000.00", "90000.00", "50000.00"]
+    assert body["from_price"] == "50000.00"
+
+
+def test_shop_link_in_bot_asks_phone_then_opens_barber_list(admin) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    Workspace.objects.filter(pk=owner_ws.pk).update(status=WorkspaceStatus.ACTIVE)
+    stranger = person(verified=False)
+    profile = BotUserProfile(id=stranger.telegram_id, first_name="Тест", language_code="ru")
+    TelegramUser.objects.filter(pk=stranger.pk).update(language_chosen_at=timezone.now())
+
+    ask = flows.handle_start(profile, f"s_{shop.slug}", CTX)
+    assert ask[0].request_contact_button
+    stranger.refresh_from_db()
+    assert stranger.pending_start_payload == f"s_{shop.slug}"
+
+    TelegramUser.objects.filter(pk=stranger.pk).update(phone="+998901112233", phone_verified_at=timezone.now())
+    card = flows.handle_start(profile, f"s_{shop.slug}", CTX)
+    assert f"shop={shop.slug}" in card[0].buttons[0][0].value
+
+
+def test_shop_web_page_lists_barbers_with_from_price(admin, client) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    for workspace in (owner_ws, member):
+        Workspace.objects.filter(pk=workspace.pk).update(status=WorkspaceStatus.ACTIVE)
+    open_for_booking(owner_ws, 90000, days_off=3)
+    open_for_booking(member, 60000)
+
+    page = client.get(f"/{shop.slug}")
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert f"start=s_{shop.slug}" in html and "от 60\u00a0000\u00a0сум" in html
+    assert html.index(f'href="/{member.slug}"') < html.index(f'href="/{owner_ws.slug}"')  # свободнее — выше
+
+    Workspace.objects.filter(pk=owner_ws.pk).update(status=WorkspaceStatus.STOPPED)
+    assert client.get(f"/{shop.slug}").status_code == 404  # подписка шопа остановлена
+
+
+# --- Сводка владельца, расходы шопа, базы клиентов (шаг 5) ---------------------------------
+
+
+def served(
+    workspace: Workspace, name: str, amount: int, *, cancelled: bool = False, start: datetime | None = None
+) -> None:
+    """Вчерашний визит клиента: завершён и оплачен наличными, либо отменён клиентом."""
+    from apps.booking.models import Appointment, AppointmentStatus, Party
+    from apps.clients.models import Client
+    from apps.finance.models import MoneyEntry, MoneyKind, MoneyMethod
+
+    start = start or timezone.now() - timedelta(days=1, hours=next(_hours))  # визиты барбера не пересекаются
+    with tenant.tenant_context(workspace.id):
+        service = Service.objects.first() or Service.objects.create(name="Стрижка", price=amount, duration_min=60)
+        client = Client.objects.create(name=name, phone="+998900000000")
+        appointment = Appointment.objects.create(
+            client=client,
+            service=service,
+            service_name=service.name,
+            price=amount,
+            duration_min=60,
+            start_at=start,
+            end_at=start + timedelta(hours=1),
+            blocked_from=start,
+            blocked_to=start + timedelta(hours=1),
+            status=AppointmentStatus.CANCELLED if cancelled else AppointmentStatus.COMPLETED,
+            created_by=Party.CLIENT,
+            cancelled_by=Party.CLIENT if cancelled else "",
+        )
+        if not cancelled:
+            MoneyEntry.objects.create(
+                appointment=appointment,
+                kind=MoneyKind.PAYMENT,
+                method=MoneyMethod.CASH,
+                amount=amount,
+                occurred_at=start,
+            )
+
+
+def test_owner_report_sums_barbers_shop_expenses_and_leaders(admin, login) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    assert owner_ws.owner is not None and member.owner is not None
+    served(owner_ws, "Акмал", 100000)
+    served(member, "Бобур", 80000)
+    served(member, "Сардор", 70000)
+    served(member, "Тимур", 50000, cancelled=True)
+    owner_api = login(owner_ws.owner.telegram_id)
+
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    rent = owner_api.post(
+        "/api/v1/barber/shop/expenses", {"amount": "30000", "category": "rent", "occurred_on": yesterday}, format="json"
+    )
+    assert rent.status_code == 201, rent.content
+
+    period = {"date_from": (date.today() - timedelta(days=7)).isoformat(), "date_to": date.today().isoformat()}
+    report = owner_api.get("/api/v1/barber/shop/analytics", period).json()
+    totals = report["totals"]
+    assert totals["income"] == "250000.00" and totals["shop_expenses"] == "30000.00"
+    assert totals["profit"] == "220000.00"
+    assert totals["completed"] == 3 and totals["cancelled"] == 1 and totals["clients"] == 3
+    assert report["leaders"] == {"clients": str(member.id), "income": str(member.id), "cancelled": str(member.id)}
+    assert len(owner_api.get("/api/v1/barber/shop/expenses", period).json()) == 1
+
+    # Барберу шопа ни сводки, ни расходов шопа не видно.
+    member_api = login(member.owner.telegram_id)
+    assert member_api.get("/api/v1/barber/shop/analytics", period).status_code == 404
+    assert member_api.delete(f"/api/v1/barber/shop/expenses/{rent.json()['id']}").status_code == 404
+
+
+def test_barber_exports_own_base_owner_sees_whole_shop(admin, login, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from apps.clients import export
+
+    sent: list[tuple[int, str, bytes]] = []
+
+    def fake_send(chat_id: int, filename: str, data: bytes, **_: object) -> dict[str, bool]:
+        sent.append((chat_id, filename, data))
+        return {"ok": True}
+
+    monkeypatch.setattr(export, "send_document", fake_send)
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    assert owner_ws.owner is not None and member.owner is not None
+    served(owner_ws, "Акмал", 100000)
+    served(member, "Бобур", 80000)
+
+    member_api = login(member.owner.telegram_id)
+    mine = member_api.post("/api/v1/barber/clients/export")
+    assert mine.status_code == 202 and mine.json()["clients"] == 1
+    assert sent[-1][0] == member.owner.telegram_id
+    assert member_api.get("/api/v1/barber/shop/clients").status_code == 404
+
+    owner_api = login(owner_ws.owner.telegram_id)
+    whole = owner_api.get("/api/v1/barber/shop/clients").json()
+    assert {(row["barber"], row["name"], row["visits"]) for row in whole["results"]} == {
+        (owner_ws.display_name, "Акмал", 1),
+        (member.display_name, "Бобур", 1),
+    }
+    assert owner_api.post("/api/v1/barber/shop/clients/export").json()["clients"] == 2
+    assert owner_api.get("/api/v1/barber/clients").json()["count"] == 1  # своя база — отдельно
+
+
+# --- Уведомления владельцу (шаг 6) -----------------------------------------------------------
+
+
+def test_owner_gets_other_barbers_bookings_only_when_enabled(admin, login) -> None:  # type: ignore[no-untyped-def]
+    from apps.notifications.models import Notification, NotificationKind
+
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    for workspace in (owner_ws, member):
+        Workspace.objects.filter(pk=workspace.pk).update(status=WorkspaceStatus.ACTIVE)
+    open_for_booking(member, 60000)
+    client_api = login(person().telegram_id)
+
+    def book(hour: int) -> None:
+        with tenant.tenant_context(member.id):
+            service = Service.objects.get()
+        tomorrow = date.today() + timedelta(days=2)
+        start = timezone.make_aware(
+            datetime.combine(tomorrow, time(hour)), timezone=ZoneInfo(member.timezone)
+        ).isoformat()
+        response = client_api.post(
+            f"/api/v1/client/barbers/{member.slug}/appointments",
+            {"service_id": str(service.id), "start_at": start},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY=f"shop-booking-{hour}",
+        )
+        assert response.status_code == 201, response.content
+
+    owner_kind = NotificationKind.SHOP_NEW_APPOINTMENT
+    book(11)
+    assert not Notification.objects.filter(kind=owner_kind).exists()  # по умолчанию выключено
+
+    Shop.objects.filter(pk=shop.pk).update(notify_other_bookings=True)
+    book(14)
+    notice = Notification.objects.get(kind=owner_kind)
+    assert owner_ws.owner is not None and notice.chat_id == owner_ws.owner.telegram_id
+    assert member.display_name in notice.text
+
+
+def test_morning_shop_summary_for_yesterday_once(admin) -> None:  # type: ignore[no-untyped-def]
+    from apps.finance.shop_summary import send_shop_summaries
+    from apps.notifications.models import Notification, NotificationKind
+
+    shop, owner_ws = new_shop()
+    Workspace.objects.filter(pk=owner_ws.pk).update(status=WorkspaceStatus.ACTIVE)
+    tz = ZoneInfo(owner_ws.timezone)
+    today = timezone.now().astimezone(tz).date()
+    yesterday = today - timedelta(days=1)
+    # поздний визит (21:30) тоже попадает в сводку
+    served(owner_ws, "Акмал", 100000, start=datetime.combine(yesterday, time(21, 30), tzinfo=tz))
+    morning = datetime.combine(today, time(9, 30), tzinfo=tz)
+
+    assert send_shop_summaries(datetime.combine(today, time(8), tzinfo=tz)) == 0  # рано
+    assert send_shop_summaries(morning) == 1
+    assert send_shop_summaries(morning) == 0  # второй раз за день — нет
+    assert "100\u00a0000" in Notification.objects.get(kind=NotificationKind.SHOP_SUMMARY).text
+
+    Shop.objects.filter(pk=shop.pk).update(notify_summary=False)
+    Notification.objects.all().delete()
+    assert send_shop_summaries(morning) == 0  # владелец выключил

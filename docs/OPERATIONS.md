@@ -57,6 +57,9 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 - **Снимки хостинга** — весь диск, хранятся у хостинга вне сервера. Главная защита.
 - **Ночной `pg_dump`** — контейнер `backup`, 03:00 по Ташкенту, папка `/opt/barberos/backups`,
   хранится 14 дней. Папка на диске, поэтому попадает и в снимки хостинга.
+- **Ночной архив фото** — там же и в то же время: `media_<дата>.tar.gz` (фото барберов из тома `media`).
+  Вернуть фото после аварии:
+  `docker compose -f docker-compose.prod.yml run --rm --entrypoint sh -v ./backups:/backups api -c "tar -xzf /backups/media_<дата>.tar.gz -C /app/media"`
 
 Проверка восстановления (раз в месяц и после крупных обновлений) — в отдельную базу,
 рабочая не затрагивается:

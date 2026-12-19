@@ -7,7 +7,7 @@ import { bt } from "./texts";
 import type { Profile } from "./types";
 import { Notice } from "./ui";
 
-type Screen = "profile" | "schedule" | "timeOff" | "rules";
+type Screen = "profile" | "schedule" | "timeOff" | "rules" | "reviews" | "shop";
 
 interface Props {
   profile: Profile;
@@ -20,11 +20,13 @@ interface Props {
 export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
   const [copied, setCopied] = useState(false);
   const link = profile.client_link;
-  const items: { screen: Screen; label: "profile" | "schedule" | "time_off" | "booking_rules" }[] = [
+  const items: { screen: Screen; label: "profile" | "schedule" | "time_off" | "booking_rules" | "reviews" | "shop" }[] = [
+    ...(profile.is_shop_owner ? [{ screen: "shop" as const, label: "shop" as const }] : []),
     { screen: "profile", label: "profile" },
     { screen: "schedule", label: "schedule" },
     { screen: "timeOff", label: "time_off" },
     { screen: "rules", label: "booking_rules" },
+    { screen: "reviews", label: "reviews" },
   ];
 
   return (

@@ -32,7 +32,7 @@ from django.db import close_old_connections
 from apps.booking.models import PaymentMethod
 from apps.identity.services import BotUserProfile
 
-from . import admin_actions, barber_actions, callbacks, flows, payment_actions
+from . import admin_actions, barber_actions, callbacks, client_actions, flows, payment_actions
 from .replies import Button, ButtonKind, Reply
 from .throttling import ThrottleMiddleware
 
@@ -173,6 +173,34 @@ async def on_receipt(message: Message, bot: Bot) -> None:
     await _send(bot, message.from_user.id, replies)
 
 
+# --- Клиент: «Получится прийти?» и оценка визита (D37, D40) ----------------------------
+
+
+@router.callback_query(F.data.startswith(callbacks.CLIENT_COMING) | F.data.startswith(callbacks.CLIENT_CANT_COME))
+async def on_client_reply(query: CallbackQuery, bot: Bot) -> None:
+    data = query.data or ""
+    coming = data.startswith(callbacks.CLIENT_COMING)
+    appointment_id = data.removeprefix(callbacks.CLIENT_COMING if coming else callbacks.CLIENT_CANT_COME)
+    replies = await _run(client_actions.handle_client_reply, _profile(query.from_user), appointment_id, coming)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data.startswith(callbacks.RATE))
+async def on_rating(query: CallbackQuery, bot: Bot) -> None:
+    data = (query.data or "").removeprefix(callbacks.RATE)
+    replies = await _run(client_actions.handle_rating, _profile(query.from_user), data)
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
+@router.callback_query(F.data == callbacks.REVIEW_SKIP)
+async def on_review_skip(query: CallbackQuery, bot: Bot) -> None:
+    replies = await _run(client_actions.handle_review_skip, _profile(query.from_user))
+    await _answer_and_remove_buttons(query)
+    await _send(bot, query.from_user.id, replies)
+
+
 # --- Админ: подтверждение остановки и удаления барбера --------------------------------
 
 
@@ -187,12 +215,13 @@ async def on_admin_confirmation(query: CallbackQuery, bot: Bot) -> None:
     await _send(bot, query.from_user.id, replies)
 
 
-# Последним: любой другой текст. Если барбер отменяет запись — это причина отмены.
+# Последним: любой другой текст. Клиент после оценки — текст отзыва;
+# барбер, который отменяет запись, — причина отмены.
 @router.message(F.text & ~F.text.startswith("/"))
 async def on_text(message: Message, bot: Bot) -> None:
     if message.from_user is None or message.text is None:
         return
-    replies = await _run(barber_actions.handle_text, _profile(message.from_user), message.text)
+    replies = await _run(client_actions.handle_text, _profile(message.from_user), message.text)
     await _send(bot, message.from_user.id, replies)
 
 

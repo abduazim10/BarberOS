@@ -7,10 +7,22 @@ from typing import Any
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import BookingSettings, Workspace, WorkspacePhoto
+from .models import RESERVED_SLUGS, BookingSettings, Shop, Workspace, WorkspacePhoto, slug_taken
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{2,31}$")
 CARD_PATTERN = re.compile(r"^\d{16}$")
+
+
+def clean_slug(value: str, *, workspace: Workspace | None = None, shop: Shop | None = None) -> str:
+    """Адрес ссылки барбера или шопа: формат, служебные слова, не занят другим (свой — можно)."""
+    slug = value.lower()
+    if not SLUG_PATTERN.match(slug):
+        raise serializers.ValidationError("Только латиница, цифры и _, от 3 до 32 символов, не с _")
+    if slug in RESERVED_SLUGS:
+        raise serializers.ValidationError("Этот адрес занят сервисом, выберите другой")
+    if slug_taken(slug, workspace=workspace, shop=shop):
+        raise serializers.ValidationError("Этот адрес уже занят")
+    return slug
 
 
 def luhn_valid(digits: str) -> bool:
@@ -34,6 +46,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     # Карта для предоплаты (тариф 2). Пустая строка — карта удалена, предоплата отключится.
     card_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
     plan = serializers.SerializerMethodField()
+    is_shop_owner = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Workspace
@@ -42,6 +55,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "display_name",
             "description",
             "place_description",
+            "arrival_note",  # «Что ждёт на месте» — в напоминании за 2 часа (D38)
             "address",
             "latitude",
             "longitude",
@@ -53,6 +67,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "card_number",
             "card_holder",
             "payment_window_min",
+            "is_shop_owner",  # раздел «Барбершоп» в кабинете (3.16)
         ]
         read_only_fields = ["status", "active_until", "client_link", "plan", "payment_window_min"]
 
@@ -78,15 +93,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return f"https://t.me/{settings.TELEGRAM_BOT_USERNAME}?start=b_{workspace.slug}"
 
     def validate_slug(self, value: str) -> str:
-        slug = value.lower()
-        if not SLUG_PATTERN.match(slug):
-            raise serializers.ValidationError("Только латиница, цифры и _, от 3 до 32 символов, не с _")
-        taken = Workspace.objects.filter(slug__iexact=slug)
-        if self.instance is not None:
-            taken = taken.exclude(pk=self.instance.pk)  # свой текущий адрес занятым не считается
-        if taken.exists():
-            raise serializers.ValidationError("Этот адрес уже занят")
-        return slug
+        return clean_slug(value, workspace=self.instance if isinstance(self.instance, Workspace) else None)
 
     def validate_display_name(self, value: str) -> str:
         if not value.strip():

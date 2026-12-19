@@ -1,0 +1,172 @@
+{% extends "web/base.html" %}
+{% block body_class %}page-landing{% endblock %}
+
+{% block nav_links %}
+<nav class="nav__links" aria-label="{{ t.nav_features }}">
+  <a href="#how">{{ t.nav_how }}</a>
+  <a href="#features">{{ t.nav_features }}</a>
+  <a href="#pricing">{{ t.nav_pricing }}</a>
+  <a href="#faq">{{ t.nav_faq }}</a>
+</nav>
+{% endblock %}
+{% block nav_cta %}{% if connect_url %}<a class="button button--small" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}{% endblock %}
+
+{% block content %}
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4" /><path d="m9 14.5 2 2 4-4" /></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2" /></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16" /><path d="M7 16v-4M12 16V8M17 16v-7" /></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" /></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></symbol>
+  </defs>
+</svg>
+
+<section class="hero">
+  <div class="hero__inner">
+    <div class="hero__copy" data-reveal>
+      <h1 class="hero__title">{{ t.hero_title }}</h1>
+      <p class="hero__text">{{ t.hero_text }}</p>
+      <div class="hero__actions">
+        {% if connect_url %}<a class="button" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
+        <a class="button button--ghost" href="#how">{{ t.hero_secondary }}</a>
+      </div>
+      <ul class="hero__points">
+        <li>{{ t.hero_point_1 }}</li>
+        <li>{{ t.hero_point_2 }}</li>
+        <li>{{ t.hero_point_3 }}</li>
+      </ul>
+    </div>
+
+    <div class="hero__visual" aria-hidden="true">
+      {# Фирменная деталь: большой барберский столб, полосы которого бегут вверх. #}
+      <svg class="hero__pole" viewBox="0 0 100 100">
+        <g fill="currentColor"><rect x="24" y="8" width="52" height="8" rx="4" /><rect x="24" y="84" width="52" height="8" rx="4" /></g>
+        <rect x="31" y="21" width="38" height="58" rx="7" fill="none" stroke="currentColor" stroke-width="5" />
+        <g clip-path="url(#pole-inside)">
+          <g class="pole-stripes" stroke="currentColor" stroke-width="7">
+            <path d="M20 30 L80 -10" /><path d="M20 47 L80 7" /><path d="M20 64 L80 24" /><path d="M20 81 L80 41" />
+            <path d="M20 98 L80 58" /><path d="M20 115 L80 75" /><path d="M20 132 L80 92" />
+          </g>
+        </g>
+      </svg>
+
+      <div class="phone">
+        <div class="phone__notch"></div>
+        <span class="phone__sample">{{ t.phone_sample }}</span>
+        <div class="phone__screens">
+          {# 1. Мастер и его услуги #}
+          <div class="screen screen--1">
+            <div class="mock-photo"><svg viewBox="0 0 100 100"><use href="#pole" /></svg></div>
+            <div class="mock-name">Barber Aziz</div>
+            <div class="mock-service"><span>{{ t.phone_service }}<small>60 {{ t.phone_min }}</small></span><b>120 000</b></div>
+            <div class="mock-service"><span>{{ t.phone_service_2 }}<small>90 {{ t.phone_min }}</small></span><b>180 000</b></div>
+            <div class="mock-button">{{ t.phone_book }}</div>
+          </div>
+          {# 2. Выбор времени #}
+          <div class="screen screen--2">
+            <div class="mock-heading">{{ t.phone_pick_time }}</div>
+            <div class="mock-days">
+              {% for day in weekdays %}<span class="{% if forloop.counter == 3 %}is-on{% elif forloop.counter == 2 %}is-off{% endif %}">{{ day }}</span>{% endfor %}
+            </div>
+            <div class="mock-slots">
+              <span>10:00</span><span class="is-off">11:00</span><span>12:00</span>
+              <span class="is-on">14:00</span><span>15:00</span><span class="is-off">16:00</span>
+              <span>17:00</span><span>18:00</span><span>19:00</span>
+            </div>
+            <div class="mock-button">{{ t.phone_book }} · 14:00</div>
+          </div>
+          {# 3. Чат: карточка записи и напоминание #}
+          <div class="screen screen--3">
+            <div class="mock-card">
+              <div class="mock-card__brand"><svg viewBox="0 0 100 100"><use href="#pole" /></svg>{{ t.phone_booked }}</div>
+              <div class="mock-card__date"><b>29</b><span>14:00 — 15:00</span></div>
+              <div class="mock-card__master">Barber Aziz · {{ t.phone_master }}</div>
+            </div>
+            <div class="mock-bubble">{{ t.phone_reminder }}</div>
+            <div class="mock-replies"><span>{{ t.phone_coming }}</span><span>{{ t.phone_cant }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="section__inner">
+    <h2 class="section__title" data-reveal>{{ t.how_title }}</h2>
+    <ol class="steps">
+      <li class="step" data-reveal><span class="step__num">1</span><h3>{{ t.how_1_title }}</h3><p>{{ t.how_1_text }}</p></li>
+      <li class="step" data-reveal><span class="step__num">2</span><h3>{{ t.how_2_title }}</h3><p>{{ t.how_2_text }}</p></li>
+      <li class="step" data-reveal><span class="step__num">3</span><h3>{{ t.how_3_title }}</h3><p>{{ t.how_3_text }}</p></li>
+    </ol>
+  </div>
+</section>
+
+<div class="stripe-band" aria-hidden="true"></div>
+
+<section class="section" id="features">
+  <div class="section__inner">
+    <h2 class="section__title" data-reveal>{{ t.features_title }}</h2>
+    <p class="section__lead" data-reveal>{{ t.features_lead }}</p>
+    <div class="features">
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-clock" /></svg><h3>{{ t.f_booking_title }}</h3><p>{{ t.f_booking_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-bell" /></svg><h3>{{ t.f_reminders_title }}</h3><p>{{ t.f_reminders_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-pin" /></svg><h3>{{ t.f_card_title }}</h3><p>{{ t.f_card_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-calendar" /></svg><h3>{{ t.f_calendar_title }}</h3><p>{{ t.f_calendar_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-chart" /></svg><h3>{{ t.f_money_title }}</h3><p>{{ t.f_money_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-star" /></svg><h3>{{ t.f_reviews_title }}</h3><p>{{ t.f_reviews_text }}</p></article>
+      <article class="feature" data-reveal><svg class="feature__icon"><use href="#i-link" /></svg><h3>{{ t.f_page_title }}</h3><p>{{ t.f_page_text }}</p></article>
+    </div>
+  </div>
+</section>
+
+{% if plans %}
+<section class="section" id="pricing">
+  <div class="section__inner">
+    <h2 class="section__title" data-reveal>{{ t.pricing_title }}</h2>
+    <p class="section__lead" data-reveal>{{ t.pricing_lead }}</p>
+    <div class="plans">
+      {% for plan in plans %}
+      <article class="plan{% if plan.has_prepayment %} plan--accent{% endif %}" data-reveal>
+        <h3 class="plan__name">{{ plan.name }}</h3>
+        {% if plan.price %}
+          <div class="plan__price">{{ plan.price }}<span>{{ t.per_month }}</span></div>
+        {% else %}
+          <div class="plan__price plan__price--request">{{ t.price_on_request }}</div>
+        {% endif %}
+        <ul class="plan__list">
+          <li>{{ t.plan_includes_all }}</li>
+        </ul>
+        {% if connect_url %}<a class="button {% if not plan.has_prepayment %}button--ghost{% endif %}" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="faq">
+  <div class="section__inner section__inner--narrow">
+    <h2 class="section__title" data-reveal>{{ t.faq_title }}</h2>
+    <div class="faq">
+      <details data-reveal><summary>{{ t.faq_1_q }}</summary><div class="faq__answer"><p>{{ t.faq_1_a }}</p></div></details>
+      <details data-reveal><summary>{{ t.faq_2_q }}</summary><div class="faq__answer"><p>{{ t.faq_2_a }}</p></div></details>
+      <details data-reveal><summary>{{ t.faq_3_q }}</summary><div class="faq__answer"><p>{{ t.faq_3_a }}</p></div></details>
+      <details data-reveal><summary>{{ t.faq_4_q }}</summary><div class="faq__answer"><p>{{ t.faq_4_a }}</p></div></details>
+      <details data-reveal><summary>{{ t.faq_5_q }}</summary><div class="faq__answer"><p>{{ t.faq_5_a }}</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="cta" data-reveal>
+  <div class="cta__inner">
+    <svg class="cta__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
+    <h2>{{ t.cta_title }}</h2>
+    <p>{{ t.cta_text }}</p>
+    {% if connect_url %}<a class="button" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

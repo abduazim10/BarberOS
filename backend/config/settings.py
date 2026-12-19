@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "django.contrib.postgres",
+    "django.contrib.staticfiles",
     "rest_framework",
     "drf_spectacular",
     "corsheaders",
@@ -37,10 +38,12 @@ INSTALLED_APPS = [
     "apps.schedule",
     "apps.booking",
     "apps.finance",
+    "apps.reviews",
     "apps.notifications",
     "apps.adminpanel",
     "apps.audit",
     "apps.bot",
+    "apps.web",
 ]
 
 MIDDLEWARE = [
@@ -93,7 +96,8 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+# Стили и картинки сайта (apps/web/static). В production их раздаёт Nginx из /srv/static.
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Загруженные фото мест. В production их раздаёт Nginx (или объектное хранилище).

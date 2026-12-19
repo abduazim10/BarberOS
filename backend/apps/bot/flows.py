@@ -7,6 +7,7 @@
     /start inv_<токен>  → регистрация барбера по приглашению
     /start b_<slug>     → клиент пришёл по ссылке барбера
     /start c_<...>      → клиент, заведённый барбером вручную, подключается к боту (раздел 3.13)
+    /start s_<slug>     → клиент пришёл по ссылке барбершопа: выбор барбера (раздел 3.16)
     /start              → домашний экран: админ / барбер / выбор барбера / инфоблок
 """
 
@@ -27,8 +28,9 @@ from apps.clients.services import bookable_barbers_of, get_or_create_client_card
 from apps.identity.models import TelegramUser
 from apps.identity.roles import is_admin
 from apps.identity.services import BotUserProfile, ContactRejected, save_own_contact, upsert_telegram_user
+from apps.workspaces import shops
 from apps.workspaces.invites import INVITE_PAYLOAD_PREFIX, InviteError, ensure_invite_usable, redeem_invite
-from apps.workspaces.models import Workspace, WorkspaceStatus
+from apps.workspaces.models import Shop, Workspace, WorkspaceStatus
 
 from . import callbacks
 from .replies import Button, Reply, callback, link, web_app
@@ -120,6 +122,8 @@ def _continue(user: TelegramUser, payload: str, ctx: BotContext) -> list[Reply]:
         return _barber_link_flow(user, payload.removeprefix(BARBER_PAYLOAD_PREFIX), ctx)
     if payload.startswith(CLIENT_LINK_PREFIX):
         return _client_link_flow(user, payload)
+    if payload.startswith(shops.SHOP_PAYLOAD_PREFIX):
+        return _shop_link_flow(user, payload.removeprefix(shops.SHOP_PAYLOAD_PREFIX))
     _forget_pending(user)
     return _home(user, ctx)
 
@@ -140,6 +144,8 @@ def _client_link_flow(user: TelegramUser, payload: str) -> list[Reply]:
         return [Reply(t("client_link_own", lang))]
 
     barber = workspace.owner
+    if barber is None:
+        return [Reply(t("client_link_invalid", lang))]
     client_name = html.escape(result.client_name)
     if result.outcome in (LinkOutcome.LINKED, LinkOutcome.MERGED):
         return [
@@ -193,6 +199,28 @@ def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Re
     return _finish(user, _barber_card(workspace, lang))
 
 
+def _shop_link_flow(user: TelegramUser, slug: str) -> list[Reply]:
+    """Ссылка барбершопа (3.16): после телефона — кнопка списка барберов шопа в Mini App."""
+    lang = user.language
+    shop = Shop.objects.filter(slug__iexact=slug).first()
+    if shop is None:
+        return _finish(user, Reply(t("link_not_found", lang)))
+    status = shops.shop_status(shop)
+    if status == WorkspaceStatus.PENDING_ACTIVATION:
+        return _finish(user, Reply(t("barber_not_open", lang)))
+    if status != WorkspaceStatus.ACTIVE:
+        return _finish(user, Reply(t("barber_unavailable", lang)))
+    name = html.escape(shop.display_name)
+    if not user.has_verified_phone:
+        _remember_pending(user, shops.SHOP_PAYLOAD_PREFIX + shop.slug)
+        return [Reply(t("ask_contact_shop", lang, name=name), request_contact_button=t("btn_send_contact", lang))]
+    text = t("shop_card", lang, name=name)
+    if not settings.MINI_APP_URL:
+        return _finish(user, Reply(_with_note(text, t("booking_soon", lang))))
+    button = web_app(t("btn_choose_barber", lang), mini_app_url(mode="client", shop=shop.slug))
+    return _finish(user, Reply(text, buttons=[[button]]))
+
+
 def _home(user: TelegramUser, ctx: BotContext) -> list[Reply]:
     """Домашний экран для /start без ссылки. Человек может быть сразу и админом,
     и барбером, и клиентом — показываем всё, что к нему относится."""
@@ -200,7 +228,7 @@ def _home(user: TelegramUser, ctx: BotContext) -> list[Reply]:
     replies: list[Reply] = []
     if is_admin(user):
         replies.append(Reply(t("admin_home", lang), buttons=_mini_app_buttons("btn_admin", lang, mode="admin")))
-    own_workspace = Workspace.objects.filter(owner=user).first()
+    own_workspace = Workspace.objects.filter(owner=user).select_related("shop").first()
     if own_workspace is not None:
         replies.append(_barber_home(own_workspace, lang, ctx))
     barbers = bookable_barbers_of(user)
@@ -247,11 +275,11 @@ def menu_button_for(profile: BotUserProfile) -> MenuButton | None:
     user = bot_user(profile)
     lang = user.language
     if is_admin(user):
-        return MenuButton(t("btn_admin", lang), _mini_app_url(mode="admin"))
+        return MenuButton(t("btn_admin", lang), mini_app_url(mode="admin"))
     if Workspace.objects.filter(owner=user).exists():
-        return MenuButton(t("btn_cabinet", lang), _mini_app_url(mode="barber"))
+        return MenuButton(t("btn_cabinet", lang), mini_app_url(mode="barber"))
     if user.has_verified_phone:
-        return MenuButton(t("btn_cabinet", lang), _mini_app_url(mode="client"))
+        return MenuButton(t("btn_cabinet", lang), mini_app_url(mode="client"))
     return None
 
 
@@ -261,7 +289,7 @@ def _pick_barber_button(workspace: Workspace) -> Button:
     Без Mini App (адрес не задан) — запасной вариант: бот присылает карточку барбера.
     """
     if settings.MINI_APP_URL:
-        return web_app(workspace.display_name, _mini_app_url(mode="client", barber=workspace.slug))
+        return web_app(workspace.display_name, mini_app_url(mode="client", barber=workspace.slug))
     return callback(workspace.display_name, CALLBACK_BARBER + workspace.slug)
 
 
@@ -269,13 +297,16 @@ def _barber_card(workspace: Workspace, lang: str) -> Reply:
     text = t("barber_card", lang, name=html.escape(workspace.display_name))
     if not settings.MINI_APP_URL:
         return Reply(_with_note(text, t("booking_soon", lang)))
-    button = web_app(t("btn_book", lang), _mini_app_url(mode="client", barber=workspace.slug))
+    button = web_app(t("btn_book", lang), mini_app_url(mode="client", barber=workspace.slug))
     return Reply(text, buttons=[[button]])
 
 
 def _barber_home(workspace: Workspace, lang: str, ctx: BotContext) -> Reply:
     if workspace.status == WorkspaceStatus.ACTIVE:
         text = t("barber_home_active", lang, link=html.escape(client_link(workspace, ctx)))
+        if workspace.is_shop_owner and workspace.shop is not None:
+            shop_url = f"https://t.me/{ctx.bot_username}?start={shops.SHOP_PAYLOAD_PREFIX}{workspace.shop.slug}"
+            text += "\n\n" + t("shop_home_link", lang, link=html.escape(shop_url))
     elif workspace.status == WorkspaceStatus.PENDING_ACTIVATION:
         text = t("barber_home_pending", lang)
     else:
@@ -300,10 +331,10 @@ def _cabinet_note(lang: str) -> str:
 def _mini_app_buttons(text_key: str, lang: str, mode: str) -> list[list[Button]]:
     if not settings.MINI_APP_URL:
         return []
-    return [[web_app(t(text_key, lang), _mini_app_url(mode=mode))]]
+    return [[web_app(t(text_key, lang), mini_app_url(mode=mode))]]
 
 
-def _mini_app_url(**params: str) -> str:
+def mini_app_url(**params: str) -> str:
     return f"{settings.MINI_APP_URL}?{urlencode(params)}"
 
 

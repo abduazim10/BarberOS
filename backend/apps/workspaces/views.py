@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from django.conf import settings
 from django.shortcuts import get_object_or_404
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,10 +13,17 @@ from rest_framework.views import APIView
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 
+from . import shops
 from .barber_api import BarberScopedMixin, current_workspace
-from .models import WorkspacePhoto
+from .models import Shop, WorkspacePhoto
 from .photos import add_photo, delete_photo
-from .serializers import BookingSettingsSerializer, PhotoSerializer, PhotoUploadSerializer, ProfileSerializer
+from .serializers import (
+    BookingSettingsSerializer,
+    PhotoSerializer,
+    PhotoUploadSerializer,
+    ProfileSerializer,
+    clean_slug,
+)
 from .services import get_booking_settings, update_booking_settings, update_profile
 
 
@@ -77,3 +85,62 @@ class BookingSettingsView(BarberScopedMixin, APIView):
         serializer.is_valid(raise_exception=True)
         updated = update_booking_settings(request_user(request), current, dict(serializer.validated_data))
         return Response(BookingSettingsSerializer(updated).data)
+
+
+# --- Барбершоп: кабинет владельца (раздел 3.16) -----------------------------------------
+
+
+class ShopSettingsSerializer(serializers.ModelSerializer):
+    # без валидаторов модели: регистр и занятость проверяет clean_slug (как у барбера)
+    slug = serializers.CharField(max_length=32, required=False)
+
+    class Meta:
+        model = Shop
+        fields = ["slug", "display_name", "description", "address", "notify_summary", "notify_other_bookings"]
+
+    def validate_slug(self, value: str) -> str:
+        return clean_slug(value, shop=self.instance)
+
+    def validate_display_name(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Укажите название")
+        return value.strip()
+
+
+class ShopView(BarberScopedMixin, APIView):
+    """GET / PATCH /api/v1/barber/shop — шоп владельца: состав, ссылка, уведомления."""
+
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        return Response(shops.shop_payload(shops.owned_shop(request)))
+
+    def patch(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        serializer = ShopSettingsSerializer(shop, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(shops.shop_payload(shop))
+
+
+class ShopInviteView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/shop/invites — одноразовая ссылка для нового барбера шопа."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request) -> Response:
+        created = shops.invite_barber(request_user(request), shops.owned_shop(request))
+        username = settings.TELEGRAM_BOT_USERNAME
+        url = f"https://t.me/{username}?start={created.start_payload}" if username else created.start_payload
+        return Response({"url": url, "expires_at": created.invite.expires_at}, status=status.HTTP_201_CREATED)
+
+
+class ShopBarberRemoveView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/shop/barbers/<id>/remove — барбер уходит, история остаётся у шопа (D49)."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request, workspace_id: UUID) -> Response:
+        shop = shops.owned_shop(request)
+        shops.remove_barber(request_user(request), shop, workspace_id)
+        return Response(shops.shop_payload(shop))

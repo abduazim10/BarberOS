@@ -1,6 +1,7 @@
 /** Запросы кабинета барбера: /api/v1/barber/... Все данные — только этого барбера (RLS на сервере). */
 
 import { request, upload } from "../api";
+import type { ReviewsPayload } from "../reviews";
 import type { Availability } from "../types";
 import type {
   Analytics,
@@ -14,6 +15,9 @@ import type {
   Page,
   Photo,
   Profile,
+  Shop,
+  ShopClient,
+  ShopReport,
   TimeOff,
   WorkDay,
 } from "./types";
@@ -25,6 +29,7 @@ export const barberApi = {
   profile: () => request<Profile>("GET", `${BASE}/profile`),
   updateProfile: (changes: Partial<Profile>) => request<Profile>("PATCH", `${BASE}/profile`, { body: changes }),
   photos: () => request<Photo[]>("GET", `${BASE}/photos`),
+  reviews: () => request<ReviewsPayload>("GET", `${BASE}/reviews`),
   addPhoto: (file: File) => upload<Photo>(`${BASE}/photos`, "image", file),
   deletePhoto: (id: string) => request<void>("DELETE", `${BASE}/photos/${id}`),
 
@@ -65,6 +70,25 @@ export const barberApi = {
     request<Operation[]>("GET", `${BASE}/operations`, { query: { date_from: dateFrom, date_to: dateTo } }),
   addExpense: (data: Omit<Expense, "id">) => request<Expense>("POST", `${BASE}/expenses`, { body: data }),
   deleteExpense: (id: string) => request<void>("DELETE", `${BASE}/expenses/${id}`),
+
+  // Excel с базой клиентов приходит в чат с ботом (3.16, п. 7)
+  exportClients: () => request<{ status: string; clients: number }>("POST", `${BASE}/clients/export`),
+
+  // Барбершоп — только владелец (3.16)
+  shop: () => request<Shop>("GET", `${BASE}/shop`),
+  updateShop: (changes: Partial<Pick<Shop, "slug" | "display_name" | "description" | "address" | "notify_summary" | "notify_other_bookings">>) =>
+    request<Shop>("PATCH", `${BASE}/shop`, { body: changes }),
+  shopInvite: () => request<{ url: string; expires_at: string }>("POST", `${BASE}/shop/invites`),
+  removeShopBarber: (workspaceId: string) => request<Shop>("POST", `${BASE}/shop/barbers/${workspaceId}/remove`),
+  shopReport: (dateFrom: string, dateTo: string) =>
+    request<ShopReport>("GET", `${BASE}/shop/analytics`, { query: { date_from: dateFrom, date_to: dateTo } }),
+  shopExpenses: (dateFrom: string, dateTo: string) =>
+    request<Expense[]>("GET", `${BASE}/shop/expenses`, { query: { date_from: dateFrom, date_to: dateTo } }),
+  addShopExpense: (data: Omit<Expense, "id">) => request<Expense>("POST", `${BASE}/shop/expenses`, { body: data }),
+  deleteShopExpense: (id: string) => request<void>("DELETE", `${BASE}/shop/expenses/${id}`),
+  shopClients: (query: string) =>
+    request<{ count: number; results: ShopClient[] }>("GET", `${BASE}/shop/clients`, { query: query ? { q: query } : {} }),
+  exportShopClients: () => request<{ status: string; clients: number }>("POST", `${BASE}/shop/clients/export`),
 
   // Записи
   appointments: (dateFrom: string, dateTo: string) =>

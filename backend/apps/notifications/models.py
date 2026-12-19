@@ -34,6 +34,21 @@ class NotificationKind(models.TextChoices):
     SUBSCRIPTION_ENDING = "sub_ending", "Подписка заканчивается (барберу)"
     ADMIN_CONFIRM = "admin_confirm", "Подтвердите действие (админу)"
     ADMIN_SUMMARY = "admin_summary", "Ежедневная сводка (админу)"
+    CLIENT_CANT_COME = "client_cant_come", "Клиент не сможет прийти (барберу)"
+    CARD_UNPIN = "card_unpin", "Открепить карточку записи (клиенту)"
+    RATING_REQUEST = "rating_request", "Просьба оценить визит (клиенту)"
+    SHOP_NEW_APPOINTMENT = "shop_new_appointment", "Запись к мастеру шопа (владельцу шопа)"
+    SHOP_SUMMARY = "shop_summary", "Ежедневная сводка барбершопа (владельцу)"
+
+
+class NotificationAction(models.TextChoices):
+    """Что воркер делает с сообщением. Обычно — просто отправляет текст."""
+
+    SEND = "", "Отправить текст (или вложение)"
+    # Нарисовать картинку «Вы записаны» по записи, отправить и закрепить (D39).
+    BOOKING_CARD = "booking_card", "Карточка записи"
+    # Открепить ранее закреплённую карточку записи.
+    UNPIN_CARD = "unpin_card", "Открепить карточку"
 
 
 class Notification(BaseModel):
@@ -54,6 +69,7 @@ class Notification(BaseModel):
     # Вложение из Telegram (чек клиента): отправляем тот же файл по file_id, сам файл не храним.
     media_type = models.CharField(max_length=8, blank=True)  # "" | "photo" | "document"
     media_file_id = models.CharField(max_length=256, blank=True)
+    action = models.CharField(max_length=16, choices=NotificationAction.choices, blank=True, default="")
     send_after = models.DateTimeField()
     status = models.CharField(max_length=12, choices=NotificationStatus.choices, default=NotificationStatus.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)

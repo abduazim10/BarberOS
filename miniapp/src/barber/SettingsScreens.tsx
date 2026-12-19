@@ -1,4 +1,4 @@
-/** Экраны настроек из раздела «Ещё»: график, выходные, правила записи. */
+/** Экраны из раздела «Ещё»: график, выходные, правила записи, отзывы. */
 
 import { useEffect, useState } from "react";
 
@@ -6,6 +6,7 @@ import { dayTitle, todayIn } from "../format";
 import { vibrate } from "../telegram";
 import type { Language } from "../types";
 import { Footer, ScreenHeader, Skeleton } from "../ui";
+import { ReviewList, reviewText } from "../reviews";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { conflictingAppointments, describeError } from "./errors";
@@ -279,6 +280,22 @@ export function BookingRulesScreen({ lang, onBack }: { lang: Language; onBack: (
           {bt("save", lang)}
         </button>
       </Footer>
+    </div>
+  );
+}
+
+// --- Отзывы ----------------------------------------------------------------------------
+
+export function ReviewsScreen({ tz, lang, onBack }: { tz: string; lang: Language; onBack: () => void }) {
+  const { data, error } = useLoad(() => barberApi.reviews(), []);
+  return (
+    <div className="screen screen--no-footer">
+      <ScreenHeader title={reviewText("title", lang)} onBack={onBack} />
+      <div className="content">
+        {error && <Notice>{describeError(error, lang)}</Notice>}
+        {!data && !error && <Skeleton />}
+        {data && <ReviewList data={data} tz={tz} lang={lang} showPublicHint />}
+      </div>
     </div>
   );
 }

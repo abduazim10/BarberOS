@@ -15,6 +15,8 @@ ignore = ["RUF001", "RUF002", "RUF003", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
+# Тексты сайта — длинные фразы на двух языках, переносить их внутри строки неудобно.
+"apps/web/texts.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

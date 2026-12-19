@@ -7,14 +7,14 @@
 import { useState } from "react";
 
 import { describeError } from "../barber/errors";
-import { Field, Notice } from "../barber/ui";
+import { Field, Notice, Segmented } from "../barber/ui";
 import { formatPrice } from "../format";
 import { useScreenDirection } from "../motion";
 import { openExternalLink } from "../telegram";
 import type { Language } from "../types";
-import { LanguageSwitch, Skeleton } from "../ui";
+import { BrandMark, LanguageSwitch, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
-import { adminApi, type AdminPlan, type AuditEntry, type BarberStatus } from "./api";
+import { adminApi, type AdminPlan, type AuditEntry, type BarberStatus, type InviteKind } from "./api";
 import { BarberAdminScreen } from "./BarberAdminScreen";
 import { AUDIT_LABELS, at, type AdminTextKey } from "./texts";
 import { StatusChip, daysLeft, formatDate } from "./ui";
@@ -49,7 +49,7 @@ export function AdminApp({ lang, onLanguage }: { lang: Language; onLanguage: (la
     <div className="screen screen--tabs">
       <header className="topbar">
         <div className="brand">
-          <div className="brand__mark" aria-hidden="true">B</div>
+          <BrandMark />
           <span className="topbar__title">{at(TABS.find((item) => item.tab === tab)!.label, lang)}</span>
         </div>
         <LanguageSwitch lang={lang} onChange={onLanguage} />
@@ -111,6 +111,7 @@ function BarbersTab({ lang, refresh, onOpen }: { lang: Language; refresh: number
               <span className="list-row__title">{barber.display_name}</span>
               <span className="list-row__sub">
                 @{barber.slug}
+                {barber.shop ? ` · ${barber.shop.name}` : ""}
                 {barber.plan ? ` · ${at(`plan_${barber.plan}`, lang)}` : ""}
                 {term ? ` · ${term}` : ""}
               </span>
@@ -131,12 +132,16 @@ function InvitesTab({ lang }: { lang: Language }) {
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Вид приглашения выбирается при создании (D46): для барбершопа — ещё и лимит барберов.
+  const [kind, setKind] = useState<InviteKind>("barber");
+  const [maxBarbers, setMaxBarbers] = useState("5");
 
   async function create() {
     setError(null);
     setCopied(false);
     try {
-      setLink((await adminApi.createInvite()).url);
+      const body = kind === "shop" ? { kind, max_barbers: Number(maxBarbers) } : { kind };
+      setLink((await adminApi.createInvite(body)).url);
       setVersion((value) => value + 1);
     } catch (caught) {
       setError(caught);
@@ -146,7 +151,18 @@ function InvitesTab({ lang }: { lang: Language }) {
   const statusLabel: Record<string, AdminTextKey> = { active: "invite_active", used: "invite_used", expired: "invite_expired" };
   return (
     <div className="content">
-      <button type="button" className="button" onClick={create}>
+      <Segmented
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "barber" as const, label: at("invite_kind_barber", lang) },
+          { value: "shop" as const, label: at("invite_kind_shop", lang) },
+        ]}
+      />
+      {kind === "shop" && (
+        <Field label={at("max_barbers", lang)} type="number" min={1} max={100} value={maxBarbers} onChange={(event) => setMaxBarbers(event.target.value)} />
+      )}
+      <button type="button" className="button" onClick={create} disabled={kind === "shop" && !(Number(maxBarbers) >= 1)}>
         {at("create_invite", lang)}
       </button>
       {link && (
@@ -168,7 +184,10 @@ function InvitesTab({ lang }: { lang: Language }) {
       {data?.map((invite) => (
         <div key={invite.id} className="list-row" style={{ cursor: "default" }}>
           <span className="list-row__main">
-            <span className="list-row__title">{formatDate(invite.created_at)}</span>
+            <span className="list-row__title">
+              {formatDate(invite.created_at)}
+              {invite.kind === "shop" ? ` · ${at("invite_kind_shop", lang)}` : invite.shop ? ` · ${invite.shop}` : ""}
+            </span>
             <span className="list-row__sub">
               {invite.used_by ? `${invite.used_by}${invite.workspace_slug ? ` · @${invite.workspace_slug}` : ""}` : at("until", lang, { date: formatDate(invite.expires_at) })}
             </span>

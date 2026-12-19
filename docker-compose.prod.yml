@@ -125,7 +125,7 @@ services:
       - letsencrypt:/etc/letsencrypt
       - certbot-webroot:/var/www/certbot
 
-  # Ночной бэкап базы (D35): pg_dump в 03:00 по Ташкенту, хранится 14 дней.
+  # Ночной бэкап базы и фото (D35): pg_dump и архив media в 03:00 по Ташкенту, хранится 14 дней.
   # Файлы лежат на диске сервера и попадают в снимки хостинга.
   backup:
     image: postgres:16-alpine
@@ -140,6 +140,7 @@ services:
     volumes:
       - ./infra/scripts:/scripts:ro
       - ./backups:/backups
+      - media:/media:ro
     entrypoint: ["/bin/sh", "/scripts/backup-loop.sh"]
     depends_on:
       postgres:

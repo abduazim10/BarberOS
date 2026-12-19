@@ -8,15 +8,21 @@ from apps.audit.services import record_event
 from apps.core import tenant
 from apps.identity.models import TelegramUser
 
-from .models import BookingSettings, Workspace
+from .models import BookingSettings, Shop, Workspace
 
 
 @transaction.atomic
-def create_workspace(owner: TelegramUser, slug: str, display_name: str) -> Workspace:
+def create_workspace(owner: TelegramUser, slug: str, display_name: str, shop: Shop | None = None) -> Workspace:
     """Создать рабочее пространство барбера с настройками записи по умолчанию.
 
-    Используется регистрацией по приглашению (этап 2)."""
-    workspace = Workspace(owner=owner, slug=slug.lower(), display_name=display_name)
+    Используется регистрацией по приглашению (этап 2). Барбер шопа получает подписку шопа (D46)."""
+    workspace = Workspace(owner=owner, slug=slug.lower(), display_name=display_name, shop=shop)
+    owner_workspace = shop.workspaces.filter(owner_id=shop.owner_id).first() if shop else None
+    if owner_workspace is not None:
+        workspace.plan = owner_workspace.plan
+        workspace.status = owner_workspace.status
+        workspace.active_until = owner_workspace.active_until
+        workspace.stopped_at = owner_workspace.stopped_at
     workspace.full_clean()
     workspace.save()
     with tenant.tenant_context(workspace.id):

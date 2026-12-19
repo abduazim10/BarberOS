@@ -28,7 +28,10 @@ from apps.core.idempotency import run_idempotent
 from apps.identity.authentication import request_user
 from apps.identity.models import TelegramUser
 from apps.notifications.appointments import receipt_requested
-from apps.workspaces.models import Workspace, WorkspacePhoto, WorkspaceStatus
+from apps.reviews.api import summary_payload
+from apps.reviews.services import public_rating
+from apps.workspaces import shops
+from apps.workspaces.models import Shop, Workspace, WorkspacePhoto, WorkspaceStatus
 
 from .models import Appointment, Party
 from .payments import ensure_can_pay, prepayment_for
@@ -100,6 +103,41 @@ class BarberCardView(APIView):
                 "timezone": workspace.timezone,
                 "photos": photos,
                 "services": services,
+                # Средняя оценка — только когда оценок набралось достаточно (D40), иначе null.
+                "rating": summary_payload(public_rating(workspace)),
+            }
+        )
+
+
+class ShopCardView(APIView):
+    """GET /api/v1/client/shops/<slug> — барбершоп и его барберы: свободнее — выше, у каждого «от X» (3.16)."""
+
+    permission_classes = [HasVerifiedPhone]
+
+    def get(self, request: Request, slug: str) -> Response:
+        shop = Shop.objects.filter(slug__iexact=slug).first()
+        if shop is None or shops.shop_status(shop) != WorkspaceStatus.ACTIVE:
+            raise Http404
+        cards = shops.barber_cards(shop)
+        return Response(
+            {
+                "slug": shop.slug,
+                "display_name": shop.display_name,
+                "description": shop.description,
+                "address": shop.address,
+                "from_price": str(min(card.from_price for card in cards)) if cards else None,
+                "barbers": [
+                    {
+                        "slug": card.workspace.slug,
+                        "display_name": card.workspace.display_name,
+                        "description": card.workspace.description,
+                        "photo": card.photo,
+                        "from_price": str(card.from_price),
+                        "free_slots": card.free_slots,
+                        "rating": summary_payload(card.rating),
+                    }
+                    for card in cards
+                ],
             }
         )
 

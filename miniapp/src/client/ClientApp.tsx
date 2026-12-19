@@ -23,9 +23,11 @@ interface Props {
   slug: string | null;
   lang: Language;
   onLanguage: (lang: Language) => void;
+  /** Вернуться к списку мастеров барбершопа (кнопка «Назад» на карточке мастера). */
+  onExit?: () => void;
 }
 
-export function ClientApp({ slug, lang, onLanguage }: Props) {
+export function ClientApp({ slug, lang, onLanguage, onExit }: Props) {
   const home: Step = slug ? { name: "barber" } : { name: "my" };
   const [stack, dispatch] = useReducer(navigate, [home]);
   const step = stack[stack.length - 1];
@@ -79,6 +81,7 @@ export function ClientApp({ slug, lang, onLanguage }: Props) {
           barber={barber}
           lang={lang}
           onLanguage={onLanguage}
+          onBack={onExit}
           onBook={() => dispatch({ type: "open", step: { name: "services" } })}
           onMyAppointments={() => dispatch({ type: "open", step: { name: "my" } })}
         />

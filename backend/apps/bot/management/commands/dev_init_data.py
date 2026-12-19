@@ -26,6 +26,8 @@ class Command(BaseCommand):
         parser.add_argument("telegram_id", type=int)
         parser.add_argument("--first-name", default="Тест")
         parser.add_argument("--language", default="ru")
+        # Вход перезаписывает имя и username в базе — для настоящего аккаунта передайте его данные.
+        parser.add_argument("--username", default="")
 
     def handle(self, *args: Any, **options: Any) -> None:
         if not settings.DEBUG:
@@ -33,6 +35,8 @@ class Command(BaseCommand):
         if not settings.TELEGRAM_BOT_TOKEN:
             raise CommandError("TELEGRAM_BOT_TOKEN не задан")
         user = {"id": options["telegram_id"], "first_name": options["first_name"], "language_code": options["language"]}
+        if options["username"]:
+            user["username"] = options["username"]
         fields = {
             "auth_date": str(int(time.time())),
             "user": json.dumps(user, ensure_ascii=False, separators=(",", ":")),

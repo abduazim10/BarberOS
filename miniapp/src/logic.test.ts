@@ -35,6 +35,17 @@ describe("даты и время по часам барбера", () => {
   });
 });
 
+describe("ближайший свободный день", async () => {
+  const { nearestFreeDay } = await import("./client/TimeScreen");
+  const day = (date: string, free: boolean) => ({ date, starts: free ? [`${date}T10:00:00+05:00`] : [] });
+
+  it("подсказываем, только если сегодня свободного времени нет", () => {
+    expect(nearestFreeDay([day("2026-12-13", false), day("2026-12-14", false), day("2026-12-15", true)], "2026-12-13")).toBe("2026-12-15");
+    expect(nearestFreeDay([day("2026-12-13", true), day("2026-12-14", true)], "2026-12-13")).toBeNull();
+    expect(nearestFreeDay([day("2026-12-13", false)], "2026-12-13")).toBeNull();
+  });
+});
+
 describe("деньги и длительность", () => {
   it("цена с пробелами между тысячами", () => {
     expect(formatPrice("120000.00", "ru")).toBe("120 000 сум");

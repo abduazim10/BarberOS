@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import psycopg
 import pytest
 from django.db import DatabaseError, connection, transaction
 
@@ -57,7 +58,7 @@ def test_rls_shows_only_current_workspace_even_for_raw_sql(make_workspace) -> No
 def test_rls_blocks_writing_rows_of_another_workspace(make_user, make_workspace) -> None:  # type: ignore[no-untyped-def]
     a = make_workspace()
     b = Workspace.objects.create(owner=make_user(), slug="other_ws", display_name="B")
-    with tenant.tenant_context(a.id), pytest.raises(DatabaseError, match="row-level security"), transaction.atomic():
+    with tenant.tenant_context(a.id), pytest.raises(DatabaseError) as error, transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute(
                 "INSERT INTO workspaces_bookingsettings "
@@ -65,6 +66,10 @@ def test_rls_blocks_writing_rows_of_another_workspace(make_user, make_workspace)
                 "VALUES (%s, now(), now(), 15, 60, 30, %s)",
                 [str(uuid7()), str(b.id)],
             )
+    # Проверяем код ошибки, а не текст: текст зависит от языка сервера (lc_messages).
+    # 42501 = insufficient_privilege. Тесты идут под владельцем таблицы, у которого есть все права,
+    # поэтому этот код здесь может дать только политика RLS.
+    assert isinstance(error.value.__cause__, psycopg.Error) and error.value.__cause__.sqlstate == "42501"
 
 
 def test_rls_update_of_foreign_rows_touches_nothing(make_workspace) -> None:  # type: ignore[no-untyped-def]

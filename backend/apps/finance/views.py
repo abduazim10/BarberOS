@@ -16,11 +16,13 @@ from rest_framework.views import APIView
 from apps.audit.services import record_event
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
+from apps.workspaces import shops
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
 
 from .analytics import compute
-from .models import Expense, MoneyEntry
-from .serializers import ExpenseSerializer, PeriodSerializer
+from .models import Expense, MoneyEntry, ShopExpense
+from .serializers import ExpenseSerializer, PeriodSerializer, ShopExpenseSerializer
+from .shop_report import shop_report
 
 OPERATIONS_LIMIT = 300
 
@@ -106,6 +108,59 @@ class ExpenseDetailView(BarberScopedMixin, APIView):
         _audit(request, expense, "expense.deleted")
         expense.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ShopAnalyticsView(BarberScopedMixin, APIView):
+    """GET /api/v1/barber/shop/analytics?date_from=&date_to= — сводка шопа для владельца (3.16, п. 6)."""
+
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        first_day, last_day = _period(request)
+        return Response(shop_report(shop, first_day, last_day))
+
+
+class ShopExpenseListView(BarberScopedMixin, APIView):
+    """GET (?date_from=&date_to=) / POST /api/v1/barber/shop/expenses — расходы шопа (аренда и т. п.)."""
+
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        first_day, last_day = _period(request)
+        expenses = ShopExpense.objects.filter(shop=shop, occurred_on__gte=first_day, occurred_on__lte=last_day)
+        return Response(ShopExpenseSerializer(expenses[:OPERATIONS_LIMIT], many=True).data)
+
+    def post(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        serializer = ShopExpenseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expense = serializer.save(shop=shop)
+        _audit_shop(request, expense, "shop_expense.created")
+        return Response(ShopExpenseSerializer(expense).data, status=status.HTTP_201_CREATED)
+
+
+class ShopExpenseDetailView(BarberScopedMixin, APIView):
+    """DELETE /api/v1/barber/shop/expenses/<id>."""
+
+    permission_classes = [IsBarber]
+
+    def delete(self, request: Request, expense_id: UUID) -> Response:
+        expense = get_object_or_404(ShopExpense, pk=expense_id, shop=shops.owned_shop(request))  # чужой ID → 404
+        _audit_shop(request, expense, "shop_expense.deleted")
+        expense.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _audit_shop(request: Request, expense: ShopExpense, action: str) -> None:
+    record_event(
+        action=action,
+        actor_telegram_id=request_user(request).telegram_id,
+        object_type="shop",
+        object_id=str(expense.shop_id),
+        details={"amount": expense.amount, "category": expense.category, "occurred_on": expense.occurred_on},
+    )
 
 
 def _audit(request: Request, expense: Expense, action: str) -> None:

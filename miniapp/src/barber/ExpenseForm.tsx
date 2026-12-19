@@ -12,10 +12,23 @@ import { Field, Notice } from "./ui";
 const CATEGORIES: ExpenseCategory[] = ["rent", "supplies", "tools", "ads", "other"];
 
 /** Новый расход: сумма, категория из списка (D27), дата, комментарий. */
-export function ExpenseForm({ tz, lang, onBack, onSaved }: { tz: string; lang: Language; onBack: () => void; onSaved: () => void }) {
+export function ExpenseForm({
+  tz,
+  lang,
+  shop = false,
+  onBack,
+  onSaved,
+}: {
+  tz: string;
+  lang: Language;
+  /** Расход барбершопа (аренда и т. п.) — отдельно от расходов барбера (3.16, п. 6). */
+  shop?: boolean;
+  onBack: () => void;
+  onSaved: () => void;
+}) {
   const today = todayIn(tz);
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState<ExpenseCategory>("supplies");
+  const [category, setCategory] = useState<ExpenseCategory>(shop ? "rent" : "supplies");
   const [occurredOn, setOccurredOn] = useState(today);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,7 +38,7 @@ export function ExpenseForm({ tz, lang, onBack, onSaved }: { tz: string; lang: L
     setBusy(true);
     setError(null);
     try {
-      await barberApi.addExpense({
+      await (shop ? barberApi.addShopExpense : barberApi.addExpense)({
         amount: amount.replace(/\s/g, ""),
         category,
         occurred_on: occurredOn,
@@ -41,7 +54,7 @@ export function ExpenseForm({ tz, lang, onBack, onSaved }: { tz: string; lang: L
 
   return (
     <div className="screen">
-      <ScreenHeader title={bt("new_expense", lang)} onBack={onBack} />
+      <ScreenHeader title={bt(shop ? "new_shop_expense" : "new_expense", lang)} onBack={onBack} />
       <div className="content">
         <Field label={bt("expense_amount", lang)} inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} />
         <div className="field__label">{bt("expense_category", lang)}</div>

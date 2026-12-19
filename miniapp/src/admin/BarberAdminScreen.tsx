@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 
 import { describeError } from "../barber/errors";
 import { Field, Notice, Segmented } from "../barber/ui";
-import { addDays, formatPrice, todayIn } from "../format";
+import { addDays, dayOf, formatPrice, todayIn } from "../format";
 import type { Language } from "../types";
+import { ReviewList, type ReviewsPayload } from "../reviews";
 import { ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { adminApi, type AdminService, type PlanCode, type PrepaymentType } from "./api";
@@ -17,7 +18,7 @@ interface Props {
   onChanged: () => void;
 }
 
-/** Карточка барбера в админке: подписка, тариф, время на оплату, предоплата услуг, экспорт. */
+/** Карточка барбера в админке: подписка, тариф, время на оплату, предоплата услуг, отзывы, экспорт. */
 export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) {
   const [version, setVersion] = useState(0);
   const { data: barber, error: loadError } = useLoad(() => adminApi.barber(barberId), [barberId, version]);
@@ -28,12 +29,18 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
   const [plan, setPlan] = useState<PlanCode>("TARIFF_1");
   const [until, setUntil] = useState(addDays(today, 30));
   const [paymentWindow, setPaymentWindow] = useState("20");
+  // «Продлить до даты» не может сократить подписку (D42): дата — только позже текущей «активен до».
+  const currentUntil = barber?.active_until ? dayOf(barber.active_until, "Asia/Tashkent") : null;
+  const earliestExtension = currentUntil && currentUntil >= today ? addDays(currentUntil, 1) : today;
+  const [extendUntil, setExtendUntil] = useState(addDays(today, 30));
 
   useEffect(() => {
     if (!barber) return;
-    setPlan(barber.plan ?? "TARIFF_1");
+    setPlan(barber.plan ?? (barber.shop ? "SHOP_1" : "TARIFF_1"));
     setPaymentWindow(String(barber.payment_window_min));
-  }, [barber]);
+    const base = barber.active_until ? dayOf(barber.active_until, "Asia/Tashkent") : today;
+    setExtendUntil(addDays(base > today ? base : today, 30));
+  }, [barber, today]);
 
   async function run(action: string, body: Record<string, unknown> = {}, note = "") {
     setBusy(true);
@@ -63,18 +70,22 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
   const canActivate = barber.status === "pending_activation";
   const canResume = barber.status === "stopped" || barber.status === "pending_deletion";
   const isActive = barber.status === "active";
+  const owner = barber.owner;
+  // Подписку барбера шопа ведёт владелец шопа (D46): у барбера шопа эти кнопки скрыты.
+  const managedByShop = barber.shop !== null && !barber.shop.is_owner;
   const rows: [string, string][] = [
-    [at("owner", lang), [barber.owner.name, barber.owner.username && `@${barber.owner.username}`].filter(Boolean).join(" · ") || "—"],
-    [at("phone", lang), barber.owner.phone || "—"],
+    [at("owner", lang), owner ? [owner.name, owner.username && `@${owner.username}`].filter(Boolean).join(" · ") || "—" : at("left_shop", lang)],
+    [at("phone", lang), owner?.phone || "—"],
+    ...(barber.shop
+      ? ([[at("shop", lang), `${barber.shop.name} · ${at(barber.shop.is_owner ? "shop_owner" : "shop_member", lang)}`]] as [string, string][])
+      : []),
     [at("plan", lang), barber.plan ? at(`plan_${barber.plan}`, lang) : "—"],
     [at("active_until", lang), formatDate(barber.active_until)],
     [at("payment_window", lang), at("minutes", lang, { n: String(barber.payment_window_min) })],
     [at("card", lang), at(barber.has_card ? "yes" : "no", lang)],
   ];
-  const planOptions = [
-    { value: "TARIFF_1" as const, label: at("plan_TARIFF_1", lang) },
-    { value: "TARIFF_2" as const, label: at("plan_TARIFF_2", lang) },
-  ];
+  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1", "SHOP_2"] : ["TARIFF_1", "TARIFF_2"];
+  const planOptions = planCodes.map((code) => ({ value: code, label: at(`plan_${code}`, lang) }));
 
   return (
     <div className="screen screen--no-footer">
@@ -90,7 +101,10 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
           ))}
         </div>
 
-        {(canActivate || canResume) && (
+        {barber.shop?.is_owner && <ShopCard shopId={barber.shop.id} lang={lang} />}
+        {managedByShop && <div className="hint">{at("shop_managed_hint", lang)}</div>}
+
+        {!managedByShop && (canActivate || canResume) && (
           <div className="card">
             <div style={{ fontWeight: 700 }}>{at(canActivate ? "activate_title" : "resume", lang)}</div>
             {canActivate && <Segmented value={plan} onChange={setPlan} options={planOptions} />}
@@ -108,7 +122,7 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
           </div>
         )}
 
-        {isActive && (
+        {isActive && !managedByShop && (
           <>
             <div className="card">
               <div style={{ fontWeight: 700 }}>{at("extend_title", lang)}</div>
@@ -120,8 +134,19 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
                   {at("plus_3", lang)}
                 </button>
               </div>
-              <Field label={at("until_date", lang)} type="date" min={today} value={until} onChange={(event) => setUntil(event.target.value)} />
-              <button type="button" className="button button--small button--secondary" disabled={busy} onClick={() => run("extend", { until })}>
+              <Field
+                label={at("until_date", lang)}
+                type="date"
+                min={earliestExtension}
+                value={extendUntil}
+                onChange={(event) => setExtendUntil(event.target.value)}
+              />
+              <button
+                type="button"
+                className="button button--small button--secondary"
+                disabled={busy || extendUntil < earliestExtension}
+                onClick={() => run("extend", { until: extendUntil })}
+              >
                 {at("extend_to_date", lang)}
               </button>
             </div>
@@ -148,7 +173,12 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
         <button type="button" className="button button--small button--secondary" disabled={busy} onClick={() => run("export", {}, at("export_sent", lang))}>
           {at("export", lang)}
         </button>
-        {isActive && (
+        {managedByShop && owner && (
+          <button type="button" className="button button--small button--outline-danger" disabled={busy} onClick={() => run("leave-shop")}>
+            {at("leave_shop", lang)}
+          </button>
+        )}
+        {isActive && !managedByShop && (
           <button type="button" className="button button--small button--outline-danger" disabled={busy} onClick={() => run("stop", {}, at("confirm_in_bot", lang))}>
             {at("stop", lang)}
           </button>
@@ -169,6 +199,9 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
             ))}
           </>
         )}
+
+        <h2 className="section-title">{at("reviews_title", lang)}</h2>
+        <BarberReviews barberId={barberId} tz={barber.timezone} lang={lang} />
       </div>
     </div>
   );
@@ -218,6 +251,101 @@ function ServicePrepayment({ barberId, service, lang }: { barberId: string; serv
       <button type="button" className="button button--small button--secondary" onClick={save}>
         {saved ? at("saved", lang) : at("save", lang)}
       </button>
+      {error !== null && <Notice>{describeError(error, lang)}</Notice>}
+    </div>
+  );
+}
+
+/** Отзывы барбера: админ может скрыть оскорбительный отзыв или вернуть его (D40). */
+function BarberReviews({ barberId, tz, lang }: { barberId: string; tz: string; lang: Language }) {
+  const { data: loaded, error: loadError } = useLoad(() => adminApi.reviews(barberId), [barberId]);
+  const [data, setData] = useState<ReviewsPayload | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const shown = data ?? loaded;
+
+  async function toggle(reviewId: string, hidden: boolean) {
+    setBusyId(reviewId);
+    setError(null);
+    try {
+      setData(await adminApi.setReviewHidden(barberId, reviewId, hidden));
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (loadError) return <Notice>{describeError(loadError, lang)}</Notice>;
+  if (!shown) return <Skeleton />;
+  return (
+    <>
+      {error !== null && <Notice>{describeError(error, lang)}</Notice>}
+      <ReviewList
+        data={shown}
+        tz={tz}
+        lang={lang}
+        action={(review) => (
+          <button
+            type="button"
+            className={`button button--small ${review.hidden ? "button--secondary" : "button--outline-danger"}`}
+            disabled={busyId === review.id}
+            onClick={() => toggle(review.id, !review.hidden)}
+          >
+            {at(review.hidden ? "review_show" : "review_hide", lang)}
+          </button>
+        )}
+      />
+    </>
+  );
+}
+
+/** Барбершоп в карточке владельца: состав, лимит барберов, приглашение в шоп. */
+function ShopCard({ shopId, lang }: { shopId: string; lang: Language }) {
+  const [version, setVersion] = useState(0);
+  const { data: shop } = useLoad(() => adminApi.shop(shopId), [shopId, version]);
+  const [limit, setLimit] = useState("");
+  const [link, setLink] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (shop) setLimit(String(shop.max_barbers));
+  }, [shop]);
+
+  async function attempt(action: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await action();
+      setVersion((value) => value + 1);
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
+  if (!shop) return null;
+  return (
+    <div className="card">
+      <div style={{ fontWeight: 700 }}>{shop.display_name}</div>
+      <div className="hint">{at("shop_barbers_count", lang, { n: String(shop.barbers_count), max: String(shop.max_barbers) })}</div>
+      {shop.link && <div className="link-box">{shop.link}</div>}
+      <Field label={at("max_barbers", lang)} type="number" min={1} max={100} value={limit} onChange={(event) => setLimit(event.target.value)} />
+      <button
+        type="button"
+        className="button button--small button--secondary"
+        disabled={Number(limit) === shop.max_barbers || !(Number(limit) >= 1)}
+        onClick={() => attempt(() => adminApi.setShopLimit(shop.id, Number(limit)))}
+      >
+        {at("save", lang)}
+      </button>
+      <button
+        type="button"
+        className="button button--small"
+        disabled={shop.barbers_count >= shop.max_barbers}
+        onClick={() => attempt(async () => setLink((await adminApi.createInvite({ shop_id: shop.id })).url))}
+      >
+        {at("invite_to_shop", lang)}
+      </button>
+      {link && <div className="link-box">{link}</div>}
       {error !== null && <Notice>{describeError(error, lang)}</Notice>}
     </div>
   );

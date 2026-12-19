@@ -37,6 +37,7 @@ from .models import (
     AppointmentEvent,
     AppointmentEventType,
     AppointmentStatus,
+    ClientReply,
     Party,
     PaymentMethod,
 )
@@ -255,7 +256,41 @@ def mark_attendance(
             from_status=previous_status,
             to_status=appointment.status,
         )
-        notify.attendance_marked(appointment)
+        notify.attendance_marked(appointment, Workspace.objects.get(pk=appointment.workspace_id))
+    return appointment
+
+
+def client_can_reschedule(appointment: Appointment) -> bool:
+    """Может ли клиент сам перенести запись прямо сейчас (D19: один раз, не позже чем за 12 ч)."""
+    return (
+        appointment.status in CHANGEABLE_STATUSES
+        and appointment.client_reschedule_count < CLIENT_RESCHEDULE_LIMIT
+        and timezone.now() <= appointment.start_at - CLIENT_RESCHEDULE_DEADLINE
+    )
+
+
+def record_client_reply(appointment: Appointment, *, coming: bool, actor_telegram_id: int | None) -> Appointment:
+    """Клиент ответил на «Получится прийти?» (D37). Запись не отменяется и не переносится:
+    «Не смогу» — только сигнал барберу, решение за ним. Ответить можно один раз."""
+    with transaction.atomic():
+        appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
+        if appointment.status != AppointmentStatus.CONFIRMED or appointment.start_at <= timezone.now():
+            raise DomainError("not_active", "Эта запись уже неактуальна")
+        if appointment.client_reply:
+            raise DomainError("already_replied", "Вы уже ответили")
+        appointment.client_reply = ClientReply.COMING if coming else ClientReply.CANT_COME
+        appointment.client_replied_at = timezone.now()
+        # version не увеличиваем: по ней строятся ключи отложенных напоминаний, а ответ их не меняет.
+        appointment.save(update_fields=["client_reply", "client_replied_at", "updated_at"])
+        _log(
+            appointment,
+            AppointmentEventType.CLIENT_REPLIED,
+            Party.CLIENT,
+            actor_telegram_id,
+            reason=appointment.client_reply,
+        )
+        if not coming:
+            notify.client_cant_come(appointment, Workspace.objects.get(pk=appointment.workspace_id))
     return appointment
 
 

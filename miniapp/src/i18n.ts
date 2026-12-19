@@ -22,18 +22,30 @@ const TEXTS = {
   },
   barber_not_found: {
     ru: "Мастер не найден или запись к нему сейчас недоступна.",
-    uz: "Usta topilmadi yoki hozir unga yozilib bo‘lmaydi.",
+    uz: "Barber topilmadi yoki hozir unga yozilib bo‘lmaydi.",
   },
+
+  // Барбершоп (3.16)
+  shop_not_found: {
+    ru: "Барбершоп не найден или запись сейчас недоступна.",
+    uz: "Barbershop topilmadi yoki hozir yozilib bo‘lmaydi.",
+  },
+  choose_barber: { ru: "Выберите мастера", uz: "Barberni tanlang" },
+  price_from: { ru: "от {value}", uz: "{value} dan" },
+  no_barbers: { ru: "Пока не у кого записаться.", uz: "Hozircha yozilish uchun barber yo‘q." },
+  barber_busy: { ru: "Свободного времени почти нет", uz: "Bo‘sh vaqt deyarli yo‘q" },
 
   // Карточка барбера
   my_appointments: { ru: "Мои записи", uz: "Yozuvlarim" }, // коротко: кнопка в шапке на узком экране
   open_map: { ru: "Открыть на карте", uz: "Xaritada ochish" },
+  ratings_count: { ru: "· {n} оценок", uz: "· {n} ta baho" },
+  nearest_free_day: { ru: "Ближайший свободный день — {day}", uz: "Eng yaqin bo‘sh kun — {day}" },
   book: { ru: "Записаться", uz: "Yozilish" },
   rules_hint: {
     ru: "Перенести запись можно один раз, не позднее чем за 12 часов; отменить — не позднее чем за 24 часа.",
     uz: "Yozuvni bir marta, kamida 12 soat oldin ko‘chirish mumkin; bekor qilish — kamida 24 soat oldin.",
   },
-  no_services: { ru: "Мастер ещё не добавил услуги.", uz: "Usta hali xizmatlarni qo‘shmagan." },
+  no_services: { ru: "Мастер ещё не добавил услуги.", uz: "Barber hali xizmatlarni qo‘shmagan." },
 
   // Услуги и время
   choose_service: { ru: "Выберите услугу", uz: "Xizmatni tanlang" },
@@ -49,7 +61,7 @@ const TEXTS = {
   prepayment: { ru: "Предоплата", uz: "Oldindan to‘lov" },
   prepayment_hint: {
     ru: "Мастер берёт предоплату переводом на карту. После записи у вас будет ограниченное время, чтобы её перевести.",
-    uz: "Usta kartaga o‘tkazma orqali oldindan to‘lov oladi. Yozilgandan keyin uni o‘tkazish uchun cheklangan vaqt bo‘ladi.",
+    uz: "Barber kartaga o‘tkazma orqali oldindan to‘lov oladi. Yozilgandan keyin uni o‘tkazish uchun cheklangan vaqt bo‘ladi.",
   },
   pay_title: { ru: "Оплатите предоплату", uz: "Oldindan to‘lovni to‘lang" },
   pay_amount: { ru: "Сумма", uz: "Summa" },
@@ -61,17 +73,17 @@ const TEXTS = {
   i_paid: { ru: "Я оплатил", uz: "To‘ladim" },
   send_receipt_in_chat: {
     ru: "Пришлите скриншот или файл чека в чат с ботом — бот уже ждёт его. Мастер проверит оплату и подтвердит запись.",
-    uz: "Chek skrinshotini yoki faylini bot bilan chatga yuboring — bot uni kutmoqda. Usta to‘lovni tekshirib, yozuvni tasdiqlaydi.",
+    uz: "Chek skrinshotini yoki faylini bot bilan chatga yuboring — bot uni kutmoqda. Barber to‘lovni tekshirib, yozuvni tasdiqlaydi.",
   },
   go_to_chat: { ru: "Перейти в чат", uz: "Chatga o‘tish" },
   pay_now: { ru: "Оплатить", uz: "To‘lash" },
-  review_hint: { ru: "Чек получен, мастер проверяет оплату.", uz: "Chek qabul qilindi, usta to‘lovni tekshirmoqda." },
+  review_hint: { ru: "Чек получен, мастер проверяет оплату.", uz: "Chek qabul qilindi, barber to‘lovni tekshirmoqda." },
   awaiting_hint: { ru: "Ждёт предоплату до {time}.", uz: "{time} gacha oldindan to‘lov kutilmoqda." },
   booked_pay: { ru: "Осталось оплатить", uz: "To‘lash qoldi" },
 
   // Подтверждение
   check_booking: { ru: "Проверьте запись", uz: "Yozuvni tekshiring" },
-  field_master: { ru: "Мастер", uz: "Usta" },
+  field_master: { ru: "Мастер", uz: "Barber" },
   field_service: { ru: "Услуга", uz: "Xizmat" },
   field_date: { ru: "Дата", uz: "Sana" },
   field_time: { ru: "Время", uz: "Vaqt" },
@@ -93,15 +105,15 @@ const TEXTS = {
   cancel: { ru: "Отменить", uz: "Bekor qilish" },
   too_late_to_change: {
     ru: "До визита меньше 12 часов — изменить запись нельзя. Свяжитесь с мастером.",
-    uz: "Tashrifgacha 12 soatdan kam qoldi — yozuvni o‘zgartirib bo‘lmaydi. Usta bilan bog‘laning.",
+    uz: "Tashrifgacha 12 soatdan kam qoldi — yozuvni o‘zgartirib bo‘lmaydi. Barber bilan bog‘laning.",
   },
   too_late_to_cancel: {
     ru: "Отменить можно не позднее чем за 24 часа. Свяжитесь с мастером.",
-    uz: "Kamida 24 soat oldin bekor qilish mumkin. Usta bilan bog‘laning.",
+    uz: "Kamida 24 soat oldin bekor qilish mumkin. Barber bilan bog‘laning.",
   },
   already_rescheduled: {
     ru: "Запись уже переносилась. Чтобы перенести ещё раз, свяжитесь с мастером.",
-    uz: "Yozuv allaqachon ko‘chirilgan. Yana ko‘chirish uchun usta bilan bog‘laning.",
+    uz: "Yozuv allaqachon ko‘chirilgan. Yana ko‘chirish uchun barber bilan bog‘laning.",
   },
   cancel_question: { ru: "Отменить запись?", uz: "Yozuv bekor qilinsinmi?" },
   cancel_effect: { ru: "Время освободится для других клиентов.", uz: "Vaqt boshqa mijozlar uchun bo‘shaydi." },
@@ -114,7 +126,7 @@ const TEXTS = {
   status_completed: { ru: "Завершена", uz: "Yakunlangan" },
   status_no_show: { ru: "Неявка", uz: "Kelmadi" },
   status_cancelled: { ru: "Отменена", uz: "Bekor qilingan" },
-  status_cancelled_by_barber: { ru: "Отменена мастером", uz: "Usta bekor qilgan" },
+  status_cancelled_by_barber: { ru: "Отменена мастером", uz: "Barber bekor qilgan" },
   status_cancelled_by_client: { ru: "Отменена вами", uz: "Siz bekor qilgansiz" },
   status_awaiting_payment: { ru: "Ожидает оплаты", uz: "To‘lov kutilmoqda" },
   status_payment_review: { ru: "Проверка оплаты", uz: "To‘lov tekshirilmoqda" },
@@ -127,7 +139,7 @@ const TEXTS = {
   },
   error_client_blocked: {
     ru: "Запись к этому мастеру недоступна. Свяжитесь с мастером.",
-    uz: "Bu ustaga yozilish mumkin emas. Usta bilan bog‘laning.",
+    uz: "Bu barberga yozilish mumkin emas. Barber bilan bog‘laning.",
   },
   error_network: { ru: "Нет соединения с сервером.", uz: "Server bilan aloqa yo‘q." },
   error_hold_expired: {

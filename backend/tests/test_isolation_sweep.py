@@ -87,6 +87,7 @@ def test_barber_cannot_reach_another_barbers_objects_anywhere(login, make_user, 
                 starts_on=date.today() + timedelta(days=30), ends_on=date.today() + timedelta(days=30)
             ).id,
             "expense_id": Expense.objects.create(amount=1000, category="other", occurred_on=date.today()).id,
+            "workspace_id": victim.id,
         }
     before = _snapshot(victim.id)
     api = login(intruder.owner.telegram_id)

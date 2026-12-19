@@ -17,8 +17,11 @@ export type BarberStep =
   | { name: "schedule" }
   | { name: "timeOff" }
   | { name: "rules" }
+  | { name: "reviews" }
   | { name: "profile" }
-  | { name: "expense" };
+  | { name: "expense" }
+  | { name: "shop" }
+  | { name: "shopExpense" };
 
 export type BarberAction = { type: "open"; step: BarberStep } | { type: "back" } | { type: "home" };
 

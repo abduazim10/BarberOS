@@ -25,6 +25,7 @@ def enqueue(
     appointment_id: uuid.UUID | None = None,
     dedupe_key: str | None = None,
     media: str = "",
+    action: str = "",
 ) -> Notification | None:
     """Поставить сообщение в очередь. Возвращает None, если отправлять некому или незачем:
 
@@ -35,6 +36,7 @@ def enqueue(
     - такое сообщение уже стоит в очереди (тот же dedupe_key).
 
     media — вложение Telegram «photo:<file_id>» или «document:<file_id>»; text станет подписью.
+    action — особая отправка (NotificationAction): карточка записи или открепление карточки.
     """
     media_type, _, media_file_id = media.partition(":")
     now = timezone.now()
@@ -56,6 +58,7 @@ def enqueue(
                 dedupe_key=dedupe_key,
                 media_type=media_type,
                 media_file_id=media_file_id,
+                action=action,
             )
     except IntegrityError:
         if dedupe_key is None:
@@ -73,3 +76,12 @@ def cancel_pending(appointment_id: uuid.UUID, kinds: list[NotificationKind] | No
 
 def callback_button(text: str, data: str) -> dict[str, str]:
     return {"text": text, "callback_data": data}
+
+
+def url_button(text: str, url: str) -> dict[str, str]:
+    return {"text": text, "url": url}
+
+
+def web_app_button(text: str, url: str) -> dict[str, Any]:
+    """Кнопка, которая открывает Mini App (работает в личном чате с ботом)."""
+    return {"text": text, "web_app": {"url": url}}

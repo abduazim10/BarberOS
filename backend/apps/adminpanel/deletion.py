@@ -17,6 +17,7 @@ from apps.clients.models import Client
 from apps.core import tenant
 from apps.finance.models import Expense, MoneyEntry
 from apps.notifications.models import Notification
+from apps.reviews.models import Review
 from apps.schedule.models import TimeOff, WorkPattern
 from apps.workspaces.models import BookingSettings, Workspace, WorkspacePhoto
 
@@ -31,6 +32,7 @@ def delete_workspace_data(workspace: Workspace) -> dict[str, int]:
         for name, queryset in (
             ("money", MoneyEntry.objects.all()),
             ("expenses", Expense.objects.all()),
+            ("reviews", Review.objects.all()),
             ("appointment_events", AppointmentEvent.objects.all()),
             ("appointments", Appointment.objects.all()),
             ("clients", Client.objects.all()),

@@ -6,6 +6,7 @@
 3. Админам — сводка в 09:00 по Ташкенту, если есть что сообщить (D30):
    кто заканчивается в ближайшие 3 дня, у кого срок уже истёк, а барбер не остановлен
    (остановка ручная, D29), кто в очереди на удаление.
+4. Владельцам барбершопов — в 09:00 сводка за вчера (3.16, п. 8; finance/shop_summary.py).
 
 Повторный запуск ничего не дублирует: у каждого сообщения свой ключ (dedupe_key).
 """
@@ -21,6 +22,7 @@ from django.utils import timezone
 
 from apps.audit.services import record_event
 from apps.bot.texts import t
+from apps.finance.shop_summary import send_shop_summaries
 from apps.identity.models import TelegramUser
 from apps.notifications.models import NotificationKind
 from apps.notifications.queue import enqueue
@@ -38,12 +40,15 @@ def run_subscription_jobs(now: datetime | None = None) -> dict[str, int]:
         "queued_for_deletion": _move_to_deletion_queue(now),
         "reminders": _remind_barbers(now),
         "summaries": _send_admin_summary(now),
+        "shop_summaries": send_shop_summaries(now),
     }
 
 
 def _move_to_deletion_queue(now: datetime) -> int:
     moved = 0
-    for workspace in Workspace.objects.filter(status=WorkspaceStatus.STOPPED, stopped_at__lte=now - DELETION_DELAY):
+    stopped = Workspace.objects.filter(status=WorkspaceStatus.STOPPED, stopped_at__lte=now - DELETION_DELAY)
+    # барбер ушёл из шопа (D49): кабинет без владельца хранит историю шопа — не удалять
+    for workspace in stopped.exclude(shop__isnull=False, owner__isnull=True):
         workspace.status = WorkspaceStatus.PENDING_DELETION
         workspace.save(update_fields=["status", "updated_at"])
         record_event(
@@ -68,6 +73,8 @@ def _remind_barbers(now: datetime) -> int:
         left = workspace.active_until - now
         label = "1d" if left <= timedelta(days=1) else "3d"
         barber = workspace.owner
+        if barber is None or (workspace.shop_id is not None and not workspace.is_shop_owner):
+            continue  # о подписке шопа напоминаем только владельцу (3.16, п. 3)
         until = workspace.active_until.astimezone(ZoneInfo(workspace.timezone)).strftime("%d.%m.%Y")
         created = enqueue(
             barber,

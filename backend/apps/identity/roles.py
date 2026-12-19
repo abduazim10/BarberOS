@@ -26,5 +26,5 @@ class Roles:
 
 
 def resolve_roles(user: TelegramUser) -> Roles:
-    workspace = Workspace.objects.filter(owner=user).first()
+    workspace = Workspace.objects.filter(owner=user).select_related("shop").first()
     return Roles(is_admin=is_admin(user), workspace=workspace)

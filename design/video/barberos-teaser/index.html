@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru" data-resolution="portrait" data-composition-variables='[
+  {"id":"color-ground","type":"color","label":"Фон","default":"#0b0b0c"},
+  {"id":"color-ink","type":"color","label":"Текст","default":"#f4efe6"},
+  {"id":"color-accent","type":"color","label":"Акцент","default":"#d9ae73"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --color-ground: #0b0b0c; --color-ink: #f4efe6; --color-accent: #d9ae73; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--color-ground); }
+      #root { position: relative; width: 100%; height: 100%; }
+      #bg { position: absolute; inset: 0;
+        background: radial-gradient(900px 700px at 50% 50%, rgba(217,174,115,.10), transparent 70%), var(--color-ground); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="8" data-track-index="0"></div>
+      <div id="line" data-composition-id="line" data-composition-src="compositions/line.html" data-start="0" data-duration="6.2"
+        data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="logo" data-composition-id="logo" data-composition-src="compositions/logo.html" data-start="6.0" data-duration="2.0"
+        data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <audio id="music" src="assets/audio/music.wav" data-start="0" data-duration="8" data-track-index="3" data-volume="0.8"></audio>
+      <audio id="sfx" src="assets/audio/sfx.wav" data-start="0" data-duration="8" data-track-index="4" data-volume="0.9"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -117,7 +117,7 @@ export function enableTapHaptics(): () => void {
 export function callPhone(phone: string): void {
   const app = webApp();
   if (app?.initData) {
-    app.openLink(`${window.location.origin}/call.html#${encodeURIComponent(phone)}`);
+    app.openLink(`${window.location.origin}${import.meta.env.BASE_URL}call.html#${encodeURIComponent(phone)}`);
   } else {
     window.location.href = `tel:${phone}`;
   }

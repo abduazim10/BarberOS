@@ -1,4 +1,4 @@
-"""Синхронный вызов Telegram Bot API для воркера (без aiogram: воркеру нужен один метод sendMessage).
+"""Синхронный вызов Telegram Bot API для воркера (без aiogram: воркеру нужно несколько простых методов).
 
 Адрес запроса содержит токен бота, поэтому он никогда не попадает в логи и тексты ошибок.
 """
@@ -26,12 +26,20 @@ class TelegramTransport(Protocol):
     def __call__(self, method: str, payload: dict[str, Any]) -> dict[str, Any]: ...
 
 
+# Файл в payload: (имя файла, содержимое, MIME-тип). Такой запрос уходит как multipart/form-data.
+FileField = tuple[str, bytes, str]
+
+
 def http_transport(method: str, payload: dict[str, Any]) -> dict[str, Any]:
     url = f"{API_BASE}/bot{settings.TELEGRAM_BOT_TOKEN}/{method}"
+    if any(isinstance(value, tuple) for value in payload.values()):
+        body, content_type = _multipart(payload)
+    else:
+        body, content_type = json.dumps(payload).encode(), "application/json"
     request = urllib.request.Request(  # noqa: S310 — адрес фиксированный, https
         url,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        data=body,
+        headers={"Content-Type": content_type},
         method="POST",
     )
     try:
@@ -44,6 +52,24 @@ def http_transport(method: str, payload: dict[str, Any]) -> dict[str, Any]:
             return json.loads(body)  # type: ignore[no-any-return]
         except ValueError:
             return {"ok": False, "error_code": error.code, "description": f"HTTP {error.code}"}
+
+
+def _multipart(payload: dict[str, Any]) -> tuple[bytes, str]:
+    """Запрос с файлом (например, картинка карточки записи). Вложенные поля — строкой JSON."""
+    boundary = f"barberos{secrets.token_hex(12)}"
+    parts: list[bytes] = []
+    for name, value in payload.items():
+        if isinstance(value, tuple):
+            filename, data, mime = value
+            header = (
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+                f"Content-Type: {mime}\r\n\r\n"
+            )
+            parts.append(header.encode() + data + b"\r\n")
+            continue
+        text = json.dumps(value) if isinstance(value, dict | list | bool) else str(value)
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{text}\r\n'.encode())
+    return b"".join(parts) + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
 
 
 def send_document(

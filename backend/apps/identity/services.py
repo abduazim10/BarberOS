@@ -62,7 +62,15 @@ class BotUserProfile:
 
 def upsert_telegram_user(profile: TelegramProfile, *, mark_auth: bool = False) -> TelegramUser:
     """Найти пользователя по Telegram ID или создать его. Имя и username обновляются всегда,
-    язык — только при создании: дальше его выбирает сам пользователь."""
+    язык — только при создании: дальше его выбирает сам пользователь.
+
+    Своя транзакция: блокировка строки (select_for_update) без неё падает, а вызывать функцию
+    могут и вне транзакции. Внутри чужой транзакции это просто точка сохранения."""
+    with transaction.atomic():
+        return _upsert_telegram_user(profile, mark_auth=mark_auth)
+
+
+def _upsert_telegram_user(profile: TelegramProfile, *, mark_auth: bool) -> TelegramUser:
     user, created = TelegramUser.objects.select_for_update().get_or_create(
         telegram_id=profile.id,
         defaults={

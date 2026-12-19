@@ -315,7 +315,7 @@ def test_parallel_money_arrived_presses_create_one_income(make_user, make_worksp
         try:
             gate.wait()
             answers.append(
-                payment_actions.handle_payment_decision(profile_of(workspace.owner), str(appointment.id), True)[0].text
+                payment_actions.handle_payment_decision(profile_of(workspace.owner), str(appointment.id), True)[0].text  # type: ignore[arg-type]
             )
         finally:
             connection.close()

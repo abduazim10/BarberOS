@@ -10,13 +10,13 @@ import { newIdempotencyKey } from "../api";
 import { formatDuration, formatPrice } from "../format";
 import { useScreenDirection } from "../motion";
 import type { Language } from "../types";
-import { Message, ScreenHeader, Skeleton } from "../ui";
+import { BrandMark, Message, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { AppointmentScreen } from "./AppointmentScreen";
 import { barberApi } from "./api";
 import { CalendarTab } from "./CalendarTab";
 import { ClientScreen } from "./ClientScreen";
-import { ClientList, NewClientForm } from "./ClientsTab";
+import { ClientList, ExportButton, NewClientForm } from "./ClientsTab";
 import { describeError } from "./errors";
 import { ExpenseForm } from "./ExpenseForm";
 import { FinanceTab } from "./FinanceTab";
@@ -24,7 +24,8 @@ import { MoreTab } from "./MoreTab";
 import { barberNavigate, type BarberStep } from "./navigation";
 import { ProfileScreen } from "./ProfileScreen";
 import { ServiceForm, ServicesTab } from "./ServicesTab";
-import { BookingRulesScreen, ScheduleScreen, TimeOffScreen } from "./SettingsScreens";
+import { ShopScreen } from "./ShopScreen";
+import { BookingRulesScreen, ReviewsScreen, ScheduleScreen, TimeOffScreen } from "./SettingsScreens";
 import { bt } from "./texts";
 import { TimePicker } from "./TimePicker";
 import type { BarberAppointment, BarberService, Profile } from "./types";
@@ -163,11 +164,28 @@ export function BarberApp({ lang, onLanguage }: Props) {
       return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
     case "rules":
       return <BookingRulesScreen lang={lang} onBack={back} />;
+    case "reviews":
+      return <ReviewsScreen tz={tz} lang={lang} onBack={back} />;
     case "expense":
       return (
         <ExpenseForm
           tz={tz}
           lang={lang}
+          onBack={back}
+          onSaved={() => {
+            refresh();
+            back();
+          }}
+        />
+      );
+    case "shop":
+      return <ShopScreen tz={tz} lang={lang} refreshKey={refreshKey} onBack={back} onAddExpense={() => open({ name: "shopExpense" })} />;
+    case "shopExpense":
+      return (
+        <ExpenseForm
+          tz={tz}
+          lang={lang}
+          shop
           onBack={back}
           onSaved={() => {
             refresh();
@@ -182,7 +200,7 @@ export function BarberApp({ lang, onLanguage }: Props) {
         <div className="screen screen--tabs">
           <header className="topbar">
             <div className="brand">
-              <div className="brand__mark" aria-hidden="true">B</div>
+              <BrandMark />
               <span className="topbar__title">{bt(`tab_${tab}`, lang)}</span>
             </div>
           </header>
@@ -191,6 +209,7 @@ export function BarberApp({ lang, onLanguage }: Props) {
           )}
           {tab === "clients" && (
             <div className="content">
+              <ExportButton lang={lang} run={barberApi.exportClients} />
               <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "client", clientId: client.id })} />
             </div>
           )}

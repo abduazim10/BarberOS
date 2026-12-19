@@ -69,18 +69,19 @@ server {
         add_header X-Content-Type-Options nosniff always;
     }
 
-    # Mini App. Telegram Web показывает его во фрейме, поэтому frame-ancestors разрешает Telegram.
-    location / {
-        root /srv/miniapp;
-        try_files $uri /index.html;
+    # Mini App (D44: живёт на /app/). Telegram Web показывает его во фрейме, поэтому frame-ancestors разрешает Telegram.
+    # Сборка лежит в /srv/app (root, а не alias: alias вместе с try_files в Nginx работает с ошибками).
+    location /app/ {
+        root /srv;
+        try_files $uri /app/index.html;
 
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org; base-uri 'none'; form-action 'self'" always;
 
         # index.html не кэшируем: после обновления клиенты сразу получат новую версию.
-        location = /index.html {
-            root /srv/miniapp;
+        location = /app/index.html {
+            root /srv;
             add_header Cache-Control "no-cache";
             add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
             add_header X-Content-Type-Options nosniff always;
@@ -88,10 +89,33 @@ server {
         }
 
         # Файлы сборки с хэшем в имени можно кэшировать надолго.
-        location /assets/ {
-            root /srv/miniapp;
+        location /app/assets/ {
+            root /srv;
             expires 1y;
             add_header Cache-Control "public, immutable";
         }
+    }
+
+    # Стили, скрипт и картинки сайта (backend/apps/web/static). Имена без хэша — кэш на день.
+    location /static/ {
+        alias /srv/static/;
+        expires 1d;
+        add_header Cache-Control "public";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Сайт: главная и страницы мастеров barberos.uz/<адрес>. Страницы собирает Django;
+    # старые ссылки бота вида /?mode=... он сам перенаправляет в /app/.
+    location / {
+        limit_req zone=api_per_ip burst=40 nodelay;
+        proxy_pass http://api:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
     }
 }

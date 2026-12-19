@@ -23,6 +23,12 @@ slug_validator = RegexValidator(r"^[a-z0-9][a-z0-9_]{2,31}$", "Только ла
 class PlanCode(models.TextChoices):
     TARIFF_1 = "TARIFF_1", "Тариф 1"
     TARIFF_2 = "TARIFF_2", "Тариф 2 (с предоплатой)"
+    SHOP_1 = "SHOP_1", "Барбершоп"
+    SHOP_2 = "SHOP_2", "Барбершоп (с предоплатой)"
+
+
+# Тарифы барбершопа (D46): выбираются только для шопа, у одиночного барбера — TARIFF_*.
+SHOP_PLAN_CODES = frozenset({PlanCode.SHOP_1, PlanCode.SHOP_2})
 
 
 class Plan(BaseModel):
@@ -39,6 +45,69 @@ class Plan(BaseModel):
 
 DEFAULT_PAYMENT_WINDOW_MIN = 20
 
+# Адреса, которые нельзя занять: страница мастера живёт на barberos.uz/<адрес>, а эти пути
+# заняты самим сервисом (Mini App, API, файлы) или могут понадобиться сайту (D44).
+RESERVED_SLUGS = frozenset(
+    {
+        "admin",
+        "api",
+        "app",
+        "apps",
+        "assets",
+        "barber",
+        "barbers",
+        "blog",
+        "bot",
+        "docs",
+        "health",
+        "help",
+        "login",
+        "media",
+        "pricing",
+        "privacy",
+        "robots",
+        "sitemap",
+        "static",
+        "support",
+        "telegram",
+        "terms",
+        "uz",
+        "ru",
+        "www",
+    }
+)
+
+
+class Shop(BaseModel):
+    """Барбершоп (раздел 3.16, D45): владелец и несколько барберов.
+
+    Каждый барбер шопа — обычный Workspace со ссылкой на шоп, поэтому изоляция данных не меняется.
+    Подписка шопа живёт в кабинете владельца и копируется всем барберам шопа (D46).
+    """
+
+    owner = models.OneToOneField("identity.TelegramUser", on_delete=models.PROTECT, related_name="owned_shop")
+    slug = models.CharField(max_length=32, validators=[slug_validator])
+    display_name = models.CharField(max_length=128)
+    description = models.CharField(max_length=1000, blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    max_barbers = models.PositiveSmallIntegerField(default=5)
+    notify_summary = models.BooleanField(default=True)
+    notify_other_bookings = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("slug"), name="shop_slug_unique_ci"),
+            models.CheckConstraint(
+                condition=models.Q(slug__regex=r"^[a-z0-9][a-z0-9_]{2,31}$"), name="shop_slug_format"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_barbers__gte=1, max_barbers__lte=100), name="shop_max_barbers_range"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Shop({self.slug})"
+
 
 class Workspace(BaseModel):
     """Рабочее пространство одного барбера — граница изоляции данных (tenant).
@@ -47,7 +116,11 @@ class Workspace(BaseModel):
     Под RLS — все таблицы с полем workspace_id (TenantModel).
     """
 
-    owner = models.OneToOneField("identity.TelegramUser", on_delete=models.PROTECT, related_name="workspace")
+    # Пусто, только если барбер ушёл из шопа (D49): кабинет и история остаются у шопа.
+    owner = models.OneToOneField(
+        "identity.TelegramUser", null=True, blank=True, on_delete=models.PROTECT, related_name="workspace"
+    )
+    shop = models.ForeignKey(Shop, null=True, blank=True, on_delete=models.PROTECT, related_name="workspaces")
     slug = models.CharField(max_length=32, validators=[slug_validator])
     display_name = models.CharField(max_length=128)
     status = models.CharField(
@@ -59,6 +132,8 @@ class Workspace(BaseModel):
     address = models.CharField(max_length=255, blank=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    # «Что ждёт на месте»: Wi-Fi, чай, где подождать. Попадает в напоминание за 2 часа (D38).
+    arrival_note = models.CharField(max_length=500, blank=True)
     timezone = models.CharField(max_length=64, default="Asia/Tashkent")
     currency = models.CharField(max_length=3, default="UZS")
     active_until = models.DateTimeField(null=True, blank=True)
@@ -71,6 +146,10 @@ class Workspace(BaseModel):
     card_holder = models.CharField(max_length=64, blank=True)
     # Сколько минут клиент держит время, пока оплачивает (меняет админ для каждого барбера, D6).
     payment_window_min = models.PositiveSmallIntegerField(default=DEFAULT_PAYMENT_WINDOW_MIN)
+
+    @property
+    def is_shop_owner(self) -> bool:
+        return self.shop is not None and self.owner_id is not None and self.shop.owner_id == self.owner_id
 
     @property
     def has_prepayment(self) -> bool:
@@ -99,14 +178,24 @@ class Workspace(BaseModel):
         return f"Workspace({self.slug})"
 
 
+class InviteKind(models.TextChoices):
+    BARBER = "barber", "Барбер"
+    SHOP = "shop", "Барбершоп"
+
+
 class Invite(BaseModel):
     """Одноразовое приглашение барбера (раздел 3.2 спецификации).
 
     Админ создаёт приглашение и отправляет ссылку t.me/<бот>?start=inv_<токен>.
     В БД хранится только SHA-256 токена — утечка базы не даёт рабочих ссылок.
+    Вид «Барбершоп» делает открывшего владельцем нового шопа; приглашение с shop —
+    барбером в существующий шоп (раздел 3.16).
     """
 
     token_hash = models.CharField(max_length=64, unique=True)
+    kind = models.CharField(max_length=16, choices=InviteKind.choices, default=InviteKind.BARBER)
+    max_barbers = models.PositiveSmallIntegerField(null=True, blank=True)
+    shop = models.ForeignKey(Shop, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
     created_by_telegram_id = models.BigIntegerField(null=True, blank=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)
@@ -155,3 +244,16 @@ class BookingSettings(TenantModel):
                 condition=models.Q(max_advance_days__gte=1, max_advance_days__lte=365), name="booking_advance_range"
             ),
         ]
+
+
+def slug_taken(slug: str, *, workspace: Workspace | None = None, shop: Shop | None = None) -> bool:
+    """Адрес занят сервисом, другим барбером или другим шопом: у них общее пространство имён (D47)."""
+    if slug.lower() in RESERVED_SLUGS:
+        return True
+    workspaces = Workspace.objects.filter(slug__iexact=slug)
+    shops = Shop.objects.filter(slug__iexact=slug)
+    if workspace is not None:
+        workspaces = workspaces.exclude(pk=workspace.pk)
+    if shop is not None:
+        shops = shops.exclude(pk=shop.pk)
+    return workspaces.exists() or shops.exists()
