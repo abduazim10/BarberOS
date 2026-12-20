@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -14,14 +15,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit.services import record_event
+from apps.core import tenant
+from apps.core.exceptions import DomainError
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 from apps.workspaces import shops
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
+from apps.workspaces.models import Shop, Workspace
 
+from . import salaries
 from .analytics import compute
-from .models import Expense, MoneyEntry, ShopExpense
-from .serializers import ExpenseSerializer, PeriodSerializer, ShopExpenseSerializer
+from .models import Expense, ExpenseCategory, MoneyEntry, ShopExpense
+from .serializers import ExpenseSerializer, PaySettingsSerializer, PeriodSerializer, ShopExpenseSerializer
 from .shop_report import shop_report
 
 OPERATIONS_LIMIT = 300
@@ -151,6 +156,69 @@ class ShopExpenseDetailView(BarberScopedMixin, APIView):
         _audit_shop(request, expense, "shop_expense.deleted")
         expense.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _shop_barber(request: Request, workspace_id: UUID) -> tuple[Shop, Workspace]:
+    """Мастер своего шопа, кроме самого владельца: себе зарплату владелец не начисляет."""
+    shop = shops.owned_shop(request)
+    barber = get_object_or_404(Workspace, pk=workspace_id, shop=shop)
+    if barber.owner_id is not None and barber.owner_id == shop.owner_id:
+        raise DomainError("owner_has_no_salary", "Себе зарплату владелец не начисляет", http_status=400)
+    return shop, barber
+
+
+class ShopBarberPayView(BarberScopedMixin, APIView):
+    """PUT /api/v1/barber/shop/barbers/<id>/pay — процент или ставка мастера (D57)."""
+
+    permission_classes = [IsBarber]
+
+    def put(self, request: Request, workspace_id: UUID) -> Response:
+        shop, barber = _shop_barber(request, workspace_id)
+        serializer = PaySettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        before = {"pay_type": barber.pay_type, "pay_value": barber.pay_value}
+        barber.pay_type = serializer.validated_data["pay_type"]
+        barber.pay_value = serializer.validated_data["pay_value"]
+        barber.save(update_fields=["pay_type", "pay_value", "updated_at"])
+        record_event(
+            action="shop.barber_pay_changed",
+            actor_telegram_id=request_user(request).telegram_id,
+            workspace_id=barber.id,
+            object_type="shop",
+            object_id=str(shop.id),
+            details={"before": before, "after": serializer.validated_data},
+        )
+        return Response({"pay_type": barber.pay_type, "pay_value": str(barber.pay_value)})
+
+
+class ShopPayoutView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/shop/barbers/<id>/payout?date_from=&date_to= — «выплачено» (D57).
+
+    Сумма — всё, что осталось к выплате за период. Выплата становится расходом шопа (категория
+    «Зарплата») в последний день периода, а если он ещё не наступил — сегодня."""
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request, workspace_id: UUID) -> Response:
+        shop, barber = _shop_barber(request, workspace_id)
+        first_day, last_day = _period(request)
+        with tenant.tenant_context(barber.id):
+            data = compute(barber, first_day, last_day)
+        revenue = Decimal(data["income"]) - Decimal(data["refunds"]["amount"])
+        due = Decimal(salaries.pay_row(barber, revenue, first_day, last_day)["due"])
+        if due <= 0:
+            raise DomainError("nothing_due", "За этот период выплачивать нечего", http_status=400)
+        today = datetime.now(ZoneInfo(barber.timezone)).date()
+        expense = ShopExpense.objects.create(
+            shop=shop,
+            barber=barber,
+            amount=due,
+            category=ExpenseCategory.SALARY,
+            occurred_on=min(today, last_day),
+            comment=f"{barber.display_name}: {first_day:%d.%m}–{last_day:%d.%m.%Y}",
+        )
+        _audit_shop(request, expense, "shop_expense.salary_paid")
+        return Response(ShopExpenseSerializer(expense).data, status=status.HTTP_201_CREATED)
 
 
 def _audit_shop(request: Request, expense: ShopExpense, action: str) -> None:

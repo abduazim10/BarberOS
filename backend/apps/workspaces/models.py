@@ -109,6 +109,14 @@ class Shop(BaseModel):
         return f"Shop({self.slug})"
 
 
+class PayType(models.TextChoices):
+    """Как владелец шопа платит мастеру (D57)."""
+
+    NONE = "", "Не задано"
+    PERCENT = "percent", "Процент от выручки"
+    FIXED = "fixed", "Фиксированная сумма в месяц"
+
+
 class Workspace(BaseModel):
     """Рабочее пространство одного барбера — граница изоляции данных (tenant).
 
@@ -146,6 +154,9 @@ class Workspace(BaseModel):
     card_holder = models.CharField(max_length=64, blank=True)
     # Сколько минут клиент держит время, пока оплачивает (меняет админ для каждого барбера, D6).
     payment_window_min = models.PositiveSmallIntegerField(default=DEFAULT_PAYMENT_WINDOW_MIN)
+    # Оплата мастера в барбершопе (D57): задаёт владелец шопа. Процент — от выручки мастера.
+    pay_type = models.CharField(max_length=8, choices=PayType.choices, blank=True, default=PayType.NONE)
+    pay_value = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     @property
     def is_shop_owner(self) -> bool:

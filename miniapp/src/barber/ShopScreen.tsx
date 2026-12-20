@@ -16,7 +16,7 @@ import { describeError } from "./errors";
 import { LinkStatsCard, Row, Stat } from "./FinanceTab";
 import { periodFor, type Preset } from "./periods";
 import { bt, type BarberTextKey } from "./texts";
-import type { Shop, ShopReport } from "./types";
+import type { BarberPay, PayType, Shop, ShopReport } from "./types";
 import { Field, Notice, Segmented, TextArea, Toggle } from "./ui";
 
 type Section = "summary" | "barbers" | "clients" | "settings";
@@ -72,6 +72,7 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
   const range = periodFor(preset, today);
   const report = useLoad(() => barberApi.shopReport(range.from, range.to), [range.from, range.to, refreshKey, deleted]);
   const expenses = useLoad(() => barberApi.shopExpenses(range.from, range.to), [range.from, range.to, refreshKey, deleted]);
+  const reportPeriod = report.data?.period;
   const money = (value: string) => formatPrice(value, lang);
   const minus = (value: string) => (Number(value) ? `− ${money(value)}` : money(value));
 
@@ -101,6 +102,7 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
               <Row label={bt("shop_barber_expenses", lang)} value={minus(report.data.totals.barber_expenses)} />
               <Row label={bt("shop_expenses", lang)} value={minus(report.data.totals.shop_expenses)} />
               <Row label={bt("profit", lang)} value={money(report.data.totals.profit)} strong />
+              {Number(report.data.totals.salaries_due) > 0 && <Row label={bt("salaries_due", lang)} value={money(report.data.totals.salaries_due)} />}
             </div>
           </div>
           <div className="stats-grid">
@@ -131,6 +133,15 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
                 <br />
                 {bt("shop_barber_link", lang, { opened: String(row.link.opened), booked: String(row.link.booked) })}
               </div>
+              {row.pay && reportPeriod && (
+                <BarberPayBlock
+                  workspaceId={row.workspace_id}
+                  pay={row.pay}
+                  period={reportPeriod}
+                  lang={lang}
+                  onChanged={() => setDeleted((value) => value + 1)}
+                />
+              )}
             </div>
           ))}
         </>
@@ -153,6 +164,119 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
       <button type="button" className="fab" onClick={onAddExpense}>
         + {bt("add_shop_expense", lang)}
       </button>
+    </>
+  );
+}
+
+function BarberPayBlock({
+  workspaceId,
+  pay,
+  period,
+  lang,
+  onChanged,
+}: {
+  workspaceId: string;
+  pay: BarberPay;
+  period: ShopReport["period"];
+  lang: Language;
+  onChanged: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [payType, setPayType] = useState<PayType>(pay.type);
+  const [value, setValue] = useState(pay.type ? String(Number(pay.value)) : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const money = (amount: string) => formatPrice(amount, lang);
+
+  async function attempt(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      onChanged();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const terms =
+    pay.type === "percent"
+      ? bt("pay_percent_line", lang, { value: String(Number(pay.value)) })
+      : pay.type === "fixed"
+        ? bt("pay_fixed_line", lang, { value: money(pay.value) })
+        : bt("pay_none", lang);
+
+  return (
+    <>
+      <div className="hint">
+        {terms}
+        {pay.type && (
+          <>
+            <br />
+            {bt("pay_due_line", lang, { earned: money(pay.earned), paid: money(pay.paid), due: money(pay.due) })}
+          </>
+        )}
+      </div>
+      {error !== null && <Notice>{describeError(error, lang)}</Notice>}
+      {editing ? (
+        <>
+          <Segmented
+            value={payType}
+            onChange={setPayType}
+            options={[
+              { value: "", label: bt("pay_type_none", lang) },
+              { value: "percent", label: bt("pay_type_percent", lang) },
+              { value: "fixed", label: bt("pay_type_fixed", lang) },
+            ]}
+          />
+          {payType && (
+            <Field
+              label={bt(payType === "percent" ? "pay_percent_label" : "pay_fixed_label", lang)}
+              hint={payType === "fixed" ? bt("pay_fixed_hint", lang) : undefined}
+              inputMode="decimal"
+              value={value}
+              onChange={(event) => setValue(event.target.value.replace(/[^\d.]/g, ""))}
+            />
+          )}
+          <div className="actions">
+            <button
+              type="button"
+              className="button button--small"
+              disabled={busy}
+              onClick={() =>
+                attempt(async () => {
+                  await barberApi.setBarberPay(workspaceId, payType, value);
+                  setEditing(false);
+                })
+              }
+            >
+              {bt("save", lang)}
+            </button>
+            <button type="button" className="button button--small button--secondary" onClick={() => setEditing(false)}>
+              {bt("cancel_action", lang)}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="actions">
+          {Number(pay.due) > 0 && (
+            <button
+              type="button"
+              className="button button--small"
+              disabled={busy}
+              onClick={() => attempt(() => barberApi.payBarber(workspaceId, period.date_from, period.date_to))}
+            >
+              {bt("pay_button_paid", lang, { due: money(pay.due) })}
+            </button>
+          )}
+          <button type="button" className="button button--small button--secondary" onClick={() => setEditing(true)}>
+            {bt("pay_setup", lang)}
+          </button>
+        </div>
+      )}
+      {Number(pay.due) > 0 && !editing && <div className="hint">{bt("pay_paid_hint", lang)}</div>}
     </>
   );
 }

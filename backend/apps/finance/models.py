@@ -55,6 +55,7 @@ class ExpenseCategory(models.TextChoices):
     SUPPLIES = "supplies", "Расходники"
     TOOLS = "tools", "Инструменты"
     ADS = "ads", "Реклама"
+    SALARY = "salary", "Зарплата"
     OTHER = "other", "Прочее"
 
 
@@ -85,6 +86,10 @@ class ShopExpense(BaseModel):
     """
 
     shop = models.ForeignKey("workspaces.Shop", on_delete=models.CASCADE, related_name="expenses")
+    # Выплата зарплаты мастеру (D57): по этой ссылке считается, сколько ему уже выплачено.
+    barber = models.ForeignKey(
+        "workspaces.Workspace", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     category = models.CharField(max_length=12, choices=ExpenseCategory.choices)
     occurred_on = models.DateField()

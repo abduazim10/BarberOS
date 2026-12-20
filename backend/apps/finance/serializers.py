@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from rest_framework import serializers
+
+from apps.workspaces.models import PayType
 
 from .models import Expense, ShopExpense
 
@@ -32,6 +35,20 @@ class ExpenseSerializer(serializers.ModelSerializer):
 class ShopExpenseSerializer(ExpenseSerializer):
     class Meta(ExpenseSerializer.Meta):
         model = ShopExpense  # type: ignore[assignment]  # те же поля и проверки, другая таблица
+
+
+class PaySettingsSerializer(serializers.Serializer):
+    """Оплата мастера (D57): процент от выручки (до 100) или сумма в месяц."""
+
+    pay_type = serializers.ChoiceField(choices=PayType.choices, allow_blank=True)
+    pay_value = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal(0))
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs["pay_type"] == PayType.PERCENT and attrs["pay_value"] > 100:
+            raise serializers.ValidationError({"pay_value": "Процент — не больше 100"})
+        if attrs["pay_type"] == PayType.NONE:
+            attrs["pay_value"] = Decimal(0)
+        return attrs
 
 
 class PeriodSerializer(serializers.Serializer):

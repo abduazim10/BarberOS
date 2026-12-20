@@ -62,10 +62,24 @@ export interface ShopBarberStats {
   cancelled: number;
   clients: number;
   link: LinkStats;
+  /** Оплата мастера (D57); null — у владельца шопа. */
+  pay: BarberPay | null;
+}
+
+export type PayType = "" | "percent" | "fixed";
+
+export interface BarberPay {
+  type: PayType;
+  value: string;
+  earned: string;
+  paid: string;
+  due: string;
 }
 
 export interface ShopReport {
+  period: { date_from: string; date_to: string };
   totals: {
+    salaries_due: string;
     income: string;
     refunds: string;
     barber_expenses: string;
@@ -225,7 +239,7 @@ export interface Analytics {
   link: LinkStats;
 }
 
-export type ExpenseCategory = "rent" | "supplies" | "tools" | "ads" | "other";
+export type ExpenseCategory = "rent" | "supplies" | "tools" | "ads" | "salary" | "other";
 
 export interface Expense {
   id: string;

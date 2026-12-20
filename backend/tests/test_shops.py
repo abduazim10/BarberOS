@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -555,3 +556,63 @@ def test_owner_manages_member_services_schedule_and_bookings(admin, login) -> No
         login(member.owner.telegram_id).get("/api/v1/barber/services", HTTP_X_SHOP_BARBER=str(owner_ws.id)).status_code
         == 404
     )  # мастер не управляет владельцем
+
+
+# --- Зарплаты (этап 18, D57) ----------------------------------------------------------------
+
+
+def test_salary_percent_and_fixed_payout_becomes_shop_expense(admin, login) -> None:  # type: ignore[no-untyped-def]
+    from apps.finance.salaries import earned
+
+    shop, owner_ws = new_shop()
+    percent_barber, fixed_barber = join(shop), join(shop)
+    served(percent_barber, "Акмал", 100000)
+    served(percent_barber, "Бобур", 50000)
+    assert owner_ws.owner is not None
+    owner = login(owner_ws.owner.telegram_id)
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    period = f"date_from={yesterday}&date_to={yesterday}"
+
+    assert owner.put(
+        f"/api/v1/barber/shop/barbers/{percent_barber.id}/pay",
+        {"pay_type": "percent", "pay_value": "40"},
+        format="json",
+    ).json() == {"pay_type": "percent", "pay_value": "40.00"}
+    bad = owner.put(
+        f"/api/v1/barber/shop/barbers/{percent_barber.id}/pay",
+        {"pay_type": "percent", "pay_value": "120"},
+        format="json",
+    )
+    assert bad.status_code == 400
+    owner.put(
+        f"/api/v1/barber/shop/barbers/{fixed_barber.id}/pay",
+        {"pay_type": "fixed", "pay_value": "3000000"},
+        format="json",
+    )
+    assert (
+        owner.put(
+            f"/api/v1/barber/shop/barbers/{owner_ws.id}/pay", {"pay_type": "fixed", "pay_value": "1"}, format="json"
+        ).status_code
+        == 400
+    )  # себе — нельзя
+
+    report = owner.get(f"/api/v1/barber/shop/analytics?{period}").json()
+    rows = {row["workspace_id"]: row for row in report["barbers"]}
+    assert rows[str(percent_barber.id)]["pay"]["due"] == "60000.00"  # 40% от 150 000
+    assert rows[str(owner_ws.id)]["pay"] is None
+
+    # «выплачено»: расход шопа «Зарплата», к выплате — ноль, повторно — нечего
+    paid = owner.post(f"/api/v1/barber/shop/barbers/{percent_barber.id}/payout?{period}")
+    assert paid.status_code == 201 and paid.json()["category"] == "salary" and paid.json()["amount"] == "60000.00"
+    assert paid.json()["occurred_on"] == yesterday
+    again = owner.get(f"/api/v1/barber/shop/analytics?{period}").json()
+    row = next(r for r in again["barbers"] if r["workspace_id"] == str(percent_barber.id))
+    assert row["pay"] == {"type": "percent", "value": "40.00", "earned": "60000.00", "paid": "60000.00", "due": "0.00"}
+    assert again["totals"]["shop_expenses"] == "60000.00"
+    assert owner.post(f"/api/v1/barber/shop/barbers/{percent_barber.id}/payout?{period}").status_code == 400
+
+    # ставка за месяц: целый месяц — вся сумма, полмесяца — половина
+    fixed_barber.refresh_from_db()
+    assert earned(fixed_barber, Decimal(0), date(2026, 11, 1), date(2026, 11, 30)) == Decimal(3000000)
+    assert earned(fixed_barber, Decimal(0), date(2026, 11, 1), date(2026, 11, 15)) == Decimal(1500000)
+    assert earned(fixed_barber, Decimal(0), date(2026, 11, 16), date(2026, 12, 31)) == Decimal(4500000)

@@ -6,8 +6,10 @@ from .views import (
     ExpenseListView,
     OperationsView,
     ShopAnalyticsView,
+    ShopBarberPayView,
     ShopExpenseDetailView,
     ShopExpenseListView,
+    ShopPayoutView,
 )
 
 urlpatterns = [
@@ -18,4 +20,6 @@ urlpatterns = [
     path("shop/analytics", ShopAnalyticsView.as_view(), name="barber-shop-analytics"),
     path("shop/expenses", ShopExpenseListView.as_view(), name="barber-shop-expenses"),
     path("shop/expenses/<uuid:expense_id>", ShopExpenseDetailView.as_view(), name="barber-shop-expense"),
+    path("shop/barbers/<uuid:workspace_id>/pay", ShopBarberPayView.as_view(), name="barber-shop-barber-pay"),
+    path("shop/barbers/<uuid:workspace_id>/payout", ShopPayoutView.as_view(), name="barber-shop-barber-payout"),
 ]

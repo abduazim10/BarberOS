@@ -17,6 +17,7 @@ from apps.core import tenant
 from apps.workspaces import link_stats
 from apps.workspaces.models import Shop
 
+from . import salaries
 from .analytics import compute
 from .models import ShopExpense
 
@@ -50,6 +51,11 @@ def shop_report(shop: Shop, first_day: date, last_day: date) -> dict[str, Any]:
                 "clients": data["clients"]["new"] + data["clients"]["returning"],
                 "average_check": data["average_check"],
                 "link": data["link"],
+                "pay": None
+                if workspace.owner_id == shop.owner_id
+                else salaries.pay_row(
+                    workspace, Decimal(data["income"]) - Decimal(data["refunds"]["amount"]), first_day, last_day
+                ),
             }
         )
 
@@ -76,6 +82,7 @@ def shop_report(shop: Shop, first_day: date, last_day: date) -> dict[str, Any]:
             "cancelled": sum(row["cancelled"] for row in barbers),
             "no_show": sum(row["no_show"] for row in barbers),
             "clients": sum(row["clients"] for row in barbers),
+            "salaries_due": _money(sum((Decimal(row["pay"]["due"]) for row in barbers if row["pay"]), ZERO)),
         },
         "leaders": {
             "clients": _leader(barbers, lambda row: row["clients"]),

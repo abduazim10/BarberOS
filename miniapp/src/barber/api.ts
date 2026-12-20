@@ -13,6 +13,7 @@ import type {
   Expense,
   Operation,
   Page,
+  PayType,
   Photo,
   Profile,
   Shop,
@@ -80,6 +81,12 @@ export const barberApi = {
     request<Shop>("PATCH", `${BASE}/shop`, { body: changes }),
   shopInvite: () => request<{ url: string; expires_at: string }>("POST", `${BASE}/shop/invites`),
   removeShopBarber: (workspaceId: string) => request<Shop>("POST", `${BASE}/shop/barbers/${workspaceId}/remove`),
+  setBarberPay: (workspaceId: string, payType: PayType, payValue: string) =>
+    request<{ pay_type: PayType; pay_value: string }>("PUT", `${BASE}/shop/barbers/${workspaceId}/pay`, {
+      body: { pay_type: payType, pay_value: payValue || "0" },
+    }),
+  payBarber: (workspaceId: string, dateFrom: string, dateTo: string) =>
+    request<Expense>("POST", `${BASE}/shop/barbers/${workspaceId}/payout`, { query: { date_from: dateFrom, date_to: dateTo } }),
   shopReport: (dateFrom: string, dateTo: string) =>
     request<ShopReport>("GET", `${BASE}/shop/analytics`, { query: { date_from: dateFrom, date_to: dateTo } }),
   shopExpenses: (dateFrom: string, dateTo: string) =>
