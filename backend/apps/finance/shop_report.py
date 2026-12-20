@@ -14,6 +14,7 @@ from typing import Any
 from django.db.models import Sum
 
 from apps.core import tenant
+from apps.workspaces import link_stats
 from apps.workspaces.models import Shop
 
 from .analytics import compute
@@ -48,6 +49,7 @@ def shop_report(shop: Shop, first_day: date, last_day: date) -> dict[str, Any]:
                 "cancelled": counts["cancelled_by_client"] + counts["cancelled_by_barber"],
                 "clients": data["clients"]["new"] + data["clients"]["returning"],
                 "average_check": data["average_check"],
+                "link": data["link"],
             }
         )
 
@@ -81,6 +83,7 @@ def shop_report(shop: Shop, first_day: date, last_day: date) -> dict[str, Any]:
             "cancelled": _leader(barbers, lambda row: row["cancelled"]),
         },
         "barbers": barbers,
+        "shop_link": link_stats.counts(first_day, last_day, shop=shop),
     }
 
 

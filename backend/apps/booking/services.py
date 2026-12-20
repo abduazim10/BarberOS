@@ -26,7 +26,8 @@ from apps.finance.models import MoneyKind, MoneyMethod
 from apps.finance.services import prepaid_amount, record_once
 from apps.notifications import appointments as notify
 from apps.schedule.models import TimeOff, WorkPattern
-from apps.workspaces.models import BookingSettings, Workspace
+from apps.workspaces import link_stats
+from apps.workspaces.models import BookingSettings, LinkEventKind, Workspace
 
 from . import payments
 from .availability import BookingWindow, Schedule, ServiceTiming, WorkDay, free_starts
@@ -145,6 +146,9 @@ def create_appointment(
         _save_without_overlap(appointment)
         _log(appointment, AppointmentEventType.CREATED, by, actor_telegram_id, to_status=appointment.status)
         notify.appointment_created(appointment, workspace, by)
+        if by == Party.CLIENT and actor_telegram_id is not None:
+            visitor = link_stats.visitor_key("tg", actor_telegram_id)
+            link_stats.record(LinkEventKind.BOOKED, visitor, workspace=workspace)
     return appointment
 
 

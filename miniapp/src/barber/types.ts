@@ -40,6 +40,13 @@ export interface Shop {
   barbers: { workspace_id: string; display_name: string; slug: string; status: Profile["status"]; is_owner: boolean }[];
 }
 
+/** Статистика ссылки за период: открыли, поделились номером, записались сами (D55). */
+export interface LinkStats {
+  opened: number;
+  registered: number;
+  booked: number;
+}
+
 export interface ShopBarberStats {
   workspace_id: string;
   display_name: string;
@@ -54,6 +61,7 @@ export interface ShopBarberStats {
   no_show: number;
   cancelled: number;
   clients: number;
+  link: LinkStats;
 }
 
 export interface ShopReport {
@@ -71,6 +79,7 @@ export interface ShopReport {
   };
   leaders: { clients: string | null; income: string | null; cancelled: string | null };
   barbers: ShopBarberStats[];
+  shop_link: LinkStats;
 }
 
 export interface ShopClient {
@@ -213,6 +222,7 @@ export interface Analytics {
   clients: { new: number; returning: number };
   load: { booked_minutes: number; working_minutes: number; percent: number };
   top_services: { by_count: ServiceStat[]; by_revenue: ServiceStat[] };
+  link: LinkStats;
 }
 
 export type ExpenseCategory = "rent" | "supplies" | "tools" | "ads" | "other";

@@ -31,6 +31,7 @@ from django.db.models import Min, Sum
 
 from apps.booking.models import SLOT_HOLDING_STATUSES, Appointment, AppointmentStatus, Party
 from apps.schedule.models import TimeOff, WorkPattern
+from apps.workspaces import link_stats
 from apps.workspaces.models import Workspace
 
 from .models import Expense, MoneyEntry, MoneyKind
@@ -74,6 +75,7 @@ def compute(workspace: Workspace, first_day: date, last_day: date) -> dict[str, 
         "clients": _clients(period, completed),
         "load": _load(period),
         "top_services": _top_services(completed, money_by_appointment),
+        "link": link_stats.counts(first_day, last_day, workspace=workspace),
     }
 
 

@@ -25,10 +25,11 @@ from apps.notifications.appointments import format_money
 from apps.reviews.models import Review
 from apps.reviews.services import public_rating
 from apps.schedule.models import WorkPattern
-from apps.workspaces import shops
+from apps.workspaces import link_stats, shops
 from apps.workspaces.links import has_location, route_url, taxi_url
 from apps.workspaces.models import (
     SHOP_PLAN_CODES,
+    LinkEventKind,
     Plan,
     Shop,
     Workspace,
@@ -107,10 +108,13 @@ class BarberPageView(View):
             # прежний адрес (D54): постоянное перенаправление на новый, с тем же ?lang
             query = request.META.get("QUERY_STRING", "")
             return HttpResponsePermanentRedirect(f"/{current}" + (f"?{query}" if query else ""))
+        if shop is None and workspace is None:
+            return render(request, "web/not_found.html", context, status=404)
+        link_stats.record(LinkEventKind.OPENED, link_stats.web_visitor(request), workspace=workspace, shop=shop)
         if shop is not None:
             return _shop_page(request, shop, context)
-        if workspace is None:
-            return render(request, "web/not_found.html", context, status=404)
+        if workspace is None:  # для mypy: выше уже проверено
+            raise Http404
         lang = context["lang"]
         names = {"name": workspace.display_name}
 

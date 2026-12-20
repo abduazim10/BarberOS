@@ -14,7 +14,7 @@ import { barberApi } from "./api";
 import { describeError } from "./errors";
 import { canShift, periodFor, shiftAnchor, type Preset, type Range } from "./periods";
 import { bt, type BarberTextKey } from "./texts";
-import type { Analytics, Operation } from "./types";
+import type { Analytics, LinkStats, Operation } from "./types";
 import { Field, Notice } from "./ui";
 
 const PRESETS: { value: Preset; label: BarberTextKey }[] = [
@@ -157,6 +157,8 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
         {bt("load_hint", lang, { booked: hours(data.load.booked_minutes), working: hours(data.load.working_minutes) })}
       </div>
 
+      <LinkStatsCard title={bt("link_stats", lang)} stats={data.link} lang={lang} />
+
       <div className="card rows">
         <div className="row">
           <span className="row__label" style={{ fontWeight: 700, color: "var(--text)" }}>{bt("stats_appointments", lang)}</span>
@@ -187,6 +189,20 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+export function LinkStatsCard({ title, stats, lang }: { title: string; stats: LinkStats; lang: Language }) {
+  return (
+    <>
+      <div className="card rows">
+        <div style={{ fontWeight: 700 }}>{title}</div>
+        <Row label={bt("link_opened", lang)} value={String(stats.opened)} />
+        <Row label={bt("link_registered", lang)} value={String(stats.registered)} />
+        <Row label={bt("link_booked", lang)} value={String(stats.booked)} />
+      </div>
+      <div className="hint">{bt("link_stats_hint", lang)}</div>
     </>
   );
 }

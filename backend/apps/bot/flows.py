@@ -29,9 +29,9 @@ from apps.clients.services import bookable_barbers_of, get_or_create_client_card
 from apps.identity.models import TelegramUser
 from apps.identity.roles import is_admin
 from apps.identity.services import BotUserProfile, ContactRejected, save_own_contact, upsert_telegram_user
-from apps.workspaces import shops
+from apps.workspaces import link_stats, shops
 from apps.workspaces.invites import INVITE_PAYLOAD_PREFIX, InviteError, ensure_invite_usable, redeem_invite
-from apps.workspaces.models import Workspace, WorkspaceStatus, shop_by_slug, workspace_by_slug
+from apps.workspaces.models import LinkEventKind, Workspace, WorkspaceStatus, shop_by_slug, workspace_by_slug
 
 from . import callbacks
 from .replies import Button, Reply, callback, link, web_app
@@ -103,7 +103,19 @@ def handle_contact(
         text_key = "contact_not_own" if rejected.reason == "not_own_contact" else "contact_bad_phone"
         return [Reply(t(text_key, user.language), request_contact_button=t("btn_send_contact", user.language))]
     confirmation = Reply(t("contact_saved", user.language), remove_keyboard=True)
+    _count_registration(user, user.pending_start_payload)
     return [confirmation, *_continue(user, user.pending_start_payload, ctx)]
+
+
+def _count_registration(user: TelegramUser, payload: str) -> None:
+    """Поделился номером, придя по ссылке барбера или шопа — «зарегистрировался» в статистике (D55)."""
+    visitor = link_stats.visitor_key("tg", user.telegram_id)
+    if payload.startswith(BARBER_PAYLOAD_PREFIX):
+        workspace = workspace_by_slug(payload.removeprefix(BARBER_PAYLOAD_PREFIX))
+        link_stats.record(LinkEventKind.REGISTERED, visitor, workspace=workspace)
+    elif payload.startswith(shops.SHOP_PAYLOAD_PREFIX):
+        shop = shop_by_slug(payload.removeprefix(shops.SHOP_PAYLOAD_PREFIX))
+        link_stats.record(LinkEventKind.REGISTERED, visitor, shop=shop)
 
 
 @transaction.atomic
@@ -191,6 +203,7 @@ def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Re
         return _finish(user, Reply(t("link_not_found", lang)))
     if workspace.owner_id == user.id:
         return _finish(user, Reply(t("own_link", lang)))
+    link_stats.record(LinkEventKind.OPENED, link_stats.visitor_key("tg", user.telegram_id), workspace=workspace)
     if workspace.status == WorkspaceStatus.PENDING_ACTIVATION:
         return _finish(user, Reply(t("barber_not_open", lang)))
     if workspace.status != WorkspaceStatus.ACTIVE:
@@ -211,6 +224,7 @@ def _shop_link_flow(user: TelegramUser, slug: str) -> list[Reply]:
     shop = shop_by_slug(slug)
     if shop is None:
         return _finish(user, Reply(t("link_not_found", lang)))
+    link_stats.record(LinkEventKind.OPENED, link_stats.visitor_key("tg", user.telegram_id), shop=shop)
     status = shops.shop_status(shop)
     if status == WorkspaceStatus.PENDING_ACTIVATION:
         return _finish(user, Reply(t("barber_not_open", lang)))

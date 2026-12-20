@@ -267,6 +267,39 @@ class OldSlug(BaseModel):
         ]
 
 
+class LinkEventKind(models.TextChoices):
+    OPENED = "opened", "Открыл ссылку"
+    REGISTERED = "registered", "Поделился номером"
+    BOOKED = "booked", "Записался сам"
+
+
+class LinkEvent(BaseModel):
+    """Статистика ссылки барбера или шопа (D55): один человек — одно событие каждого вида в день.
+
+    visitor — обезличенный ключ (HMAC от Telegram id или от IP и браузера), не персональные данные."""
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True)
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, null=True, blank=True)
+    kind = models.CharField(max_length=16, choices=LinkEventKind.choices)
+    day = models.DateField()
+    visitor = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "shop", "kind", "day", "visitor"],
+                nulls_distinct=False,
+                name="link_event_once_a_day",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(workspace__isnull=False, shop__isnull=True)
+                | models.Q(workspace__isnull=True, shop__isnull=False),
+                name="link_event_one_target",
+            ),
+        ]
+        indexes = [models.Index(fields=["workspace", "day"]), models.Index(fields=["shop", "day"])]
+
+
 def slug_taken(slug: str, *, workspace: Workspace | None = None, shop: Shop | None = None) -> bool:
     """Адрес занят сервисом, другим барбером или шопом — сейчас или раньше (D47, D54)."""
     if slug.lower() in RESERVED_SLUGS:

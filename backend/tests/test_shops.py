@@ -440,3 +440,47 @@ def test_old_barber_and_shop_links_keep_working(admin, login, client) -> None:  
     assert member_api.patch("/api/v1/barber/profile", {"slug": old_barber}, format="json").status_code == 200
     assert client.get(f"/{old_barber}").status_code == 200
     assert client.get("/new_barber")["Location"] == f"/{old_barber}"
+
+
+# --- Статистика ссылки (этап 16, D55) -------------------------------------------------------
+
+
+def test_link_stats_count_opens_registrations_and_bookings(admin, login, client) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    for workspace in (owner_ws, member):
+        Workspace.objects.filter(pk=workspace.pk).update(status=WorkspaceStatus.ACTIVE)
+    open_for_booking(member, 60000)
+    browser = {"HTTP_USER_AGENT": "Mozilla/5.0 (iPhone)"}
+
+    # сайт: один посетитель дважды — одно открытие; превью ссылки в Telegram не считается
+    client.get(f"/{member.slug}", **browser)
+    client.get(f"/{member.slug}", **browser)
+    client.get(f"/{member.slug}", HTTP_USER_AGENT="TelegramBot (like TwitterBot)")
+    client.get(f"/{shop.slug}", **browser)
+    # бот: новый человек открыл ссылку, поделился номером и записался сам
+    newcomer = person(verified=False)
+    profile = BotUserProfile(id=newcomer.telegram_id, first_name="Тест", language_code="ru")
+    TelegramUser.objects.filter(pk=newcomer.pk).update(language_chosen_at=timezone.now())
+    flows.handle_start(profile, f"b_{member.slug}", CTX)
+    flows.handle_contact(profile, newcomer.telegram_id, "+998901234567", CTX)
+    with tenant.tenant_context(member.id):
+        service = Service.objects.get()
+    start = timezone.localtime(timezone.now() + timedelta(days=2), ZoneInfo(member.timezone)).replace(
+        hour=12, minute=0, second=0, microsecond=0
+    )
+    booked = login(newcomer.telegram_id).post(
+        f"/api/v1/client/barbers/{member.slug}/appointments",
+        {"service_id": str(service.id), "start_at": start.isoformat()},
+        format="json",
+    )
+    assert booked.status_code == 201, booked.json()
+
+    assert member.owner is not None and owner_ws.owner is not None
+    today = date.today().isoformat()
+    period = {"date_from": today, "date_to": (date.today() + timedelta(days=3)).isoformat()}
+    stats = login(member.owner.telegram_id).get("/api/v1/barber/analytics", period).json()["link"]
+    assert stats == {"opened": 2, "registered": 1, "booked": 1}
+    report = login(owner_ws.owner.telegram_id).get("/api/v1/barber/shop/analytics", period).json()
+    assert report["shop_link"] == {"opened": 1, "registered": 0, "booked": 0}
+    assert next(row for row in report["barbers"] if row["slug"] == member.slug)["link"]["opened"] == 2

@@ -13,7 +13,7 @@ import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { ExportButton } from "./ClientsTab";
 import { describeError } from "./errors";
-import { Row, Stat } from "./FinanceTab";
+import { LinkStatsCard, Row, Stat } from "./FinanceTab";
 import { periodFor, type Preset } from "./periods";
 import { bt, type BarberTextKey } from "./texts";
 import type { Shop, ShopReport } from "./types";
@@ -109,6 +109,7 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
             <Stat label={bt("stat_no_show", lang)} value={String(report.data.totals.no_show)} />
           </div>
           <Leaders report={report.data} lang={lang} />
+          <LinkStatsCard title={bt("shop_link_stats", lang)} stats={report.data.shop_link} lang={lang} />
           <h2 className="section-title">{bt("shop_by_barber", lang)}</h2>
           {report.data.barbers.map((row) => (
             <div key={row.workspace_id} className="card">
@@ -126,6 +127,8 @@ function Summary({ tz, lang, refreshKey, onAddExpense }: { tz: string; lang: Lan
                   cancelled: String(row.cancelled),
                   no_show: String(row.no_show),
                 })}
+                <br />
+                {bt("shop_barber_link", lang, { opened: String(row.link.opened), booked: String(row.link.booked) })}
               </div>
             </div>
           ))}
