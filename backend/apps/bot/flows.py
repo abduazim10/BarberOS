@@ -31,7 +31,7 @@ from apps.identity.roles import is_admin
 from apps.identity.services import BotUserProfile, ContactRejected, save_own_contact, upsert_telegram_user
 from apps.workspaces import shops
 from apps.workspaces.invites import INVITE_PAYLOAD_PREFIX, InviteError, ensure_invite_usable, redeem_invite
-from apps.workspaces.models import Shop, Workspace, WorkspaceStatus
+from apps.workspaces.models import Workspace, WorkspaceStatus, shop_by_slug, workspace_by_slug
 
 from . import callbacks
 from .replies import Button, Reply, callback, link, web_app
@@ -186,7 +186,7 @@ def _invite_flow(user: TelegramUser, token: str) -> list[Reply]:
 
 def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Reply]:
     lang = user.language
-    workspace = Workspace.objects.filter(slug__iexact=slug).first()
+    workspace = workspace_by_slug(slug)
     if workspace is None:
         return _finish(user, Reply(t("link_not_found", lang)))
     if workspace.owner_id == user.id:
@@ -208,7 +208,7 @@ def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Re
 def _shop_link_flow(user: TelegramUser, slug: str) -> list[Reply]:
     """Ссылка барбершопа (3.16): после телефона — кнопка списка барберов шопа в Mini App."""
     lang = user.language
-    shop = Shop.objects.filter(slug__iexact=slug).first()
+    shop = shop_by_slug(slug)
     if shop is None:
         return _finish(user, Reply(t("link_not_found", lang)))
     status = shops.shop_status(shop)

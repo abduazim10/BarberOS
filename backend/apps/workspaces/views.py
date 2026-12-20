@@ -15,7 +15,7 @@ from apps.identity.permissions import IsBarber
 
 from . import shops
 from .barber_api import BarberScopedMixin, current_workspace
-from .models import Shop, WorkspacePhoto
+from .models import Shop, WorkspacePhoto, remember_old_slug
 from .photos import add_photo, delete_photo
 from .serializers import (
     BookingSettingsSerializer,
@@ -117,9 +117,11 @@ class ShopView(BarberScopedMixin, APIView):
 
     def patch(self, request: Request) -> Response:
         shop = shops.owned_shop(request)
+        old_slug = shop.slug
         serializer = ShopSettingsSerializer(shop, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        remember_old_slug(old_slug, shop=shop)
         return Response(shops.shop_payload(shop))
 
 

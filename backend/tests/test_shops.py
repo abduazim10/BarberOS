@@ -406,3 +406,37 @@ def test_morning_shop_summary_for_yesterday_once(admin) -> None:  # type: ignore
     Shop.objects.filter(pk=shop.pk).update(notify_summary=False)
     Notification.objects.all().delete()
     assert send_shop_summaries(morning) == 0  # владелец выключил
+
+
+# --- Прежние адреса (этап 15, D54) ----------------------------------------------------------
+
+
+def test_old_barber_and_shop_links_keep_working(admin, login, client) -> None:  # type: ignore[no-untyped-def]
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    open_for_booking(member, 60000)
+    assert owner_ws.owner is not None and member.owner is not None
+    owner_api, member_api = login(owner_ws.owner.telegram_id), login(member.owner.telegram_id)
+    old_barber, old_shop = member.slug, shop.slug
+
+    assert member_api.patch("/api/v1/barber/profile", {"slug": "new_barber"}, format="json").status_code == 200
+    assert owner_api.patch("/api/v1/barber/shop", {"slug": "new_shop"}, format="json").status_code == 200
+
+    # сайт: старый адрес навсегда перенаправляет на новый, ?lang сохраняется
+    moved = client.get(f"/{old_barber}?lang=uz")
+    assert moved.status_code == 301 and moved["Location"] == "/new_barber?lang=uz"
+    assert client.get(f"/{old_shop}")["Location"] == "/new_shop"
+    # бот и Mini App находят мастера и шоп по старому адресу
+    visitor = person()
+    profile = BotUserProfile(id=visitor.telegram_id, first_name="Тест", language_code="ru")
+    TelegramUser.objects.filter(pk=visitor.pk).update(language_chosen_at=timezone.now())
+    card = flows.handle_start(profile, f"b_{old_barber}", CTX)
+    assert "barber=new_barber" in card[0].buttons[0][0].value
+    assert "shop=new_shop" in flows.handle_start(profile, f"s_{old_shop}", CTX)[0].buttons[0][0].value
+    assert login(visitor.telegram_id).get(f"/api/v1/client/barbers/{old_barber}").status_code == 200
+
+    # чужой прежний адрес занять нельзя, свой — можно (перенаправление тогда исчезает)
+    assert owner_api.patch("/api/v1/barber/profile", {"slug": old_barber}, format="json").status_code == 400
+    assert member_api.patch("/api/v1/barber/profile", {"slug": old_barber}, format="json").status_code == 200
+    assert client.get(f"/{old_barber}").status_code == 200
+    assert client.get("/new_barber")["Location"] == f"/{old_barber}"

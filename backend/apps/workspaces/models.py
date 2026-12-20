@@ -246,14 +246,66 @@ class BookingSettings(TenantModel):
         ]
 
 
+class OldSlug(BaseModel):
+    """Прежний адрес барбера или шопа (D54): ссылки из Instagram и у клиентов продолжают работать.
+
+    Указывает на сам кабинет или шоп, а не на новый адрес, поэтому цепочка смен не нужна.
+    Чужой прежний адрес занять нельзя; свой — можно (запись тогда удаляется)."""
+
+    slug = models.CharField(max_length=32)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, null=True, blank=True, related_name="old_slugs")
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, null=True, blank=True, related_name="old_slugs")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("slug"), name="old_slug_unique_ci"),
+            models.CheckConstraint(
+                condition=models.Q(workspace__isnull=False, shop__isnull=True)
+                | models.Q(workspace__isnull=True, shop__isnull=False),
+                name="old_slug_one_target",
+            ),
+        ]
+
+
 def slug_taken(slug: str, *, workspace: Workspace | None = None, shop: Shop | None = None) -> bool:
-    """Адрес занят сервисом, другим барбером или другим шопом: у них общее пространство имён (D47)."""
+    """Адрес занят сервисом, другим барбером или шопом — сейчас или раньше (D47, D54)."""
     if slug.lower() in RESERVED_SLUGS:
         return True
     workspaces = Workspace.objects.filter(slug__iexact=slug)
     shops = Shop.objects.filter(slug__iexact=slug)
+    old = OldSlug.objects.filter(slug__iexact=slug)
     if workspace is not None:
         workspaces = workspaces.exclude(pk=workspace.pk)
+        old = old.exclude(workspace=workspace)
     if shop is not None:
         shops = shops.exclude(pk=shop.pk)
-    return workspaces.exists() or shops.exists()
+        old = old.exclude(shop=shop)
+    return workspaces.exists() or shops.exists() or old.exists()
+
+
+def remember_old_slug(old: str, *, workspace: Workspace | None = None, shop: Shop | None = None) -> None:
+    """Вызывать после смены адреса: старый адрес продолжит вести сюда (D54)."""
+    owner = {"workspace": workspace} if workspace is not None else {"shop": shop}
+    current = (workspace or shop).slug  # type: ignore[union-attr]
+    if old.lower() == current.lower():
+        return
+    OldSlug.objects.filter(slug__iexact=current, **owner).delete()  # вернул себе прежний адрес
+    OldSlug.objects.get_or_create(slug=old.lower(), defaults=owner)
+
+
+def workspace_by_slug(slug: str, **filters: object) -> Workspace | None:
+    """Барбер по текущему или прежнему адресу."""
+    found = Workspace.objects.filter(slug__iexact=slug, **filters).first()
+    if found is None:
+        old = OldSlug.objects.filter(slug__iexact=slug, workspace__isnull=False).first()
+        found = Workspace.objects.filter(old_slugs=old, **filters).first() if old else None
+    return found
+
+
+def shop_by_slug(slug: str) -> Shop | None:
+    """Барбершоп по текущему или прежнему адресу."""
+    found = Shop.objects.filter(slug__iexact=slug).first()
+    if found is None:
+        old = OldSlug.objects.filter(slug__iexact=slug, shop__isnull=False).select_related("shop").first()
+        found = old.shop if old else None
+    return found

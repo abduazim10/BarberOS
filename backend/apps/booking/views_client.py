@@ -31,7 +31,7 @@ from apps.notifications.appointments import receipt_requested
 from apps.reviews.api import summary_payload
 from apps.reviews.services import public_rating
 from apps.workspaces import shops
-from apps.workspaces.models import Shop, Workspace, WorkspacePhoto, WorkspaceStatus
+from apps.workspaces.models import Workspace, WorkspacePhoto, WorkspaceStatus, shop_by_slug, workspace_by_slug
 
 from .models import Appointment, Party
 from .payments import ensure_can_pay, prepayment_for
@@ -63,7 +63,7 @@ class HasVerifiedPhone(permissions.BasePermission):
 
 def _bookable_barber(slug: str) -> Workspace:
     """Барбер, к которому сейчас можно записаться. Остальные для клиента не существуют (404)."""
-    workspace = Workspace.objects.filter(slug__iexact=slug, status=WorkspaceStatus.ACTIVE).first()
+    workspace = workspace_by_slug(slug, status=WorkspaceStatus.ACTIVE)
     if workspace is None:
         raise Http404
     return workspace
@@ -115,7 +115,7 @@ class ShopCardView(APIView):
     permission_classes = [HasVerifiedPhone]
 
     def get(self, request: Request, slug: str) -> Response:
-        shop = Shop.objects.filter(slug__iexact=slug).first()
+        shop = shop_by_slug(slug)
         if shop is None or shops.shop_status(shop) != WorkspaceStatus.ACTIVE:
             raise Http404
         cards = shops.barber_cards(shop)

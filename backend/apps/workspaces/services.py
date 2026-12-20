@@ -11,7 +11,7 @@ from apps.audit.services import record_event
 from apps.core import tenant
 from apps.identity.models import TelegramUser
 
-from .models import BookingSettings, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
+from .models import BookingSettings, Plan, PlanCode, Shop, Workspace, WorkspaceStatus, remember_old_slug
 
 TRIAL_DAYS = 14  # D51: пробный период каждому новому барберу и шопу
 
@@ -76,6 +76,8 @@ def update_profile(actor: TelegramUser, workspace: Workspace, changes: dict[str,
     for field, value in changes.items():
         setattr(workspace, field, value)
     workspace.save(update_fields=[*changes.keys(), "updated_at"])
+    if "slug" in changes:
+        remember_old_slug(before["slug"], workspace=workspace)
     after = dict(changes)
     for snapshot in (before, after):
         if snapshot.get("card_number"):

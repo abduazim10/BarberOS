@@ -14,7 +14,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponsePermanentRedirect, HttpResponseRedirect
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.views import View
@@ -27,7 +27,16 @@ from apps.reviews.services import public_rating
 from apps.schedule.models import WorkPattern
 from apps.workspaces import shops
 from apps.workspaces.links import has_location, route_url, taxi_url
-from apps.workspaces.models import SHOP_PLAN_CODES, Plan, Shop, Workspace, WorkspacePhoto, WorkspaceStatus
+from apps.workspaces.models import (
+    SHOP_PLAN_CODES,
+    Plan,
+    Shop,
+    Workspace,
+    WorkspacePhoto,
+    WorkspaceStatus,
+    shop_by_slug,
+    workspace_by_slug,
+)
 
 from .texts import TEXTS, WEEKDAYS, pick_language, texts_for
 
@@ -91,10 +100,15 @@ class LandingView(View):
 class BarberPageView(View):
     def get(self, request: HttpRequest, slug: str) -> HttpResponse:
         context = _base_context(request)
-        shop = Shop.objects.filter(slug__iexact=slug).first()
+        shop = shop_by_slug(slug)
+        workspace = None if shop else workspace_by_slug(slug, status=WorkspaceStatus.ACTIVE)
+        current = (shop or workspace).slug if (shop or workspace) else None  # type: ignore[union-attr]
+        if current is not None and current.lower() != slug.lower():
+            # прежний адрес (D54): постоянное перенаправление на новый, с тем же ?lang
+            query = request.META.get("QUERY_STRING", "")
+            return HttpResponsePermanentRedirect(f"/{current}" + (f"?{query}" if query else ""))
         if shop is not None:
             return _shop_page(request, shop, context)
-        workspace = Workspace.objects.filter(slug__iexact=slug, status=WorkspaceStatus.ACTIVE).first()
         if workspace is None:
             return render(request, "web/not_found.html", context, status=404)
         lang = context["lang"]
