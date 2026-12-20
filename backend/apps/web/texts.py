@@ -114,14 +114,18 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- Тарифы -------------------------------------------------------------------------
     "pricing_title": {"ru": "Тарифы", "uz": "Tariflar"},
     "pricing_lead": {
-        "ru": "Оплата за месяц. Клиенты пользуются ботом бесплатно.",
-        "uz": "To‘lov oyiga. Mijozlar botdan bepul foydalanadi.",
+        "ru": "Первые 14 дней — бесплатно, дальше — оплата за месяц. Клиенты пользуются ботом бесплатно.",
+        "uz": "Dastlabki 14 kun — bepul, keyin — oylik to‘lov. Mijozlar botdan bepul foydalanadi.",
     },
     "per_month": {"ru": "в месяц", "uz": "oyiga"},
     "price_on_request": {"ru": "Цена — по запросу", "uz": "Narx — so‘rov bo‘yicha"},
     "plan_includes_all": {
         "ru": "Запись, напоминания, карточка записи, кабинет, финансы, отзывы, страница мастера",
         "uz": "Yozilish, eslatmalar, yozuv kartochkasi, kabinet, moliya, fikrlar, barber sahifasi",
+    },
+    "plan_shop_barbers": {
+        "ru": "5 мастеров включены, каждый следующий — 35 000 сум в месяц",
+        "uz": "5 ta barber kiritilgan, har bir keyingisi — oyiga 35 000 so‘m",
     },
     # --- Вопросы ------------------------------------------------------------------------
     "faq_title": {"ru": "Частые вопросы", "uz": "Ko‘p beriladigan savollar"},

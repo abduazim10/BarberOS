@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+from datetime import datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.audit.services import record_event
 from apps.core import tenant
 from apps.identity.models import TelegramUser
 
-from .models import BookingSettings, Shop, Workspace
+from .models import BookingSettings, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
+
+TRIAL_DAYS = 14  # D51: пробный период каждому новому барберу и шопу
 
 
 @transaction.atomic
@@ -35,6 +40,27 @@ def create_workspace(owner: TelegramUser, slug: str, display_name: str, shop: Sh
         object_id=str(workspace.id),
     )
     return workspace
+
+
+def start_trial(workspace: Workspace) -> None:
+    """Новый кабинет сразу работает 14 дней бесплатно (D51). Потом — как обычная подписка:
+    напоминания за 3 и 1 день, админ продлевает после оплаты или останавливает вручную (D29)."""
+    plan = Plan.objects.filter(code=PlanCode.SHOP_1 if workspace.shop_id else PlanCode.TARIFF_1).first()
+    if plan is None:
+        return  # тарифов нет (пустая база) — кабинет ждёт ручной активации, как раньше
+    tz = ZoneInfo(workspace.timezone)
+    last_day = timezone.now().astimezone(tz).date() + timedelta(days=TRIAL_DAYS)
+    workspace.plan = plan
+    workspace.status = WorkspaceStatus.ACTIVE
+    workspace.active_until = datetime.combine(last_day + timedelta(days=1), time.min, tzinfo=tz) - timedelta(seconds=1)
+    workspace.save(update_fields=["plan", "status", "active_until", "updated_at"])
+    record_event(
+        action="workspace.trial_started",
+        workspace_id=workspace.id,
+        object_type="workspace",
+        object_id=str(workspace.id),
+        details={"plan": plan.code, "active_until": workspace.active_until},
+    )
 
 
 def update_profile(actor: TelegramUser, workspace: Workspace, changes: dict[str, Any]) -> Workspace:

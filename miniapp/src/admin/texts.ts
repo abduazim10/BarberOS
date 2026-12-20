@@ -39,6 +39,7 @@ const TEXTS = {
   shop_owner: { ru: "владелец", uz: "egasi" },
   shop_member: { ru: "барбер", uz: "barber" },
   shop_barbers_count: { ru: "Барберов: {n} из {max}", uz: "Barberlar: {n} / {max}" },
+  shop_monthly_price: { ru: "К оплате в месяц: {price} (5 мастеров включены, каждый следующий +35 000)", uz: "Oyiga to‘lov: {price} (5 barber kiritilgan, har bir keyingisi +35 000)" },
   shop_managed_hint: {
     ru: "Подписка барбера шопа меняется в карточке владельца шопа.",
     uz: "Shop barberining obunasi shop egasining kartasida o‘zgartiriladi.",

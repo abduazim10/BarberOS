@@ -103,28 +103,37 @@ def test_invite_redeemed_after_shop_filled_up_is_refused(admin) -> None:  # type
 
 def test_shop_subscription_is_managed_by_owner_and_copied_to_barbers(admin) -> None:  # type: ignore[no-untyped-def]
     shop, owner_ws = new_shop()
+    # пробный период шопа (D51): владелец сразу активен на тарифе шопа, мастер получает то же
+    assert owner_ws.status == WorkspaceStatus.ACTIVE and owner_ws.plan is not None and owner_ws.plan.code == "SHOP_1"
     member = join(shop)
-    until = (date.today() + timedelta(days=30)).isoformat()
+    assert member.status == WorkspaceStatus.ACTIVE and member.active_until == owner_ws.active_until
 
-    single = admin.post(
-        f"/api/v1/admin/barbers/{owner_ws.id}/activate", {"plan": "TARIFF_1", "active_until": until}, format="json"
-    )
-    assert single.json()["error"]["code"] == "bad_plan"  # шопу — только тарифы барбершопа
-    own = admin.post(
-        f"/api/v1/admin/barbers/{member.id}/activate", {"plan": "SHOP_1", "active_until": until}, format="json"
-    )
+    own = admin.post(f"/api/v1/admin/barbers/{member.id}/extend", {"months": 1}, format="json")
     assert own.json()["error"]["code"] == "managed_by_shop"
-
-    done = admin.post(
-        f"/api/v1/admin/barbers/{owner_ws.id}/activate", {"plan": "SHOP_2", "active_until": until}, format="json"
-    )
+    done = admin.post(f"/api/v1/admin/barbers/{owner_ws.id}/extend", {"months": 1}, format="json")
     assert done.status_code == 200, done.content
     member.refresh_from_db()
-    assert member.status == WorkspaceStatus.ACTIVE and member.plan is not None and member.plan.code == "SHOP_2"
-    assert member.active_until == Workspace.objects.get(pk=owner_ws.pk).active_until
+    owner_ws.refresh_from_db()
+    assert member.active_until == owner_ws.active_until
+    assert owner_ws.active_until is not None and (owner_ws.active_until - timezone.now()).days >= 40
 
     late = join(shop)  # пришёл позже — сразу с подпиской шопа
-    assert late.status == WorkspaceStatus.ACTIVE and late.plan is not None and late.plan.code == "SHOP_2"
+    assert late.status == WorkspaceStatus.ACTIVE and late.active_until == owner_ws.active_until
+
+
+def test_shop_price_counts_barbers_over_five(admin) -> None:  # type: ignore[no-untyped-def]
+    from decimal import Decimal
+
+    from apps.workspaces.shops import monthly_price
+
+    Plan.objects.filter(code="SHOP_1").update(price=Decimal(350000))
+    shop, _ = new_shop(max_barbers=5)
+    assert monthly_price(shop) == Decimal(350000)
+    Shop.objects.filter(pk=shop.pk).update(max_barbers=7)
+    shop.refresh_from_db()
+    assert monthly_price(shop) == Decimal(420000)  # 2 мастера сверх пяти по 35 000
+    body = admin.get(f"/api/v1/admin/shops/{shop.id}").json()
+    assert body["monthly_price"] == "420000.00"
 
 
 def test_owner_manages_shop_and_others_do_not_see_it(admin, login) -> None:  # type: ignore[no-untyped-def]

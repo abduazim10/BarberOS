@@ -16,7 +16,7 @@ from apps.identity.models import TelegramUser
 from apps.identity.services import hash_token
 
 from .models import Invite, InviteKind, Shop, Workspace, slug_taken
-from .services import create_workspace
+from .services import create_workspace, start_trial
 
 INVITE_PAYLOAD_PREFIX = "inv_"
 FALLBACK_SLUG_PREFIX = "master"
@@ -125,6 +125,8 @@ def redeem_invite(token: str, user: TelegramUser) -> Workspace:
         display_name=user.full_name or user.username or "Мастер",
         shop=shop,
     )
+    if invite.kind == InviteKind.SHOP or shop is None:
+        start_trial(workspace)  # барбер шопа получает подписку шопа (create_workspace)
     invite.used_at = timezone.now()
     invite.used_by = user
     invite.workspace = workspace

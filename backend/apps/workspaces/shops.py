@@ -19,7 +19,7 @@ from apps.core.exceptions import DomainError
 from apps.identity.models import TelegramUser
 
 from .invites import CreatedInvite, InviteError, create_invite, shop_barbers
-from .models import Shop, Workspace, WorkspaceStatus
+from .models import Plan, PlanCode, Shop, Workspace, WorkspaceStatus
 
 SHOP_PAYLOAD_PREFIX = "s_"
 FREE_SLOT_DAYS = 7  # окно, по которому сортируем барберов шопа (D48)
@@ -100,6 +100,26 @@ def remove_barber(actor: TelegramUser, shop: Shop, workspace_id: Any) -> Workspa
     return workspace
 
 
+# D52: в цену тарифа шопа входят 5 мастеров, каждый следующий — +35 000 сум в месяц.
+# Считается по лимиту мастеров, который покупает владелец.
+# shortcut: доплата за мастера — константа, не поле тарифа; вынести в админку, если цена начнёт меняться.
+INCLUDED_BARBERS = 5
+EXTRA_BARBER_PRICE = Decimal(35000)
+
+
+def monthly_price(shop: Shop, base: Decimal | None = None) -> Decimal:
+    """Сколько шоп платит в месяц: цена тарифа + доплата за мастеров сверх пяти."""
+    if base is None:
+        owner = owner_workspace(shop)
+        plan = (
+            owner.plan
+            if owner is not None and owner.plan is not None
+            else Plan.objects.filter(code=PlanCode.SHOP_1).first()
+        )
+        base = plan.price if plan is not None else Decimal(0)
+    return base + EXTRA_BARBER_PRICE * max(shop.max_barbers - INCLUDED_BARBERS, 0)
+
+
 def shop_payload(shop: Shop) -> dict[str, Any]:
     """Шоп для кабинета владельца и админки."""
     return {
@@ -109,6 +129,7 @@ def shop_payload(shop: Shop) -> dict[str, Any]:
         "description": shop.description,
         "address": shop.address,
         "max_barbers": shop.max_barbers,
+        "monthly_price": str(monthly_price(shop)),
         "barbers_count": shop_barbers(shop),
         "notify_summary": shop.notify_summary,
         "notify_other_bookings": shop.notify_other_bookings,

@@ -27,7 +27,7 @@ from apps.reviews.services import public_rating
 from apps.schedule.models import WorkPattern
 from apps.workspaces import shops
 from apps.workspaces.links import has_location, route_url, taxi_url
-from apps.workspaces.models import Plan, Shop, Workspace, WorkspacePhoto, WorkspaceStatus
+from apps.workspaces.models import SHOP_PLAN_CODES, Plan, Shop, Workspace, WorkspacePhoto, WorkspaceStatus
 
 from .texts import TEXTS, WEEKDAYS, pick_language, texts_for
 
@@ -80,6 +80,7 @@ class LandingView(View):
                 "name": plan.name,
                 "price": format_money(plan.price, lang) if plan.price > 0 else "",
                 "has_prepayment": plan.has_prepayment,
+                "is_shop": plan.code in SHOP_PLAN_CODES,
             }
             # Тариф с предоплатой пока не продаём — на сайте его нет (в админке остаётся).
             for plan in Plan.objects.filter(has_prepayment=False).order_by("price", "code")

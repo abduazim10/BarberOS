@@ -17,6 +17,7 @@ import html
 import re
 from dataclasses import dataclass
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
@@ -170,12 +171,17 @@ def _invite_flow(user: TelegramUser, token: str) -> list[Reply]:
             # Сначала телефон; после контакта сценарий продолжится с этой же ссылки.
             _remember_pending(user, INVITE_PAYLOAD_PREFIX + token)
             return [Reply(t("ask_contact_barber", lang), request_contact_button=t("btn_send_contact", lang))]
-        redeem_invite(token, user)
+        workspace = redeem_invite(token, user)
     except InviteError as error:
         _forget_pending(user)
         return [Reply(t(f"invite_{error.reason}", lang))]
     _forget_pending(user)
-    return [Reply(_with_note(t("invite_ok", lang), _cabinet_note(lang)), buttons=_cabinet_buttons(lang))]
+    if workspace.status == WorkspaceStatus.ACTIVE and workspace.active_until:
+        until = workspace.active_until.astimezone(ZoneInfo(workspace.timezone)).strftime("%d.%m.%Y")
+        text = t("invite_ok_trial", lang, until=until)
+    else:
+        text = t("invite_ok", lang)
+    return [Reply(_with_note(text, _cabinet_note(lang)), buttons=_cabinet_buttons(lang))]
 
 
 def _barber_link_flow(user: TelegramUser, slug: str, ctx: BotContext) -> list[Reply]:

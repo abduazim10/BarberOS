@@ -139,6 +139,7 @@
         {% endif %}
         <ul class="plan__list">
           <li>{{ t.plan_includes_all }}</li>
+          {% if plan.is_shop %}<li>{{ t.plan_shop_barbers }}</li>{% endif %}
         </ul>
         {% if connect_url %}<a class="button {% if not plan.has_prepayment %}button--ghost{% endif %}" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
       </article>

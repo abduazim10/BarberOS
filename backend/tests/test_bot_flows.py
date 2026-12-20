@@ -129,10 +129,14 @@ def test_invite_registration_asks_contact_then_creates_cabinet() -> None:
     assert not Workspace.objects.exists()
 
     done = send_own_contact(profile)
-    assert t("invite_ok", "ru") in done[-1].text
+    assert "14 дней бесплатно" in done[-1].text
     workspace = Workspace.objects.get(owner__telegram_id=profile.id)
     assert workspace.slug == "aziz_barber"
-    assert workspace.status == WorkspaceStatus.PENDING_ACTIVATION
+    # пробный период (D51): кабинет сразу активен на 14 дней на тарифе 1
+    assert workspace.status == WorkspaceStatus.ACTIVE and workspace.plan is not None
+    assert workspace.plan.code == "TARIFF_1"
+    assert workspace.active_until is not None
+    assert 13 <= (workspace.active_until - timezone.now()).days <= 14
     assert Invite.objects.get().used_at is not None
 
 

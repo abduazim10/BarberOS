@@ -84,7 +84,7 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
     [at("payment_window", lang), at("minutes", lang, { n: String(barber.payment_window_min) })],
     [at("card", lang), at(barber.has_card ? "yes" : "no", lang)],
   ];
-  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1", "SHOP_2"] : ["TARIFF_1", "TARIFF_2"];
+  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1"] : ["TARIFF_1", "TARIFF_2"]; // в шопах предоплаты пока нет (D53)
   const planOptions = planCodes.map((code) => ({ value: code, label: at(`plan_${code}`, lang) }));
 
   return (
@@ -327,6 +327,7 @@ function ShopCard({ shopId, lang }: { shopId: string; lang: Language }) {
     <div className="card">
       <div style={{ fontWeight: 700 }}>{shop.display_name}</div>
       <div className="hint">{at("shop_barbers_count", lang, { n: String(shop.barbers_count), max: String(shop.max_barbers) })}</div>
+      <div className="hint">{at("shop_monthly_price", lang, { price: formatPrice(shop.monthly_price, lang) })}</div>
       {shop.link && <div className="link-box">{shop.link}</div>}
       <Field label={at("max_barbers", lang)} type="number" min={1} max={100} value={limit} onChange={(event) => setLimit(event.target.value)} />
       <button

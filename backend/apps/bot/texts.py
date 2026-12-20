@@ -88,6 +88,14 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "choose_barber": {"ru": "К кому записаться в этот раз?", "uz": "Bu safar kimga yozilasiz?"},
     # --- Приглашение барбера -----------------------------------------------------
+    "invite_ok_trial": {
+        "ru": "Кабинет мастера создан. <b>14 дней бесплатно</b> — до {until}.\n"
+        "Настройте профиль, услуги и график — и отправляйте ссылку клиентам. "
+        "Чтобы продолжить после пробного периода, свяжитесь с администратором.",
+        "uz": "Barber kabineti yaratildi. <b>14 kun bepul</b> — {until} gacha.\n"
+        "Profil, xizmatlar va ish jadvalini sozlang — va havolani mijozlarga yuboring. "
+        "Sinov muddatidan keyin davom ettirish uchun administratorga murojaat qiling.",
+    },
     "invite_ok": {
         "ru": "Кабинет мастера создан.\n"
         "Администратор активирует его после оплаты подписки. "

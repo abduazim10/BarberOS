@@ -51,6 +51,7 @@ export interface AdminShop {
   slug: string;
   display_name: string;
   max_barbers: number;
+  monthly_price: string;
   barbers_count: number;
   link: string | null;
 }
