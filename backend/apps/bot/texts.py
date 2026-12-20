@@ -410,6 +410,15 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "To‘lov vaqti tugadi, bron bekor qilindi: {service}, {when}. Qaytadan yozilishingiz mumkin.",
     },
     "reason_payment_not_received": {"ru": "оплата не получена", "uz": "to‘lov kelmadi"},
+    "notify_shop_owner_changed": {
+        "ru": "Владелец барбершопа {owner} изменил в вашем кабинете: {area}. Подробности — в кабинете.",
+        "uz": "Barbershop egasi {owner} kabinetingizda o‘zgartirdi: {area}. Batafsil — kabinetda.",
+    },
+    "owner_area_services": {"ru": "услуги", "uz": "xizmatlar"},
+    "owner_area_schedule": {"ru": "график работы", "uz": "ish jadvali"},
+    "owner_area_time_off": {"ru": "выходные", "uz": "dam olish kunlari"},
+    "owner_area_appointments": {"ru": "записи", "uz": "yozilishlar"},
+    "owner_area_clients": {"ru": "клиенты", "uz": "mijozlar"},
     "notify_card_changed": {
         "ru": "Карта для предоплаты изменена: {card}. Если это были не вы — напишите администратору.",
         "uz": "Oldindan to‘lov kartasi o‘zgartirildi: {card}. Agar bu siz bo‘lmasangiz — administratorga yozing.",

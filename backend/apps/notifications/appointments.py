@@ -422,6 +422,29 @@ def card_changed(workspace: Workspace) -> None:
     )
 
 
+def shop_owner_changed(workspace: Workspace, owner: TelegramUser, area: str) -> None:
+    """Мастеру: владелец шопа изменил его услуги, график, выходные или записи (D56).
+
+    Правки одного раздела за 10 минут сливаются в одно сообщение (оно уходит через 2 минуты)."""
+    barber = workspace.owner
+    if barber is None:
+        return
+    now = timezone.now()
+    enqueue(
+        barber,
+        NotificationKind.SHOP_OWNER_CHANGED,
+        t(
+            "notify_shop_owner_changed",
+            barber.language,
+            owner=html.escape(owner.first_name or ""),
+            area=t(f"owner_area_{area}", barber.language),
+        ),
+        send_after=now + timedelta(minutes=2),
+        workspace_id=workspace.id,
+        dedupe_key=f"owner_change:{workspace.id}:{area}:{int(now.timestamp() // 600)}",
+    )
+
+
 # --- Отложенные сообщения -----------------------------------------------------------
 
 

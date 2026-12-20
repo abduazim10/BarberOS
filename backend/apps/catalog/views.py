@@ -20,6 +20,8 @@ from .services import active_services, archive_service, create_service, update_s
 class ServiceListView(BarberScopedMixin, APIView):
     """GET / POST /api/v1/barber/services — список услуг и добавление новой."""
 
+    shop_owner_area = "services"
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:
@@ -34,6 +36,8 @@ class ServiceListView(BarberScopedMixin, APIView):
 
 class ServiceDetailView(BarberScopedMixin, APIView):
     """GET / PATCH / DELETE /api/v1/barber/services/<id>. DELETE переносит услугу в архив."""
+
+    shop_owner_area = "services"
 
     permission_classes = [IsBarber]
 

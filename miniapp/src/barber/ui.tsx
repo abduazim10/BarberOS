@@ -17,10 +17,10 @@ const TABS: { tab: Tab; label: "tab_calendar" | "tab_clients" | "tab_finance" | 
 ];
 
 /** Нижнее меню кабинета. */
-export function TabBar({ active, lang, onChange }: { active: Tab; lang: Language; onChange: (tab: Tab) => void }) {
+export function TabBar({ active, lang, onChange, only }: { active: Tab; lang: Language; onChange: (tab: Tab) => void; only?: Tab[] }) {
   return (
     <nav className="tabbar" aria-label="Кабинет">
-      {TABS.map(({ tab, label, icon }) => (
+      {TABS.filter(({ tab }) => !only || only.includes(tab)).map(({ tab, label, icon }) => (
         <button key={tab} type="button" aria-current={tab === active ? "page" : undefined} onClick={() => onChange(tab)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={icon} />

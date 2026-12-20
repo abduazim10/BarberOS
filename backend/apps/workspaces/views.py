@@ -30,6 +30,9 @@ from .services import get_booking_settings, update_booking_settings, update_prof
 class ProfileView(BarberScopedMixin, APIView):
     """GET / PATCH /api/v1/barber/profile — профиль барбера и место работы."""
 
+    shop_owner_area = "profile"
+    shop_owner_read_only = True
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:

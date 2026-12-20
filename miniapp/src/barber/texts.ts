@@ -59,6 +59,12 @@ const TEXTS = {
     uz: "Mijozlar {clients} · xizmat {completed} · bekor {cancelled} · kelmadi {no_show}",
   },
   shop_left_badge: { ru: "ушёл", uz: "ketgan" },
+  shop_manage: { ru: "Услуги, график и записи", uz: "Xizmatlar, jadval va yozilishlar" },
+  acting_banner: {
+    ru: "Кабинет мастера {name}. Мастер получит уведомление о ваших изменениях.",
+    uz: "{name} kabineti. Barber o‘zgarishlaringiz haqida xabar oladi.",
+  },
+  acting_exit: { ru: "Назад к барбершопу", uz: "Barbershopga qaytish" },
   link_stats: { ru: "Ваша ссылка", uz: "Havolangiz" },
   shop_link_stats: { ru: "Ссылка барбершопа", uz: "Barbershop havolasi" },
   link_opened: { ru: "Открыли", uz: "Ochdi" },

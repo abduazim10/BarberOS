@@ -48,6 +48,8 @@ class BarberAvailabilityView(BarberScopedMixin, APIView):
     """GET /api/v1/barber/availability?service_id=&date_from=&date_to= — свободное время
     по правилам клиента (подсказка для ручной записи)."""
 
+    shop_owner_area = "appointments"
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:
@@ -60,6 +62,8 @@ class BarberAvailabilityView(BarberScopedMixin, APIView):
 class BarberAppointmentListView(BarberScopedMixin, APIView):
     """GET — календарь за период (?date_from=&date_to=, по датам барбера).
     POST — ручная запись клиента (без предоплаты). Поддерживает Idempotency-Key."""
+
+    shop_owner_area = "appointments"
 
     permission_classes = [IsBarber]
 
@@ -97,6 +101,8 @@ class BarberAppointmentListView(BarberScopedMixin, APIView):
 class BarberRescheduleView(BarberScopedMixin, APIView):
     """POST /api/v1/barber/appointments/<id>/reschedule — барбер переносит в любое время."""
 
+    shop_owner_area = "appointments"
+
     permission_classes = [IsBarber]
 
     def post(self, request: Request, appointment_id: UUID) -> Response:
@@ -113,6 +119,8 @@ class BarberRescheduleView(BarberScopedMixin, APIView):
 
 class BarberCancelView(BarberScopedMixin, APIView):
     """POST /api/v1/barber/appointments/<id>/cancel — с обязательной причиной для клиента."""
+
+    shop_owner_area = "appointments"
 
     permission_classes = [IsBarber]
 
@@ -134,6 +142,8 @@ class BarberAttendanceView(BarberScopedMixin, APIView):
     То же действие, что кнопки «Клиент пришёл?» в боте, — для записей, которые не отметили вовремя.
     """
 
+    shop_owner_area = "appointments"
+
     permission_classes = [IsBarber]
 
     def post(self, request: Request, appointment_id: UUID) -> Response:
@@ -150,6 +160,9 @@ class BarberAttendanceView(BarberScopedMixin, APIView):
 
 class ClientHistoryView(BarberScopedMixin, APIView):
     """GET /api/v1/barber/clients/<id>/appointments — история записей клиента и итоги для карточки."""
+
+    shop_owner_area = "clients"
+    shop_owner_read_only = True
 
     permission_classes = [IsBarber]
     HISTORY_LIMIT = 100

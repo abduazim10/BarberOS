@@ -39,6 +39,7 @@ class NotificationKind(models.TextChoices):
     RATING_REQUEST = "rating_request", "Просьба оценить визит (клиенту)"
     SHOP_NEW_APPOINTMENT = "shop_new_appointment", "Запись к мастеру шопа (владельцу шопа)"
     SHOP_SUMMARY = "shop_summary", "Ежедневная сводка барбершопа (владельцу)"
+    SHOP_OWNER_CHANGED = "shop_owner_changed", "Владелец шопа изменил кабинет (мастеру)"
 
 
 class NotificationAction(models.TextChoices):

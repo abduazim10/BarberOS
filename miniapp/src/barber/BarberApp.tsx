@@ -4,9 +4,9 @@
  * Финансы и аналитика — вкладка «Финансы» (раздел 5).
  */
 
-import { useCallback, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 
-import { newIdempotencyKey } from "../api";
+import { newIdempotencyKey, setActingBarber } from "../api";
 import { formatDuration, formatPrice } from "../format";
 import { useScreenDirection } from "../motion";
 import type { Language } from "../types";
@@ -34,9 +34,24 @@ import { Notice, TabBar, type Tab } from "./ui";
 interface Props {
   lang: Language;
   onLanguage: (lang: Language) => void;
+  /** Владелец шопа открыл кабинет своего мастера (D56): только записи, услуги, график, выходные. */
+  acting?: { name: string; onExit: () => void };
 }
 
-export function BarberApp({ lang, onLanguage }: Props) {
+const ACTING_TABS: Tab[] = ["calendar", "services", "more"];
+
+/** Кабинет мастера глазами владельца шопа: все запросы идут с заголовком X-Shop-Barber. */
+function ManageBarber({ workspaceId, name, lang, onLanguage, onExit }: { workspaceId: string; name: string; onExit: () => void } & Omit<Props, "acting">) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setActingBarber(workspaceId);
+    setReady(true);
+    return () => setActingBarber(null);
+  }, [workspaceId]);
+  return ready ? <BarberApp lang={lang} onLanguage={onLanguage} acting={{ name, onExit }} /> : <Skeleton />;
+}
+
+export function BarberApp({ lang, onLanguage, acting }: Props) {
   const profileLoad = useLoad(() => barberApi.profile(), []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tab, setTab] = useState<Tab>("calendar");
@@ -179,7 +194,18 @@ export function BarberApp({ lang, onLanguage }: Props) {
         />
       );
     case "shop":
-      return <ShopScreen tz={tz} lang={lang} refreshKey={refreshKey} onBack={back} onAddExpense={() => open({ name: "shopExpense" })} />;
+      return (
+        <ShopScreen
+          tz={tz}
+          lang={lang}
+          refreshKey={refreshKey}
+          onBack={back}
+          onAddExpense={() => open({ name: "shopExpense" })}
+          onManage={(barber) => open({ name: "manageBarber", workspaceId: barber.workspace_id, displayName: barber.display_name })}
+        />
+      );
+    case "manageBarber":
+      return <ManageBarber workspaceId={step.workspaceId} name={step.displayName} lang={lang} onLanguage={onLanguage} onExit={back} />;
     case "shopExpense":
       return (
         <ExpenseForm
@@ -201,9 +227,15 @@ export function BarberApp({ lang, onLanguage }: Props) {
           <header className="topbar">
             <div className="brand">
               <BrandMark />
-              <span className="topbar__title">{bt(`tab_${tab}`, lang)}</span>
+              <span className="topbar__title">{acting ? acting.name : bt(`tab_${tab}`, lang)}</span>
             </div>
+            {acting && (
+              <button type="button" className="button button--small button--secondary" onClick={acting.onExit}>
+                {bt("acting_exit", lang)}
+              </button>
+            )}
           </header>
+          {acting && <div className="hint" style={{ padding: "0 16px" }}>{bt("acting_banner", lang, { name: acting.name })}</div>}
           {tab === "calendar" && (
             <CalendarTab tz={tz} lang={lang} refreshKey={refreshKey} onOpen={(appointment) => open({ name: "appointment", appointment })} onNew={() => open({ name: "pickClient" })} />
           )}
@@ -215,8 +247,8 @@ export function BarberApp({ lang, onLanguage }: Props) {
           )}
           {tab === "finance" && <FinanceTab tz={tz} lang={lang} refreshKey={refreshKey} onAddExpense={() => open({ name: "expense" })} />}
           {tab === "services" && <ServicesTab lang={lang} refreshKey={refreshKey} onOpen={(service) => open({ name: "service", service })} />}
-          {tab === "more" && <MoreTab profile={current} lang={lang} onLanguage={onLanguage} onOpen={(name) => open({ name })} />}
-          <TabBar active={tab} lang={lang} onChange={setTab} />
+          {tab === "more" && <MoreTab profile={current} lang={lang} onLanguage={onLanguage} onOpen={(name) => open({ name })} acting={Boolean(acting)} />}
+          <TabBar active={tab} lang={lang} onChange={setTab} only={acting ? ACTING_TABS : undefined} />
         </div>
       );
   }

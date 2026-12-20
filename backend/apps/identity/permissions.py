@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import permissions
 from rest_framework.request import Request
 
@@ -42,5 +43,30 @@ class IsBarber(permissions.BasePermission):
                 "Подписка остановлена. Свяжитесь с администратором.",
                 http_status=403,
             )
+        target = request.headers.get(SHOP_BARBER_HEADER)
+        if target:
+            workspace = _shop_member(workspace, target, request, view)
+            request.acting_shop_owner = user  # type: ignore[attr-defined]
         request.workspace = workspace  # type: ignore[attr-defined]
         return True
+
+
+SHOP_BARBER_HEADER = "X-Shop-Barber"
+
+
+def _shop_member(own: Workspace, target: str, request: Request, view: Any) -> Workspace:
+    """Владелец шопа работает в кабинете своего мастера (D56): только на разделах, где view
+    объявил shop_owner_area (услуги, график, выходные, записи), и только своего шопа."""
+    area = getattr(view, "shop_owner_area", None)
+    read_only = getattr(view, "shop_owner_read_only", False)
+    if area is None or (read_only and request.method not in permissions.SAFE_METHODS):
+        raise DomainError("not_allowed_for_owner", "Этот раздел мастер ведёт сам", http_status=403)
+    member = None
+    if own.is_shop_owner:
+        try:
+            member = Workspace.objects.filter(pk=target, shop=own.shop, owner__isnull=False).first()
+        except (ValueError, DjangoValidationError):
+            member = None
+    if member is None or member.pk == own.pk or member.status not in WORKING_STATUSES:
+        raise DomainError("not_found", "Мастер не найден", http_status=404)
+    return member

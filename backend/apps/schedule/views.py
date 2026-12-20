@@ -24,6 +24,8 @@ class WeekScheduleView(BarberScopedMixin, APIView):
                        "break_start": "13:00", "break_end": "14:00"}, ...]}
     """
 
+    shop_owner_area = "schedule"
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:
@@ -38,6 +40,8 @@ class WeekScheduleView(BarberScopedMixin, APIView):
 
 class TimeOffListView(BarberScopedMixin, APIView):
     """GET / POST /api/v1/barber/time-off — выходные и отпуска (GET — с сегодняшнего дня)."""
+
+    shop_owner_area = "time_off"
 
     permission_classes = [IsBarber]
 
@@ -55,6 +59,8 @@ class TimeOffListView(BarberScopedMixin, APIView):
 
 class TimeOffDetailView(BarberScopedMixin, APIView):
     """DELETE /api/v1/barber/time-off/<id>."""
+
+    shop_owner_area = "time_off"
 
     permission_classes = [IsBarber]
 

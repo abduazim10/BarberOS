@@ -34,9 +34,10 @@ interface Props {
   refreshKey: number;
   onBack: () => void;
   onAddExpense: () => void;
+  onManage: (barber: { workspace_id: string; display_name: string }) => void;
 }
 
-export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense }: Props) {
+export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense, onManage }: Props) {
   const [section, setSection] = useState<Section>("summary");
   const [version, setVersion] = useState(0);
   const shopLoad = useLoad(() => barberApi.shop(), [version]);
@@ -54,7 +55,7 @@ export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense }: Props
         {shopLoad.error && <Notice>{describeError(shopLoad.error, lang)}</Notice>}
         {!shop && !shopLoad.error && <Skeleton />}
         {shop && section === "summary" && <Summary tz={tz} lang={lang} refreshKey={refreshKey} onAddExpense={onAddExpense} />}
-        {shop && section === "barbers" && <Barbers shop={shop} lang={lang} onChanged={() => setVersion((value) => value + 1)} />}
+        {shop && section === "barbers" && <Barbers shop={shop} lang={lang} onChanged={() => setVersion((value) => value + 1)} onManage={onManage} />}
         {shop && section === "clients" && <Clients lang={lang} />}
         {shop && section === "settings" && <Settings shop={shop} lang={lang} onSaved={() => setVersion((value) => value + 1)} />}
       </div>
@@ -174,7 +175,17 @@ function Leaders({ report, lang }: { report: ShopReport; lang: Language }) {
 
 // --- Мастера -------------------------------------------------------------------------------
 
-function Barbers({ shop, lang, onChanged }: { shop: Shop; lang: Language; onChanged: () => void }) {
+function Barbers({
+  shop,
+  lang,
+  onChanged,
+  onManage,
+}: {
+  shop: Shop;
+  lang: Language;
+  onChanged: () => void;
+  onManage: Props["onManage"];
+}) {
   const [invite, setInvite] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -206,6 +217,11 @@ function Barbers({ shop, lang, onChanged }: { shop: Shop; lang: Language; onChan
             )}
           </div>
           <div className="hint">@{barber.slug}</div>
+          {!barber.is_owner && barber.status !== "stopped" && (
+            <button type="button" className="button button--small button--secondary" onClick={() => onManage(barber)}>
+              {bt("shop_manage", lang)}
+            </button>
+          )}
           {removing === barber.workspace_id && (
             <>
               <Notice tone="info">{bt("shop_remove_confirm", lang, { name: barber.display_name })}</Notice>

@@ -18,6 +18,12 @@ export class ApiError extends Error {
 }
 
 let token: string | null = null;
+/** Мастер шопа, в чьём кабинете сейчас работает владелец (D56); null — свой кабинет. */
+let actingBarber: string | null = null;
+
+export function setActingBarber(workspaceId: string | null): void {
+  actingBarber = workspaceId;
+}
 
 /** Запрос к API. Экспортирован для модулей кабинета барбера (barber/api.ts). */
 export async function request<T>(
@@ -30,6 +36,7 @@ export async function request<T>(
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+  if (actingBarber && path.startsWith("/api/v1/barber/")) headers["X-Shop-Barber"] = actingBarber;
 
   let response: Response;
   try {

@@ -484,3 +484,74 @@ def test_link_stats_count_opens_registrations_and_bookings(admin, login, client)
     report = login(owner_ws.owner.telegram_id).get("/api/v1/barber/shop/analytics", period).json()
     assert report["shop_link"] == {"opened": 1, "registered": 0, "booked": 0}
     assert next(row for row in report["barbers"] if row["slug"] == member.slug)["link"]["opened"] == 2
+
+
+# --- Владелец управляет мастерами (этап 17, D56) --------------------------------------------
+
+
+def test_owner_manages_member_services_schedule_and_bookings(admin, login) -> None:  # type: ignore[no-untyped-def]
+    from apps.audit.models import AuditEvent
+    from apps.notifications.models import Notification, NotificationKind
+
+    shop, owner_ws = new_shop()
+    member = join(shop)
+    for workspace in (owner_ws, member):
+        Workspace.objects.filter(pk=workspace.pk).update(status=WorkspaceStatus.ACTIVE)
+    assert owner_ws.owner is not None and member.owner is not None
+    owner = login(owner_ws.owner.telegram_id)
+    acting = {"HTTP_X_SHOP_BARBER": str(member.id)}
+
+    # услуги, график и выходные мастера — в его кабинете, не в кабинете владельца
+    service = owner.post(
+        "/api/v1/barber/services", {"name": "Фейд", "price": "80000", "duration_min": 60}, format="json", **acting
+    ).json()
+    week = {"days": [{"weekday": day, "start_time": "10:00", "end_time": "20:00"} for day in range(7)]}
+    assert owner.put("/api/v1/barber/schedule", week, format="json", **acting).status_code == 200
+    day_off = (date.today() + timedelta(days=5)).isoformat()
+    assert (
+        owner.post(
+            "/api/v1/barber/time-off", {"starts_on": day_off, "ends_on": day_off}, format="json", **acting
+        ).status_code
+        == 201
+    )
+    assert [row["name"] for row in login(member.owner.telegram_id).get("/api/v1/barber/services").json()] == ["Фейд"]
+    assert owner.get("/api/v1/barber/services").json() == []
+
+    # запись клиента к мастеру
+    client = owner.post("/api/v1/barber/clients", {"name": "Акмал"}, format="json", **acting).json()
+    start = timezone.localtime(timezone.now() + timedelta(days=2), ZoneInfo(member.timezone)).replace(
+        hour=12, minute=0, second=0, microsecond=0
+    )
+    booked = owner.post(
+        "/api/v1/barber/appointments",
+        {"client_id": client["id"], "service_id": service["id"], "start_at": start.isoformat()},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY="owner-books-member-0001",
+        **acting,
+    )
+    assert booked.status_code == 201, booked.json()
+
+    # мастеру — одно сообщение на раздел; в журнале — кто менял
+    kinds = Notification.objects.filter(recipient=member.owner, kind=NotificationKind.SHOP_OWNER_CHANGED)
+    assert kinds.count() == 5  # услуги, график, выходные, клиенты, записи
+    assert "услуги" in kinds.get(dedupe_key__contains=":services:").text
+    owner.post(
+        "/api/v1/barber/services", {"name": "Борода", "price": "40000", "duration_min": 30}, format="json", **acting
+    )
+    assert kinds.count() == 5  # вторая правка услуг за 10 минут — без нового сообщения
+    assert AuditEvent.objects.filter(workspace_id=member.id, actor_telegram_id=owner_ws.owner.telegram_id).exists()
+
+    # профиль мастера — только чтение; чужой мастер и сам мастер — нельзя
+    assert owner.get("/api/v1/barber/profile", **acting).json()["slug"] == member.slug
+    assert owner.patch("/api/v1/barber/profile", {"display_name": "X"}, format="json", **acting).status_code == 403
+    assert (
+        owner.get("/api/v1/barber/analytics", {"date_from": day_off, "date_to": day_off}, **acting).status_code == 403
+    )
+    other_shop, _ = new_shop()
+    stranger = join(other_shop)
+    assert owner.get("/api/v1/barber/services", HTTP_X_SHOP_BARBER=str(stranger.id)).status_code == 404
+    assert owner.get("/api/v1/barber/services", HTTP_X_SHOP_BARBER="not-a-uuid").status_code == 404
+    assert (
+        login(member.owner.telegram_id).get("/api/v1/barber/services", HTTP_X_SHOP_BARBER=str(owner_ws.id)).status_code
+        == 404
+    )  # мастер не управляет владельцем

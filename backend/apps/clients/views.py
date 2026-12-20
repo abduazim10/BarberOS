@@ -29,6 +29,8 @@ class ClientListView(BarberScopedMixin, APIView):
     """GET /api/v1/barber/clients?q= — база клиентов (поиск по имени и телефону).
     POST — завести клиента вручную (имя, телефон по желанию)."""
 
+    shop_owner_area = "clients"
+
     permission_classes = [IsBarber]
 
     def get(self, request: Request) -> Response:
@@ -49,6 +51,9 @@ class ClientListView(BarberScopedMixin, APIView):
 
 class ClientDetailView(BarberScopedMixin, APIView):
     """GET / PATCH /api/v1/barber/clients/<id> — имя и заметки."""
+
+    shop_owner_area = "clients"
+    shop_owner_read_only = True
 
     permission_classes = [IsBarber]
 

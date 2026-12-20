@@ -21,7 +21,8 @@ export type BarberStep =
   | { name: "profile" }
   | { name: "expense" }
   | { name: "shop" }
-  | { name: "shopExpense" };
+  | { name: "shopExpense" }
+  | { name: "manageBarber"; workspaceId: string; displayName: string };
 
 export type BarberAction = { type: "open"; step: BarberStep } | { type: "back" } | { type: "home" };
 

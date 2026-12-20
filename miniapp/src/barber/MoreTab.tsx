@@ -14,13 +14,20 @@ interface Props {
   lang: Language;
   onLanguage: (lang: Language) => void;
   onOpen: (screen: Screen) => void;
+  /** Владелец шопа в кабинете мастера (D56): только график и выходные. */
+  acting?: boolean;
 }
 
 /** Вкладка «Ещё»: ссылка для клиентов и настройки кабинета. */
-export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
+export function MoreTab({ profile, lang, onLanguage, onOpen, acting = false }: Props) {
   const [copied, setCopied] = useState(false);
-  const link = profile.client_link;
-  const items: { screen: Screen; label: "profile" | "schedule" | "time_off" | "booking_rules" | "reviews" | "shop" }[] = [
+  const link = acting ? null : profile.client_link;
+  type Item = { screen: Screen; label: "profile" | "schedule" | "time_off" | "booking_rules" | "reviews" | "shop" };
+  const actingItems: Item[] = [
+    { screen: "schedule", label: "schedule" },
+    { screen: "timeOff", label: "time_off" },
+  ];
+  const items: Item[] = acting ? actingItems : [
     ...(profile.is_shop_owner ? [{ screen: "shop" as const, label: "shop" as const }] : []),
     { screen: "profile", label: "profile" },
     { screen: "schedule", label: "schedule" },
@@ -36,7 +43,7 @@ export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
           <div className="nav-row__title">{profile.display_name}</div>
           <div className="hint">@{profile.slug}</div>
         </div>
-        <LanguageSwitch lang={lang} onChange={onLanguage} />
+        {!acting && <LanguageSwitch lang={lang} onChange={onLanguage} />}
       </div>
 
       {link && (
@@ -58,8 +65,8 @@ export function MoreTab({ profile, lang, onLanguage, onOpen }: Props) {
           </div>
         </div>
       )}
-      {profile.status === "pending_activation" && <Notice tone="info">{bt("pending_notice", lang)}</Notice>}
-      {profile.plan?.has_prepayment && !profile.card_number && <Notice>{bt("no_card_warning", lang)}</Notice>}
+      {!acting && profile.status === "pending_activation" && <Notice tone="info">{bt("pending_notice", lang)}</Notice>}
+      {!acting && profile.plan?.has_prepayment && !profile.card_number && <Notice>{bt("no_card_warning", lang)}</Notice>}
 
       {items.map(({ screen, label }) => (
         <button key={screen} type="button" className="list-row" onClick={() => onOpen(screen)}>
