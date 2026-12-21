@@ -267,6 +267,11 @@ const TEXTS = {
   discounts: { ru: "Скидки (недополучено)", uz: "Chegirmalar (olinmagan)" },
   booking_rules: { ru: "Правила записи", uz: "Yozilish qoidalari" },
   your_link: { ru: "Ваша ссылка для клиентов", uz: "Mijozlar uchun havolangiz" },
+  your_site_link: { ru: "Ваша страница на сайте", uz: "Saytdagi sahifangiz" },
+  your_site_link_hint: {
+    ru: "Для Instagram и Google: фото, услуги, цены и отзывы, кнопка записи ведёт в бот.",
+    uz: "Instagram va Google uchun: rasmlar, xizmatlar, narxlar va fikrlar, yozilish tugmasi botga olib boradi.",
+  },
   link_after_activation: {
     ru: "Ссылка заработает после активации кабинета.",
     uz: "Havola kabinet faollashtirilgandan keyin ishlaydi.",

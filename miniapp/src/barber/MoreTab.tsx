@@ -18,9 +18,33 @@ interface Props {
   acting?: boolean;
 }
 
+/** Ссылка с кнопками «Поделиться» и «Скопировать». */
+function LinkShare({ title, hint, link, inactive, lang }: { title: string; hint?: string; link: string; inactive: boolean; lang: Language }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="card">
+      <div style={{ fontWeight: 700 }}>{title}</div>
+      {hint && <div className="hint">{hint}</div>}
+      <div className="link-box">{link}</div>
+      {inactive && <div className="hint">{bt("link_after_activation", lang)}</div>}
+      <div className="actions">
+        <button type="button" className="button button--small" onClick={() => openExternalLink(`https://t.me/share/url?url=${encodeURIComponent(link)}`)}>
+          {bt("share", lang)}
+        </button>
+        <button
+          type="button"
+          className="button button--small button--secondary"
+          onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
+        >
+          {copied ? bt("copied", lang) : bt("copy", lang)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Вкладка «Ещё»: ссылка для клиентов и настройки кабинета. */
 export function MoreTab({ profile, lang, onLanguage, onOpen, acting = false }: Props) {
-  const [copied, setCopied] = useState(false);
   const link = acting ? null : profile.client_link;
   type Item = { screen: Screen; label: "profile" | "schedule" | "time_off" | "promos" | "booking_rules" | "reviews" | "shop" };
   const actingItems: Item[] = [
@@ -48,24 +72,16 @@ export function MoreTab({ profile, lang, onLanguage, onOpen, acting = false }: P
         {!acting && <LanguageSwitch lang={lang} onChange={onLanguage} />}
       </div>
 
-      {link && (
-        <div className="card">
-          <div style={{ fontWeight: 700 }}>{bt("your_link", lang)}</div>
-          <div className="link-box">{link}</div>
-          {profile.status !== "active" && <div className="hint">{bt("link_after_activation", lang)}</div>}
-          <div className="actions">
-            <button type="button" className="button button--small" onClick={() => openExternalLink(`https://t.me/share/url?url=${encodeURIComponent(link)}`)}>
-              {bt("share", lang)}
-            </button>
-            <button
-              type="button"
-              className="button button--small button--secondary"
-              onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
-            >
-              {copied ? bt("copied", lang) : bt("copy", lang)}
-            </button>
-          </div>
-        </div>
+      {link && <LinkShare title={bt("your_link", lang)} link={link} inactive={profile.status !== "active"} lang={lang} />}
+      {!acting && (
+        // Сайт и Mini App открываются с одного адреса, поэтому страница барбера — <адрес>/<имя ссылки>.
+        <LinkShare
+          title={bt("your_site_link", lang)}
+          hint={bt("your_site_link_hint", lang)}
+          link={`${window.location.origin}/${profile.slug}`}
+          inactive={profile.status !== "active"}
+          lang={lang}
+        />
       )}
       {!acting && profile.status === "pending_activation" && <Notice tone="info">{bt("pending_notice", lang)}</Notice>}
       {!acting && profile.plan?.has_prepayment && !profile.card_number && <Notice>{bt("no_card_warning", lang)}</Notice>}
