@@ -62,6 +62,18 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   const back = useCallback(() => dispatch({ type: "back" }), []);
+  // После сохранения или отправки — на главную кабинета (календарь) с коротким подтверждением.
+  const [flash, setFlash] = useState<string | null>(null);
+  const finish = useCallback((message: string) => {
+    setFlash(message);
+    setTab("calendar");
+    dispatch({ type: "home" });
+  }, []);
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
   const open = (step: BarberStep) => dispatch({ type: "open", step });
   useScreenDirection(stack.map((item) => item.name));
 
@@ -170,21 +182,17 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
         <ScheduleScreen
           lang={lang}
           onBack={back}
-          onSaved={() => {
-            // После сохранения графика — на главную кабинета (календарь).
-            setTab("calendar");
-            dispatch({ type: "home" });
-          }}
+          onSaved={() => finish(bt("done_schedule", lang))}
         />
       );
     case "timeOff":
-      return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
+      return <TimeOffScreen tz={tz} lang={lang} onBack={back} onDone={() => finish(bt("done_time_off", lang))} />;
     case "promos":
-      return <PromosScreen tz={tz} lang={lang} onBack={back} />;
+      return <PromosScreen tz={tz} lang={lang} onBack={back} onDone={() => finish(bt("done_promo", lang))} />;
     case "broadcast":
-      return <BroadcastScreen tz={tz} lang={lang} onBack={back} />;
+      return <BroadcastScreen tz={tz} lang={lang} onBack={back} onDone={(n) => finish(bt("broadcast_sent", lang, { n: String(n) }))} />;
     case "rules":
-      return <BookingRulesScreen lang={lang} onBack={back} />;
+      return <BookingRulesScreen lang={lang} onBack={back} onDone={() => finish(bt("done_rules", lang))} />;
     case "reviews":
       return <ReviewsScreen tz={tz} lang={lang} onBack={back} />;
     case "expense":
@@ -207,6 +215,7 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
           refreshKey={refreshKey}
           onBack={back}
           onAddExpense={() => open({ name: "shopExpense" })}
+          onDone={() => finish(bt("done_shop", lang))}
           onManage={(barber) => open({ name: "manageBarber", workspaceId: barber.workspace_id, displayName: barber.display_name })}
         />
       );
@@ -226,7 +235,17 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
         />
       );
     case "profile":
-      return <ProfileScreen profile={current} lang={lang} onBack={back} onSaved={setProfile} />;
+      return (
+        <ProfileScreen
+          profile={current}
+          lang={lang}
+          onBack={back}
+          onSaved={(updated) => {
+            setProfile(updated);
+            finish(bt("done_profile", lang));
+          }}
+        />
+      );
     case "tabs":
       return (
         <div className="screen screen--tabs">
@@ -242,6 +261,11 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
             )}
           </header>
           {acting && <div className="hint" style={{ padding: "0 16px" }}>{bt("acting_banner", lang, { name: acting.name })}</div>}
+          {flash && (
+            <div style={{ padding: "0 16px" }} role="status">
+              <Notice tone="info">{flash}</Notice>
+            </div>
+          )}
           {tab === "calendar" && (
             <CalendarTab tz={tz} lang={lang} refreshKey={refreshKey} onOpen={(appointment) => open({ name: "appointment", appointment })} onNew={() => open({ name: "pickClient" })} />
           )}

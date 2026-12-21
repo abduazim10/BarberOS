@@ -128,7 +128,7 @@ export function ScheduleScreen({ lang, onBack, onSaved }: { lang: Language; onBa
 
 // --- Выходные и отпуска ---------------------------------------------------------------
 
-export function TimeOffScreen({ tz, lang, onBack }: { tz: string; lang: Language; onBack: () => void }) {
+export function TimeOffScreen({ tz, lang, onBack, onDone }: { tz: string; lang: Language; onBack: () => void; onDone: () => void }) {
   const today = todayIn(tz);
   const [refresh, setRefresh] = useState(0);
   const { data, error: loadError } = useLoad(() => barberApi.timeOff(), [refresh]);
@@ -198,7 +198,7 @@ export function TimeOffScreen({ tz, lang, onBack }: { tz: string; lang: Language
           )}
           <button type="button" className="button button--small" disabled={busy || !from || !to} onClick={() => run(async () => {
             await barberApi.addTimeOff({ starts_on: from, ends_on: to, note: note.trim() });
-            setNote("");
+            onDone();
           })}>
             {bt("add_time_off", lang)}
           </button>
@@ -219,7 +219,7 @@ function leadLabel(minutes: number, lang: Language): string {
   return bt("hours_short", lang, { h: String(minutes / 60) });
 }
 
-export function BookingRulesScreen({ lang, onBack }: { lang: Language; onBack: () => void }) {
+export function BookingRulesScreen({ lang, onBack, onDone }: { lang: Language; onBack: () => void; onDone: () => void }) {
   const { data, error: loadError } = useLoad(() => barberApi.bookingSettings(), []);
   const [form, setForm] = useState<BookingSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -235,8 +235,8 @@ export function BookingRulesScreen({ lang, onBack }: { lang: Language; onBack: (
     setBusy(true);
     setError(null);
     try {
-      setForm(await barberApi.updateBookingSettings(form));
-      setSaved(true);
+      await barberApi.updateBookingSettings(form);
+      onDone();
     } catch (caught) {
       setError(caught);
     } finally {

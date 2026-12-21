@@ -67,7 +67,6 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         card_holder: form.card_holder.trim(),
       });
       onSaved(updated);
-      setSaved(true);
     });
 
   return (

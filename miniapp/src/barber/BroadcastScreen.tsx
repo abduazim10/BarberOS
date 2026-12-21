@@ -11,16 +11,14 @@ import { describeError } from "./errors";
 import { bt } from "./texts";
 import { Field, Notice, Segmented, TextArea } from "./ui";
 
-export function BroadcastScreen({ tz, lang, onBack }: { tz: string; lang: Language; onBack: () => void }) {
-  const [refresh, setRefresh] = useState(0);
-  const info = useLoad(() => barberApi.broadcasts(), [refresh]);
+export function BroadcastScreen({ tz, lang, onBack, onDone }: { tz: string; lang: Language; onBack: () => void; onDone: (recipients: number) => void }) {
+  const info = useLoad(() => barberApi.broadcasts(), []);
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"all" | "selected">("all");
   const [query, setQuery] = useState("");
   const clients = useLoad(() => (mode === "selected" ? barberApi.clients(query) : Promise.resolve(null)), [mode, query]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const left = info.data?.left_today ?? 0;
@@ -31,10 +29,7 @@ export function BroadcastScreen({ tz, lang, onBack }: { tz: string; lang: Langua
     setError(null);
     try {
       const result = await barberApi.sendBroadcast(text.trim(), mode === "selected" ? [...selected] : undefined);
-      setSent(result.recipients);
-      setText("");
-      setSelected(new Set());
-      setRefresh((value) => value + 1);
+      onDone(result.recipients);
     } catch (caught) {
       setError(caught);
     } finally {
@@ -62,7 +57,6 @@ export function BroadcastScreen({ tz, lang, onBack }: { tz: string; lang: Langua
             {bt("broadcast_hint", lang, { reachable: String(info.data.reachable), left: String(left) })}
           </div>
         )}
-        {sent !== null && <Notice tone="info">{bt("broadcast_sent", lang, { n: String(sent) })}</Notice>}
 
         <div className="card">
           <TextArea label={bt("broadcast_text", lang)} value={text} maxLength={2000} onChange={setText} />

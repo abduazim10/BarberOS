@@ -35,9 +35,11 @@ interface Props {
   onBack: () => void;
   onAddExpense: () => void;
   onManage: (barber: { workspace_id: string; display_name: string }) => void;
+  /** Настройки шопа сохранены — кабинет возвращает на главную. */
+  onDone: () => void;
 }
 
-export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense, onManage }: Props) {
+export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense, onManage, onDone }: Props) {
   const [section, setSection] = useState<Section>("summary");
   const [version, setVersion] = useState(0);
   const shopLoad = useLoad(() => barberApi.shop(), [version]);
@@ -57,7 +59,7 @@ export function ShopScreen({ tz, lang, refreshKey, onBack, onAddExpense, onManag
         {shop && section === "summary" && <Summary tz={tz} lang={lang} refreshKey={refreshKey} onAddExpense={onAddExpense} />}
         {shop && section === "barbers" && <Barbers shop={shop} lang={lang} onChanged={() => setVersion((value) => value + 1)} onManage={onManage} />}
         {shop && section === "clients" && <Clients lang={lang} />}
-        {shop && section === "settings" && <Settings shop={shop} lang={lang} onSaved={() => setVersion((value) => value + 1)} />}
+        {shop && section === "settings" && <Settings shop={shop} lang={lang} onSaved={onDone} />}
       </div>
     </div>
   );
@@ -468,7 +470,6 @@ function Details({ shop, lang, onSaved }: { shop: Shop; lang: Language; onSaved:
     setError(null);
     try {
       await barberApi.updateShop({ ...form, slug: form.slug.trim().toLowerCase() });
-      setSaved(true);
       onSaved();
     } catch (caught) {
       setError(caught);

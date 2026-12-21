@@ -12,7 +12,7 @@ import { bt } from "./texts";
 import type { DiscountKind, Promo } from "./types";
 import { Field, Notice, Segmented, Toggle } from "./ui";
 
-export function PromosScreen({ tz, lang, onBack }: { tz: string; lang: Language; onBack: () => void }) {
+export function PromosScreen({ tz, lang, onBack, onDone }: { tz: string; lang: Language; onBack: () => void; onDone: () => void }) {
   const today = todayIn(tz);
   const [refresh, setRefresh] = useState(0);
   const promos = useLoad(() => barberApi.promos(), [refresh]);
@@ -123,7 +123,7 @@ export function PromosScreen({ tz, lang, onBack }: { tz: string; lang: Language;
                   starts_on: form.starts_on || null,
                   ends_on: form.ends_on || null,
                 });
-                setForm({ ...form, title: "", code: "", value: "" });
+                onDone();
               })
             }
           >
