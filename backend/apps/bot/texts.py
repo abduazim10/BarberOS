@@ -419,6 +419,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "owner_area_time_off": {"ru": "выходные", "uz": "dam olish kunlari"},
     "owner_area_appointments": {"ru": "записи", "uz": "yozilishlar"},
     "owner_area_clients": {"ru": "клиенты", "uz": "mijozlar"},
+    "owner_area_promos": {"ru": "скидки и промокоды", "uz": "chegirmalar va promokodlar"},
     "notify_card_changed": {
         "ru": "Карта для предоплаты изменена: {card}. Если это были не вы — напишите администратору.",
         "uz": "Oldindan to‘lov kartasi o‘zgartirildi: {card}. Agar bu siz bo‘lmasangiz — administratorga yozing.",

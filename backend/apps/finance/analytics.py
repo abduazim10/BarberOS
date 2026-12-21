@@ -72,6 +72,8 @@ def compute(workspace: Workspace, first_day: date, last_day: date) -> dict[str, 
         **money,
         "appointments": _status_counts(appointments),
         "average_check": _average_check(completed, money_by_appointment),
+        # Скидки и промокоды завершённых визитов — недополученный доход (D58).
+        "discounts": _money_str(sum((item.discount for item in completed), ZERO)),
         "clients": _clients(period, completed),
         "load": _load(period),
         "top_services": _top_services(completed, money_by_appointment),

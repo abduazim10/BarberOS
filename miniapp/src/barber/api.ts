@@ -14,6 +14,7 @@ import type {
   Operation,
   Page,
   PayType,
+  Promo,
   Photo,
   Profile,
   Shop,
@@ -44,6 +45,10 @@ export const barberApi = {
   // График, выходные, правила записи
   schedule: () => request<{ days: WorkDay[] }>("GET", `${BASE}/schedule`),
   saveSchedule: (days: WorkDay[]) => request<{ days: WorkDay[] }>("PUT", `${BASE}/schedule`, { body: { days } }),
+  promos: () => request<Promo[]>("GET", `${BASE}/promos`),
+  addPromo: (data: Omit<Promo, "id" | "is_active">) => request<Promo>("POST", `${BASE}/promos`, { body: data }),
+  updatePromo: (id: string, changes: Partial<Promo>) => request<Promo>("PATCH", `${BASE}/promos/${id}`, { body: changes }),
+  deletePromo: (id: string) => request<void>("DELETE", `${BASE}/promos/${id}`),
   timeOff: () => request<TimeOff[]>("GET", `${BASE}/time-off`),
   addTimeOff: (data: Omit<TimeOff, "id">) => request<TimeOff>("POST", `${BASE}/time-off`, { body: data }),
   deleteTimeOff: (id: string) => request<void>("DELETE", `${BASE}/time-off/${id}`),

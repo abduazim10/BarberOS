@@ -17,7 +17,7 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from django.utils import timezone
 
 from apps.booking.models import Appointment, Party
-from apps.catalog.models import Service
+from apps.catalog.models import Promo, Service
 from apps.clients.models import Client
 from apps.core import tenant
 from apps.finance.models import Expense
@@ -82,6 +82,7 @@ def test_barber_cannot_reach_another_barbers_objects_anywhere(login, make_user, 
             "appointment_id": appointment.id,
             "client_id": client.id,
             "service_id": service.id,
+            "promo_id": Promo.objects.create(title="Скидка", kind="percent", value=10).id,
             "photo_id": WorkspacePhoto.objects.create(image="workspaces/x/photo.jpg").id,
             "time_off_id": TimeOff.objects.create(
                 starts_on=date.today() + timedelta(days=30), ends_on=date.today() + timedelta(days=30)
@@ -116,6 +117,7 @@ def _snapshot(workspace_id: UUID) -> dict[str, object]:
             "photos": WorkspacePhoto.objects.count(),
             "time_off": TimeOff.objects.count(),
             "expenses": Expense.objects.count(),
+            "promos": tuple(Promo.objects.values_list("title", "value", "is_active")),
         }
 
 

@@ -26,6 +26,7 @@ export function ConfirmScreen({ barber, service, start, reschedule, lang, onBack
   const idempotencyKey = useMemo(newIdempotencyKey, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [promoCode, setPromoCode] = useState("");
   const tz = barber.timezone;
 
   async function submit() {
@@ -34,7 +35,7 @@ export function ConfirmScreen({ barber, service, start, reschedule, lang, onBack
     try {
       const appointment = reschedule
         ? await api.reschedule(reschedule.id, start)
-        : await api.book(barber.slug, service.id, start, idempotencyKey);
+        : await api.book(barber.slug, service.id, start, idempotencyKey, promoCode);
       vibrate("success");
       onDone(appointment);
     } catch (caught) {
@@ -69,6 +70,22 @@ export function ConfirmScreen({ barber, service, start, reschedule, lang, onBack
           ))}
         </div>
         {prepayment && <div className="notice notice--info">{t("prepayment_hint", lang)}</div>}
+        {!reschedule && (
+          <label className="field">
+            <span className="field__label">{t("promo_code", lang)}</span>
+            <input
+              className="field__input"
+              value={promoCode}
+              maxLength={32}
+              autoCapitalize="characters"
+              onChange={(event) => {
+                setPromoCode(event.target.value);
+                if (error?.code.startsWith("promo_")) setError(null);
+              }}
+            />
+          </label>
+        )}
+        {!reschedule && (service.sale_price || promoCode) && <p className="hint">{t("discount_hint", lang)}</p>}
         <p className="hint">{t("rules_hint", lang)}</p>
         {error && (
           <div className="notice" role="alert">

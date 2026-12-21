@@ -109,9 +109,9 @@ export const api = {
     });
   },
 
-  book(slug: string, serviceId: string, startAt: string, idempotencyKey: string): Promise<MyAppointment> {
+  book(slug: string, serviceId: string, startAt: string, idempotencyKey: string, promoCode = ""): Promise<MyAppointment> {
     return request("POST", `/api/v1/client/barbers/${encodeURIComponent(slug)}/appointments`, {
-      body: { service_id: serviceId, start_at: startAt },
+      body: { service_id: serviceId, start_at: startAt, promo_code: promoCode },
       idempotencyKey,
     });
   },

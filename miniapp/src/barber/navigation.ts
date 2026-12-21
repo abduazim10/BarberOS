@@ -16,6 +16,7 @@ export type BarberStep =
   | { name: "service"; service: BarberService | null }
   | { name: "schedule" }
   | { name: "timeOff" }
+  | { name: "promos" }
   | { name: "rules" }
   | { name: "reviews" }
   | { name: "profile" }

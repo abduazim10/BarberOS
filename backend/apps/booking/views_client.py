@@ -6,8 +6,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -19,6 +22,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.bot.payment_actions import start_waiting_for_receipt
+from apps.catalog import promos
 from apps.catalog.models import Service
 from apps.catalog.services import active_services
 from apps.clients.services import get_or_create_client_card
@@ -69,6 +73,10 @@ def _bookable_barber(slug: str) -> Workspace:
     return workspace
 
 
+def _money_or_none(value: Decimal | None) -> str | None:
+    return None if value is None else str(value)
+
+
 class BarberCardView(APIView):
     """GET /api/v1/client/barbers/<slug> — профиль, место, фото и услуги барбера."""
 
@@ -78,12 +86,15 @@ class BarberCardView(APIView):
         workspace = _bookable_barber(slug)
         with tenant.tenant_context(workspace.id):
             photos = [photo.image.url for photo in WorkspacePhoto.objects.all()]
+            today = datetime.now(ZoneInfo(workspace.timezone)).date()
             services = [
                 {
                     "id": str(service.id),
                     "name": service.name,
                     "description": service.description,
                     "price": str(service.price),
+                    # Цена со скидкой без промокода на сегодня (D58); None — скидки нет.
+                    "sale_price": _money_or_none(promos.sale_price(service, today)),
                     "duration_min": service.duration_min,
                     # Сумма предоплаты считается на сервере; None — предоплата не нужна
                     # (тариф 1, карта не указана или у услуги нет правила, раздел 3.5).
@@ -193,6 +204,7 @@ class ClientBookView(APIView):
                 start_at=serializer.validated_data["start_at"],
                 by=Party.CLIENT,
                 actor_telegram_id=user.telegram_id,
+                promo_code=serializer.validated_data["promo_code"],
             )
         data = MyAppointmentSerializer(appointment, context={"workspaces": {workspace.id: workspace}}).data
         return Response(data, status=status.HTTP_201_CREATED)

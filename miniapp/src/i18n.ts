@@ -88,6 +88,15 @@ const TEXTS = {
   field_date: { ru: "Дата", uz: "Sana" },
   field_time: { ru: "Время", uz: "Vaqt" },
   field_price: { ru: "Стоимость", uz: "Narxi" },
+  promo_code: { ru: "Промокод, если есть", uz: "Promokod, agar bo‘lsa" },
+  sale_today: { ru: "Сегодня {price}", uz: "Bugun {price}" },
+  price_with_discount: { ru: "{price} · скидка {discount}", uz: "{price} · chegirma {discount}" },
+  discount_hint: {
+    ru: "Скидки мастера учитываются при записи — итоговая цена будет на следующем экране.",
+    uz: "Barber chegirmalari yozilishda hisoblanadi — yakuniy narx keyingi ekranda.",
+  },
+  error_promo_invalid: { ru: "Промокод не найден или сейчас не действует", uz: "Promokod topilmadi yoki hozir amal qilmaydi" },
+  error_promo_used: { ru: "Этот промокод вы уже использовали", uz: "Bu promokoddan allaqachon foydalangansiz" },
   phone_confirmed: { ru: "Номер подтверждён Telegram", uz: "Raqam Telegram orqali tasdiqlangan" },
   confirm_reschedule: { ru: "Перенести запись", uz: "Yozuvni ko‘chirish" },
 
@@ -171,6 +180,8 @@ export function errorText(code: string, serverMessage: string, lang: Language): 
     network: "error_network",
     hold_expired: "error_hold_expired",
     receipt_already_sent: "review_hint",
+    promo_invalid: "error_promo_invalid",
+    promo_used: "error_promo_used",
   };
   const key = known[code];
   if (key) return t(key, lang);

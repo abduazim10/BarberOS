@@ -19,6 +19,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.catalog import promos
 from apps.catalog.models import Service
 from apps.clients.models import Client
 from apps.core.exceptions import DomainError
@@ -117,6 +118,7 @@ def create_appointment(
     start_at: datetime,
     by: Party,
     actor_telegram_id: int | None,
+    promo_code: str = "",
 ) -> Appointment:
     if service.archived_at is not None or not service.is_active:
         raise DomainError("service_unavailable", "Эта услуга сейчас недоступна для записи")
@@ -128,11 +130,18 @@ def create_appointment(
         blocked_from, blocked_to = timing.blocked(start_at)
         # Предоплата — только когда записывается сам клиент, у барбера тариф 2 и указана карта (3.5, п. 8).
         prepayment = payments.prepayment_for(service) if by == Party.CLIENT and workspace.has_prepayment else None
+        visit_day = visit_start.astimezone(ZoneInfo(workspace.timezone)).date()
+        promo, discount = promos.best(service, visit_day, promo_code, client.id)
+        price = service.price - discount
+        if prepayment is not None:
+            prepayment = min(prepayment, price) or None  # предоплата не больше цены со скидкой
         appointment = Appointment(
             client=client,
             service=service,
             service_name=service.name,
-            price=service.price,
+            price=price,
+            discount=discount,
+            promo=promo,
             duration_min=service.duration_min,
             start_at=visit_start,
             end_at=visit_end,

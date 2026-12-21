@@ -33,6 +33,8 @@ export interface Service {
   name: string;
   description: string;
   price: string;
+  /** Цена со скидкой без промокода сегодня (D58); null — скидки нет. */
+  sale_price: string | null;
   duration_min: number;
   /** Сколько внести заранее (тариф 2); null — предоплата не нужна. Считает сервер. */
   prepayment_amount: string | null;
@@ -95,7 +97,9 @@ export interface MyAppointment {
   barber: { slug: string; display_name: string; timezone: string };
   service_id: string;
   service_name: string;
+  /** Уже со скидкой; discount — сколько скинули (D58). */
   price: string;
+  discount: string;
   duration_min: number;
   start_at: string;
   end_at: string;

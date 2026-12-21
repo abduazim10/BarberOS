@@ -8,12 +8,13 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import record_event
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 from apps.workspaces.barber_api import BarberScopedMixin
 
-from .models import Service
-from .serializers import ServiceSerializer
+from .models import Promo, Service
+from .serializers import PromoSerializer, ServiceSerializer
 from .services import active_services, archive_service, create_service, update_service
 
 
@@ -58,3 +59,51 @@ class ServiceDetailView(BarberScopedMixin, APIView):
     def _get(self, service_id: UUID) -> Service:
         # Только услуги этого барбера (менеджер + RLS): чужой ID → 404.
         return get_object_or_404(active_services(), pk=service_id)
+
+
+class PromoListView(BarberScopedMixin, APIView):
+    """GET / POST /api/v1/barber/promos — скидки и промокоды (D58)."""
+
+    shop_owner_area = "promos"
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        return Response(PromoSerializer(Promo.objects.all(), many=True).data)
+
+    def post(self, request: Request) -> Response:
+        serializer = PromoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        promo = serializer.save()
+        _audit_promo(request, promo, "promo.created")
+        return Response(PromoSerializer(promo).data, status=status.HTTP_201_CREATED)
+
+
+class PromoDetailView(BarberScopedMixin, APIView):
+    """PATCH / DELETE /api/v1/barber/promos/<id>. Удалённая скидка в прошлых записях остаётся суммой."""
+
+    shop_owner_area = "promos"
+    permission_classes = [IsBarber]
+
+    def patch(self, request: Request, promo_id: UUID) -> Response:
+        serializer = PromoSerializer(get_object_or_404(Promo, pk=promo_id), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        promo = serializer.save()
+        _audit_promo(request, promo, "promo.updated")
+        return Response(PromoSerializer(promo).data)
+
+    def delete(self, request: Request, promo_id: UUID) -> Response:
+        promo = get_object_or_404(Promo, pk=promo_id)
+        _audit_promo(request, promo, "promo.deleted")
+        promo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _audit_promo(request: Request, promo: Promo, action: str) -> None:
+    record_event(
+        action=action,
+        actor_telegram_id=request_user(request).telegram_id,
+        workspace_id=promo.workspace_id,
+        object_type="promo",
+        object_id=str(promo.id),
+        details={"title": promo.title, "code": promo.code, "kind": promo.kind, "value": promo.value},
+    )

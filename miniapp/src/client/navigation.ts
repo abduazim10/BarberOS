@@ -34,6 +34,7 @@ export function serviceOfAppointment(appointment: MyAppointment): Service {
     name: appointment.service_name,
     description: "",
     price: appointment.price,
+    sale_price: null, // цена со скидкой уже в записи
     duration_min: appointment.duration_min,
     prepayment_amount: null, // при переносе предоплата остаётся за записью
   };

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db import models
+from django.db.models.functions import Lower
 
 from apps.core.models import TenantModel
 
@@ -64,3 +65,40 @@ class Service(TenantModel):
 
     def __str__(self) -> str:
         return f"Service({self.name})"
+
+
+class DiscountKind(models.TextChoices):
+    PERCENT = "percent", "Процент"
+    FIXED = "fixed", "Сумма"
+
+
+class Promo(TenantModel):
+    """Скидка или промокод барбера (D58). Без кода — действует на все записи в свои даты;
+    с кодом — только если клиент ввёл код, и один раз на клиента.
+
+    В шопе владелец заводит их в кабинете мастера (D56)."""
+
+    title = models.CharField(max_length=128)
+    code = models.CharField(max_length=32, blank=True)
+    kind = models.CharField(max_length=8, choices=DiscountKind.choices)
+    value = models.DecimalField(max_digits=14, decimal_places=2)
+    # Пусто — на все услуги.
+    service = models.ForeignKey(Service, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    starts_on = models.DateField(null=True, blank=True)
+    ends_on = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(value__gt=0), name="promo_value_positive"),
+            models.CheckConstraint(
+                condition=~models.Q(kind="percent") | models.Q(value__lte=100), name="promo_percent_max"
+            ),
+            models.UniqueConstraint(
+                "workspace", Lower("code"), condition=~models.Q(code=""), name="promo_code_unique_ci"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Promo({self.title})"

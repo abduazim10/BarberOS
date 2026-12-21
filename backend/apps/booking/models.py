@@ -76,7 +76,10 @@ class Appointment(TenantModel):
     client = models.ForeignKey("clients.Client", on_delete=models.PROTECT, related_name="+")
     service = models.ForeignKey("catalog.Service", on_delete=models.PROTECT, related_name="+")
     service_name = models.CharField(max_length=128)
-    price = models.DecimalField(max_digits=14, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)  # уже со скидкой
+    # Скидка или промокод при записи (D58): price = цена услуги − discount.
+    discount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    promo = models.ForeignKey("catalog.Promo", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     duration_min = models.PositiveSmallIntegerField()
     start_at = models.DateTimeField()
     end_at = models.DateTimeField()

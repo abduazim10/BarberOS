@@ -143,6 +143,7 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
             value={minus(data.refunds.amount)}
           />
           <Row label={bt("expenses", lang)} value={minus(data.expenses)} />
+          {Number(data.discounts) > 0 && <Row label={bt("discounts", lang)} value={money(data.discounts)} />}
           <Row label={bt("profit", lang)} value={money(data.profit)} strong />
         </div>
       </div>

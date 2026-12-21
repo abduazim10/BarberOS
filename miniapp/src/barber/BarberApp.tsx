@@ -23,6 +23,7 @@ import { FinanceTab } from "./FinanceTab";
 import { MoreTab } from "./MoreTab";
 import { barberNavigate, type BarberStep } from "./navigation";
 import { ProfileScreen } from "./ProfileScreen";
+import { PromosScreen } from "./PromosScreen";
 import { ServiceForm, ServicesTab } from "./ServicesTab";
 import { ShopScreen } from "./ShopScreen";
 import { BookingRulesScreen, ReviewsScreen, ScheduleScreen, TimeOffScreen } from "./SettingsScreens";
@@ -177,6 +178,8 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
       );
     case "timeOff":
       return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
+    case "promos":
+      return <PromosScreen tz={tz} lang={lang} onBack={back} />;
     case "rules":
       return <BookingRulesScreen lang={lang} onBack={back} />;
     case "reviews":

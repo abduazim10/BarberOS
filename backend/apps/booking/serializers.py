@@ -97,6 +97,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "service_id",
             "service_name",
             "price",
+            "discount",
             "duration_min",
             "start_at",
             "end_at",
@@ -147,6 +148,7 @@ class MyAppointmentSerializer(serializers.ModelSerializer):
             "service_id",  # нужен Mini App, чтобы подобрать новое время при переносе
             "service_name",
             "price",
+            "discount",
             "duration_min",
             "start_at",
             "end_at",
@@ -183,6 +185,7 @@ class BarberCreateAppointmentSerializer(serializers.Serializer):
 class ClientCreateAppointmentSerializer(serializers.Serializer):
     service_id = serializers.UUIDField()
     start_at = AwareDateTimeField()
+    promo_code = serializers.CharField(max_length=32, required=False, allow_blank=True, default="")
 
 
 class RescheduleSerializer(serializers.Serializer):

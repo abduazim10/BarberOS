@@ -1,4 +1,4 @@
-import { dayOf, dayTitle, timeRange, todayIn } from "../format";
+import { dayOf, dayTitle, formatPrice, timeRange, todayIn } from "../format";
 import { t } from "../i18n";
 import type { Language, MyAppointment } from "../types";
 import { CheckIcon } from "../ui";
@@ -25,6 +25,11 @@ export function DoneScreen({ appointment, rescheduled, lang, onMyAppointments, o
         </div>
         <div className="muted">
           {appointment.service_name} · {appointment.barber.display_name}
+        </div>
+        <div className="muted">
+          {Number(appointment.discount) > 0
+            ? t("price_with_discount", lang, { price: formatPrice(appointment.price, lang), discount: formatPrice(appointment.discount, lang) })
+            : formatPrice(appointment.price, lang)}
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

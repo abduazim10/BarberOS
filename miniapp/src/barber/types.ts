@@ -47,6 +47,20 @@ export interface LinkStats {
   booked: number;
 }
 
+export type DiscountKind = "percent" | "fixed";
+
+export interface Promo {
+  id: string;
+  title: string;
+  code: string;
+  kind: DiscountKind;
+  value: string;
+  service: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  is_active: boolean;
+}
+
 export interface ShopBarberStats {
   workspace_id: string;
   display_name: string;
@@ -233,6 +247,8 @@ export interface Analytics {
     upcoming: number;
   };
   average_check: string;
+  /** Скидки и промокоды завершённых визитов — недополученный доход (D58). */
+  discounts: string;
   clients: { new: number; returning: number };
   load: { booked_minutes: number; working_minutes: number; percent: number };
   top_services: { by_count: ServiceStat[]; by_revenue: ServiceStat[] };
