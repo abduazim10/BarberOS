@@ -17,6 +17,7 @@ export type BarberStep =
   | { name: "schedule" }
   | { name: "timeOff" }
   | { name: "promos" }
+  | { name: "broadcast" }
   | { name: "rules" }
   | { name: "reviews" }
   | { name: "profile" }

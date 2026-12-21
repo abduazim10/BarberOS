@@ -13,6 +13,7 @@ import type { Language } from "../types";
 import { BrandMark, Message, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { AppointmentScreen } from "./AppointmentScreen";
+import { BroadcastScreen } from "./BroadcastScreen";
 import { barberApi } from "./api";
 import { CalendarTab } from "./CalendarTab";
 import { ClientScreen } from "./ClientScreen";
@@ -180,6 +181,8 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
       return <TimeOffScreen tz={tz} lang={lang} onBack={back} />;
     case "promos":
       return <PromosScreen tz={tz} lang={lang} onBack={back} />;
+    case "broadcast":
+      return <BroadcastScreen tz={tz} lang={lang} onBack={back} />;
     case "rules":
       return <BookingRulesScreen lang={lang} onBack={back} />;
     case "reviews":
@@ -244,6 +247,11 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
           )}
           {tab === "clients" && (
             <div className="content">
+              <div className="actions">
+                <button type="button" className="button button--small button--secondary" onClick={() => open({ name: "broadcast" })}>
+                  {bt("broadcast", lang)}
+                </button>
+              </div>
               <ExportButton lang={lang} run={barberApi.exportClients} />
               <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "client", clientId: client.id })} />
             </div>

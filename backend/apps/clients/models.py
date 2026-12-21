@@ -52,3 +52,17 @@ class Client(TenantModel):
 
     def __str__(self) -> str:
         return f"Client({self.name})"
+
+
+class Broadcast(TenantModel):
+    """Рассылка барбера своим клиентам через бота (D59). Хранится, чтобы считать лимит в день."""
+
+    text = models.CharField(max_length=2000)
+    recipients = models.PositiveIntegerField()
+    sent_by_telegram_id = models.BigIntegerField()
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Broadcast({self.recipients})"

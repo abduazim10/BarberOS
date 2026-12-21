@@ -78,6 +78,13 @@ export const barberApi = {
   deleteExpense: (id: string) => request<void>("DELETE", `${BASE}/expenses/${id}`),
 
   // Excel с базой клиентов приходит в чат с ботом (3.16, п. 7)
+  broadcasts: () =>
+    request<{ left_today: number; reachable: number; recent: { id: string; text: string; recipients: number; created_at: string }[] }>(
+      "GET",
+      `${BASE}/broadcasts`,
+    ),
+  sendBroadcast: (text: string, clientIds?: string[]) =>
+    request<{ id: string; recipients: number }>("POST", `${BASE}/broadcasts`, { body: clientIds ? { text, client_ids: clientIds } : { text } }),
   exportClients: () => request<{ status: string; clients: number }>("POST", `${BASE}/clients/export`),
 
   // Барбершоп — только владелец (3.16)

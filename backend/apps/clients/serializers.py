@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import Client
+from .models import Broadcast, Client
 
 
 class ClientSerializer(serializers.ModelSerializer):
@@ -58,3 +58,21 @@ class ManualClientSerializer(serializers.Serializer):
         if not value.strip():
             raise serializers.ValidationError("Укажите имя клиента")
         return value
+
+
+class BroadcastRequestSerializer(serializers.Serializer):
+    text = serializers.CharField(max_length=2000)
+    client_ids = serializers.ListField(
+        child=serializers.UUIDField(), required=False, allow_empty=False, max_length=5000
+    )
+
+    def validate_text(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Напишите текст сообщения")
+        return value.strip()
+
+
+class BroadcastSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Broadcast
+        fields = ["id", "text", "recipients", "created_at"]

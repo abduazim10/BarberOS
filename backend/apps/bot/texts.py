@@ -410,6 +410,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "To‘lov vaqti tugadi, bron bekor qilindi: {service}, {when}. Qaytadan yozilishingiz mumkin.",
     },
     "reason_payment_not_received": {"ru": "оплата не получена", "uz": "to‘lov kelmadi"},
+    "broadcast_message": {
+        "ru": "<b>Сообщение от мастера {name}</b>\n\n{text}",
+        "uz": "<b>{name} ustadan xabar</b>\n\n{text}",
+    },
     "notify_shop_owner_changed": {
         "ru": "Владелец барбершопа {owner} изменил в вашем кабинете: {area}. Подробности — в кабинете.",
         "uz": "Barbershop egasi {owner} kabinetingizda o‘zgartirdi: {area}. Batafsil — kabinetda.",

@@ -19,10 +19,11 @@ from apps.workspaces import shops
 from apps.workspaces.barber_api import BarberScopedMixin, current_workspace
 from apps.workspaces.models import Workspace
 
+from . import broadcasts
 from .export import SHOP_LIST_LIMIT, client_rows, send_clients_export
 from .manual import create_manual_client, issue_link, set_blocked, unlink_telegram
-from .models import Client
-from .serializers import ClientSerializer, ManualClientSerializer
+from .models import Broadcast, Client
+from .serializers import BroadcastRequestSerializer, BroadcastSerializer, ClientSerializer, ManualClientSerializer
 
 
 class ClientListView(BarberScopedMixin, APIView):
@@ -146,3 +147,30 @@ class ShopClientExportView(BarberScopedMixin, APIView):
         slug, workspaces = _shop_workspaces(request)
         count = send_clients_export(request_user(request), workspaces, name=slug, with_barber=True)
         return Response({"status": "sent", "clients": count}, status=status.HTTP_202_ACCEPTED)
+
+
+class BroadcastView(BarberScopedMixin, APIView):
+    """GET / POST /api/v1/barber/broadcasts — рассылка клиентам через бота (D59).
+
+    POST {text, client_ids?}: без client_ids — всем клиентам с Telegram."""
+
+    permission_classes = [IsBarber]
+
+    def get(self, request: Request) -> Response:
+        workspace = current_workspace(request)
+        return Response(
+            {
+                "left_today": max(broadcasts.DAILY_LIMIT - broadcasts.sent_today(workspace), 0),
+                "reachable": broadcasts.reachable(None).count(),
+                "recent": BroadcastSerializer(Broadcast.objects.all()[:20], many=True).data,
+            }
+        )
+
+    def post(self, request: Request) -> Response:
+        serializer = BroadcastRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        broadcast = broadcasts.send(
+            current_workspace(request), request_user(request), data["text"], data.get("client_ids")
+        )
+        return Response(BroadcastSerializer(broadcast).data, status=status.HTTP_201_CREATED)

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    BroadcastView,
     ClientBlockView,
     ClientDetailView,
     ClientExportView,
@@ -13,6 +14,7 @@ from .views import (
 
 urlpatterns = [
     path("clients", ClientListView.as_view(), name="barber-clients"),
+    path("broadcasts", BroadcastView.as_view(), name="barber-broadcasts"),
     path("clients/export", ClientExportView.as_view(), name="barber-clients-export"),
     path("shop/clients", ShopClientListView.as_view(), name="barber-shop-clients"),
     path("shop/clients/export", ShopClientExportView.as_view(), name="barber-shop-clients-export"),
