@@ -272,7 +272,7 @@ def test_subscription_jobs(admin, barber) -> None:  # type: ignore[no-untyped-de
     Workspace.objects.filter(pk=long_stopped.pk).update(stopped_at=now - timedelta(days=15))
 
     result = run_subscription_jobs(now)
-    assert result == {"queued_for_deletion": 1, "reminders": 2, "summaries": 1, "shop_summaries": 0}
+    assert result == {"queued_for_deletion": 1, "reminders": 2, "summaries": 1, "shop_summaries": 0, "comeback": 0}
     long_stopped.refresh_from_db()
     assert long_stopped.status == WorkspaceStatus.PENDING_DELETION
     overdue.refresh_from_db()
@@ -291,6 +291,7 @@ def test_subscription_jobs(admin, barber) -> None:  # type: ignore[no-untyped-de
         "reminders": 0,
         "summaries": 0,
         "shop_summaries": 0,
+        "comeback": 0,
     }
 
 

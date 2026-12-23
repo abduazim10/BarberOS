@@ -41,6 +41,7 @@ class NotificationKind(models.TextChoices):
     SHOP_SUMMARY = "shop_summary", "Ежедневная сводка барбершопа (владельцу)"
     SHOP_OWNER_CHANGED = "shop_owner_changed", "Владелец шопа изменил кабинет (мастеру)"
     BROADCAST = "broadcast", "Рассылка барбера (клиенту)"
+    COMEBACK = "comeback", "«Пора подстричься?» (клиенту)"
 
 
 class NotificationAction(models.TextChoices):

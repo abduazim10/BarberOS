@@ -36,11 +36,9 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
   const [refreshPhotos, setRefreshPhotos] = useState(0);
   const photos = useLoad(() => barberApi.photos(), [refreshPhotos]);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const set = (field: keyof typeof form) => (value: string) => {
-    setSaved(false);
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -140,7 +138,6 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
           </label>
         )}
 
-        {saved && <Notice tone="info">{bt("saved", lang)}</Notice>}
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}
       </div>
       <Footer>

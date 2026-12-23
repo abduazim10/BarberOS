@@ -317,6 +317,13 @@ const TEXTS = {
     ru: "Минимальное время между записью и началом визита.",
     uz: "Yozilish va tashrif boshlanishi orasidagi eng kam vaqt.",
   },
+  comeback: { ru: "Напомнить клиенту «Пора подстричься?»", uz: "Mijozga «Soch oldirish vaqti kelmadimi?» eslatmasi" },
+  comeback_off: { ru: "Не напоминать", uz: "Eslatmaslik" },
+  comeback_weeks: { ru: "Через {n} нед. после визита", uz: "Tashrifdan {n} hafta keyin" },
+  comeback_hint: {
+    ru: "Бот сам напишет клиенту, если он не приходил и не записан. Один раз после каждого визита.",
+    uz: "Mijoz kelmagan va yozilmagan bo‘lsa, bot o‘zi yozadi. Har tashrifdan keyin bir marta.",
+  },
   max_advance: { ru: "Запись открыта на, дней вперёд", uz: "Necha kun oldinga yozilish mumkin" },
   lead_none: { ru: "Без ограничения", uz: "Cheklovsiz" },
   minutes_short: { ru: "{m} мин", uz: "{m} daq" },

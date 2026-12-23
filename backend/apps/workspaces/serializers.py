@@ -136,7 +136,12 @@ class PhotoUploadSerializer(serializers.Serializer):
 class BookingSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = BookingSettings
-        fields = ["slot_step_min", "min_lead_min", "max_advance_days"]
+        fields = ["slot_step_min", "min_lead_min", "max_advance_days", "comeback_weeks"]
+
+    def validate_comeback_weeks(self, value: int) -> int:
+        if value > 12:
+            raise serializers.ValidationError("От 0 до 12 недель")
+        return value
 
     def validate_slot_step_min(self, value: int) -> int:
         if not 5 <= value <= 120 or value % 5:

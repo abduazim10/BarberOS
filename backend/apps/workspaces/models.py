@@ -244,6 +244,8 @@ class BookingSettings(TenantModel):
     slot_step_min = models.PositiveSmallIntegerField(default=15)
     min_lead_min = models.PositiveIntegerField(default=60)
     max_advance_days = models.PositiveSmallIntegerField(default=30)
+    # Через сколько недель после визита бот напишет клиенту «Пора подстричься?» (D61); 0 — не писать.
+    comeback_weeks = models.PositiveSmallIntegerField(default=4)
 
     class Meta(TenantModel.Meta):  # наследуем base_manager_name от TenantModel
         constraints = [
@@ -254,6 +256,7 @@ class BookingSettings(TenantModel):
             models.CheckConstraint(
                 condition=models.Q(max_advance_days__gte=1, max_advance_days__lte=365), name="booking_advance_range"
             ),
+            models.CheckConstraint(condition=models.Q(comeback_weeks__lte=12), name="booking_comeback_range"),
         ]
 
 

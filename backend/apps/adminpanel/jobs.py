@@ -7,6 +7,7 @@
    кто заканчивается в ближайшие 3 дня, у кого срок уже истёк, а барбер не остановлен
    (остановка ручная, D29), кто в очереди на удаление.
 4. Владельцам барбершопов — в 09:00 сводка за вчера (3.16, п. 8; finance/shop_summary.py).
+5. Клиентам, которые давно не приходили, — «Пора подстричься?» (D61; booking/comeback.py).
 
 Повторный запуск ничего не дублирует: у каждого сообщения свой ключ (dedupe_key).
 """
@@ -21,6 +22,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.booking.comeback import send_comeback_reminders
 from apps.bot.texts import t
 from apps.finance.shop_summary import send_shop_summaries
 from apps.identity.models import TelegramUser
@@ -41,6 +43,7 @@ def run_subscription_jobs(now: datetime | None = None) -> dict[str, int]:
         "reminders": _remind_barbers(now),
         "summaries": _send_admin_summary(now),
         "shop_summaries": send_shop_summaries(now),
+        "comeback": send_comeback_reminders(now),
     }
 
 

@@ -158,6 +158,8 @@ export interface BookingSettings {
   slot_step_min: number;
   min_lead_min: number;
   max_advance_days: number;
+  /** Через сколько недель звать клиента снова (D61); 0 — не писать. */
+  comeback_weeks: number;
 }
 
 export interface ClientShort {

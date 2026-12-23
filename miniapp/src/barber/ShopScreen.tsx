@@ -458,10 +458,8 @@ function Settings({ shop, lang, onSaved }: { shop: Shop; lang: Language; onSaved
 function Details({ shop, lang, onSaved }: { shop: Shop; lang: Language; onSaved: () => void }) {
   const [form, setForm] = useState({ display_name: shop.display_name, description: shop.description, address: shop.address, slug: shop.slug });
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const set = (field: keyof typeof form) => (value: string) => {
-    setSaved(false);
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -485,7 +483,6 @@ function Details({ shop, lang, onSaved }: { shop: Shop; lang: Language; onSaved:
       <Field label={bt("address", lang)} value={form.address} maxLength={255} onChange={(event) => set("address")(event.target.value)} />
       <Field label={bt("slug", lang)} value={form.slug} maxLength={32} autoCapitalize="none" onChange={(event) => set("slug")(event.target.value)} />
       <div className="hint">{bt("shop_slug_hint", lang)}</div>
-      {saved && <Notice tone="info">{bt("saved", lang)}</Notice>}
       {error !== null && <Notice>{describeError(error, lang)}</Notice>}
       <button type="button" className="button" disabled={busy || !form.display_name.trim() || !form.slug.trim()} onClick={save}>
         {bt("save", lang)}

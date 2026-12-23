@@ -219,12 +219,13 @@ function leadLabel(minutes: number, lang: Language): string {
   return bt("hours_short", lang, { h: String(minutes / 60) });
 }
 
+const COMEBACK_OPTIONS = [0, 2, 3, 4, 5, 6, 8, 12];
+
 export function BookingRulesScreen({ lang, onBack, onDone }: { lang: Language; onBack: () => void; onDone: () => void }) {
   const { data, error: loadError } = useLoad(() => barberApi.bookingSettings(), []);
   const [form, setForm] = useState<BookingSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (data) setForm(data);
@@ -257,22 +258,28 @@ export function BookingRulesScreen({ lang, onBack, onDone }: { lang: Language; o
           <>
             <label className="field">
               <span className="field__label">{bt("slot_step", lang)}</span>
-              <select className="field__input" value={form.slot_step_min} onChange={(event) => { setSaved(false); setForm({ ...form, slot_step_min: Number(event.target.value) }); }}>
+              <select className="field__input" value={form.slot_step_min} onChange={(event) => { setForm({ ...form, slot_step_min: Number(event.target.value) }); }}>
                 {stepOptions.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
               <span className="hint">{bt("slot_step_hint", lang)}</span>
             </label>
             <label className="field">
               <span className="field__label">{bt("min_lead", lang)}</span>
-              <select className="field__input" value={form.min_lead_min} onChange={(event) => { setSaved(false); setForm({ ...form, min_lead_min: Number(event.target.value) }); }}>
+              <select className="field__input" value={form.min_lead_min} onChange={(event) => { setForm({ ...form, min_lead_min: Number(event.target.value) }); }}>
                 {leadOptions.map((value) => <option key={value} value={value}>{leadLabel(value, lang)}</option>)}
               </select>
               <span className="hint">{bt("min_lead_hint", lang)}</span>
             </label>
-            <Field label={bt("max_advance", lang)} type="number" min={1} max={365} value={form.max_advance_days} onChange={(event) => { setSaved(false); setForm({ ...form, max_advance_days: Number(event.target.value) }); }} />
+            <Field label={bt("max_advance", lang)} type="number" min={1} max={365} value={form.max_advance_days} onChange={(event) => { setForm({ ...form, max_advance_days: Number(event.target.value) }); }} />
+            <label className="field">
+              <span className="field__label">{bt("comeback", lang)}</span>
+              <select className="field__input" value={form.comeback_weeks} onChange={(event) => { setForm({ ...form, comeback_weeks: Number(event.target.value) }); }}>
+                {COMEBACK_OPTIONS.map((value) => <option key={value} value={value}>{value ? bt("comeback_weeks", lang, { n: String(value) }) : bt("comeback_off", lang)}</option>)}
+              </select>
+              <span className="hint">{bt("comeback_hint", lang)}</span>
+            </label>
           </>
         )}
-        {saved && <Notice tone="info">{bt("saved", lang)}</Notice>}
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}
       </div>
       <Footer>
