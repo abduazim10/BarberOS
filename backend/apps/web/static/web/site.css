@@ -132,6 +132,9 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
 .split .title { flex: 1 1 min(560px, 100%); }
 .split .lead { flex: 0 1 430px; }
 
+/* Оттенок поверх кнопки при наведении. Описан как цвет, чтобы менялся плавно. */
+@property --tint { syntax: "<color>"; inherits: false; initial-value: transparent; }
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -151,7 +154,8 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.16s var(--ease), opacity 0.16s, background-color 0.16s;
+  box-shadow: inset 0 0 0 100vmax var(--tint);
+  transition: transform 0.16s var(--ease), border-color 0.16s, --tint 0.16s;
 }
 .button:active { transform: scale(0.97); }
 .button--ink { background: #161514; }
@@ -167,9 +171,11 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
 .nav.is-scrolled { border-color: var(--line); }
 .nav__inner { max-width: 1360px; margin: 0 auto; padding: 12px var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
-.brand__mark { width: 34px; height: 34px; }
+.brand__mark { width: 34px; height: 34px; transition: transform 0.25s var(--ease); }
 .nav__links { display: flex; gap: 28px; font-size: 15px; }
 .nav__links a { padding: 12px 0; text-decoration: none; }
+/* Черта под ссылкой: рисуется слева направо при наведении. */
+.nav__links a, .lang { background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.8em) / 0 1.5px no-repeat; transition: background-size 0.25s var(--ease); }
 .nav__end { display: flex; align-items: center; gap: 16px; }
 .lang { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; font-size: 15px; text-decoration: none; }
 
@@ -276,7 +282,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
 
 .questions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 36px clamp(40px, 6vw, 96px); padding-bottom: clamp(72px, 8.4vw, 120px); }
 .faq details { border-top: 1px solid var(--line); overflow: hidden; }
-.faq summary { min-height: 76px; padding: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.015em; cursor: pointer; list-style: none; }
+.faq summary { min-height: 76px; padding: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.015em; cursor: pointer; list-style: none; transition: color 0.16s; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary:focus-visible { outline-offset: -3px; }
 .faq summary::after { content: ""; flex: none; width: 18px; height: 18px; margin-right: 3px; background: linear-gradient(var(--accent), var(--accent)) center / 100% 1.6px no-repeat, linear-gradient(var(--accent), var(--accent)) center / 1.6px 100% no-repeat; transition: transform 0.25s var(--ease); }
@@ -342,25 +348,36 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
 .inapp { margin-top: 12px; }
 .inapp p { margin: 8px 0 16px; font-size: 16px; color: var(--text-2); }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr)); gap: 16px; }
-.people a { display: block; height: 100%; overflow: hidden; border-radius: 26px; background: var(--surface); text-decoration: none; }
+.people a { display: block; height: 100%; overflow: hidden; border-radius: 26px; background: var(--surface); text-decoration: none; transition: transform 0.25s var(--ease); }
 [data-theme="nude"] .people a { border-radius: 16px; }
 .people img, .people__empty { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; }
+.people img { transition: transform 0.4s var(--ease); }
 .people__empty { display: grid; place-items: center; border-bottom: 1px solid var(--line); }
 .people__empty svg { width: 40%; color: var(--text-2); opacity: 0.5; }
 .people__text { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 3px; font-size: 16px; }
 .people__text b { font-size: 18px; line-height: 1.3; }
 .master__end { display: flex; flex-direction: column; gap: 14px; font-size: 15px; color: var(--text-2); }
-.master__end a { display: inline-block; padding: 10px 0; }
+.master__end a { display: inline-block; padding: 10px 0; transition: color 0.16s; }
 
 .sticky-book { display: none; }
 
 /* --- Наведение: только там, где есть мышь ---------------------------------------------------------------- */
 
 @media (hover: hover) and (pointer: fine) {
-  .button:hover { opacity: 0.88; }
-  .nav__links a:hover, .lang:hover { text-decoration: underline; text-underline-offset: 6px; }
-  .look:hover img { transform: translateY(-14px); }
+  .button:hover { --tint: color-mix(in srgb, currentColor 16%, transparent); }
+  .button--ghost:hover { --tint: color-mix(in srgb, currentColor 7%, transparent); border-color: currentColor; }
+  .nav__links a:hover, .lang:hover { background-size: 100% 1.5px; }
+  .faq summary:hover { color: var(--accent); }
   .people a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+  .master__end a:hover { color: var(--text); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .button:hover:not(:active) { transform: translateY(-2px); }
+  .brand:hover .brand__mark { transform: rotate(-8deg) scale(1.06); }
+  .look:hover img { transform: translateY(-14px); }
+  .faq summary:hover::after { transform: rotate(90deg); }
+  .people a:hover { transform: translateY(-3px); }
+  .people a:hover img { transform: scale(1.03); }
 }
 
 /* --- Узкие экраны ---------------------------------------------------------------------------------------- */
