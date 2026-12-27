@@ -9,7 +9,7 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { newIdempotencyKey, setActingBarber } from "../api";
 import { useScreenDirection } from "../motion";
 import { ServiceList } from "../services";
-import { useTheme, type Theme } from "../theme";
+import { themesFor, useTheme, type Theme } from "../theme";
 import type { Language } from "../types";
 import { Message, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
@@ -81,14 +81,14 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
 
   const current = profile ?? profileLoad.data;
   // В кабинете своего мастера владелец остаётся в своём интерфейсе.
-  const theme = acting?.theme ?? (current?.theme || "night");
+  const theme = acting?.theme ?? (current?.theme || themesFor(Boolean(current?.is_salon))[0]);
   useTheme(current ? theme : undefined);
   if (profileLoad.error) {
     const stopped = profileLoad.error.code === "subscription_stopped";
     return <Message text={stopped ? bt("stopped_notice", lang) : describeError(profileLoad.error, lang)} />;
   }
   if (!current) return <Skeleton />;
-  if (!current.theme && !acting) return <ThemeScreen current="" lang={lang} onSaved={setProfile} />;
+  if (!current.theme && !acting) return <ThemeScreen current="" isSalon={current.is_salon} lang={lang} onSaved={setProfile} />;
   const tz = current.timezone;
   const step = stack[stack.length - 1];
 
@@ -256,6 +256,7 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
       return (
         <ThemeScreen
           current={theme}
+          isSalon={current.is_salon}
           lang={lang}
           onBack={back}
           onSaved={(updated) => {

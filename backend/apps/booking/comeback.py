@@ -19,7 +19,7 @@ from apps.bot.texts import t
 from apps.core import tenant
 from apps.notifications.models import Notification, NotificationKind
 from apps.notifications.queue import enqueue, web_app_button
-from apps.workspaces.models import SALON_THEMES, BookingSettings, Workspace, WorkspaceStatus
+from apps.workspaces.models import BookingSettings, Workspace, WorkspaceStatus
 
 from .models import SLOT_HOLDING_STATUSES, Appointment, AppointmentStatus
 
@@ -72,7 +72,7 @@ def _remind_clients(workspace: Workspace, now: datetime) -> int:
             user,
             NotificationKind.COMEBACK,
             t(
-                "comeback_salon" if workspace.theme in SALON_THEMES else "comeback",
+                "comeback_salon" if workspace.is_salon else "comeback",
                 user.language,
                 name=html.escape(workspace.display_name),
             ),

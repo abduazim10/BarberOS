@@ -15,10 +15,12 @@ from apps.identity.permissions import IsBarber
 
 from . import shops
 from .barber_api import BarberScopedMixin, current_workspace
+from .links import point_from_link
 from .models import Shop, WorkspacePhoto, remember_old_slug
 from .photos import add_photo, delete_photo, replace_photo
 from .serializers import (
     BookingSettingsSerializer,
+    MapLinkSerializer,
     PhotoSerializer,
     PhotoUploadSerializer,
     ProfileSerializer,
@@ -44,6 +46,21 @@ class ProfileView(BarberScopedMixin, APIView):
         serializer.is_valid(raise_exception=True)
         updated = update_profile(request_user(request), workspace, dict(serializer.validated_data))
         return Response(ProfileSerializer(updated).data)
+
+
+class MapPointView(BarberScopedMixin, APIView):
+    """POST /api/v1/barber/map-point {"link"} — точка из ссылки Яндекс Карт (D72). Сохраняет её форма профиля."""
+
+    shop_owner_area = "profile"
+    shop_owner_read_only = True
+
+    permission_classes = [IsBarber]
+
+    def post(self, request: Request) -> Response:
+        serializer = MapLinkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        latitude, longitude = point_from_link(serializer.validated_data["link"])
+        return Response({"latitude": str(latitude), "longitude": str(longitude)})
 
 
 class PhotoListView(BarberScopedMixin, APIView):

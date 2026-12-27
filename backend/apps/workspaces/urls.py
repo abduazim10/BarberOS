@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     BookingSettingsView,
+    MapPointView,
     PhotoDetailView,
     PhotoListView,
     ProfileView,
@@ -13,6 +14,7 @@ from .views import (
 
 urlpatterns = [
     path("profile", ProfileView.as_view(), name="barber-profile"),
+    path("map-point", MapPointView.as_view(), name="barber-map-point"),
     path("photos", PhotoListView.as_view(), name="barber-photos"),
     path("photos/<uuid:photo_id>", PhotoDetailView.as_view(), name="barber-photo"),
     path("booking-settings", BookingSettingsView.as_view(), name="barber-booking-settings"),

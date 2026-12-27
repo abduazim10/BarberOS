@@ -10,6 +10,16 @@ interface TelegramBackButton {
   offClick(callback: () => void): void;
 }
 
+interface TelegramLocationManager {
+  isInited: boolean;
+  isLocationAvailable: boolean;
+  isAccessRequested: boolean;
+  isAccessGranted: boolean;
+  init(callback: () => void): void;
+  getLocation(callback: (location: { latitude: number; longitude: number } | null) => void): void;
+  openSettings(): void;
+}
+
 interface TelegramWebApp {
   initData: string;
   ready(): void;
@@ -19,6 +29,9 @@ interface TelegramWebApp {
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
   BackButton: TelegramBackButton;
+  isVersionAtLeast?(version: string): boolean;
+  /** Геопозиция — с Bot API 8.0. */
+  LocationManager?: TelegramLocationManager;
   HapticFeedback?: {
     notificationOccurred(type: "success" | "error" | "warning"): void;
     selectionChanged(): void;
@@ -69,6 +82,33 @@ export function showBackButton(onBack: () => void): () => void {
     button.offClick(onBack);
     button.hide();
   };
+}
+
+/** Некоторые клиенты Telegram не отвечают на запрос геопозиции: ждём не дольше ms, потом — null. */
+function answerWithin<T>(ms: number, ask: (done: (value: T | null) => void) => void): Promise<T | null> {
+  return new Promise((resolve) => {
+    window.setTimeout(() => resolve(null), ms);
+    ask(resolve);
+  });
+}
+
+/** Где сейчас человек: через Telegram, а в старых версиях и на компьютере — через браузер. Отказ — ошибка. */
+export async function currentLocation(): Promise<{ latitude: number; longitude: number }> {
+  const manager = webApp()?.isVersionAtLeast?.("8.0") ? webApp()?.LocationManager : undefined;
+  if (manager) {
+    if (!manager.isInited) await answerWithin<true>(3000, (done) => manager.init(() => done(true)));
+    if (manager.isInited && manager.isLocationAvailable) {
+      // Раньше отказали — Telegram больше не спрашивает, доступ включают в настройках бота.
+      if (manager.isAccessRequested && !manager.isAccessGranted) manager.openSettings();
+      const location = await answerWithin<{ latitude: number; longitude: number }>(30000, (done) => manager.getLocation(done));
+      if (!location) throw new Error("location denied");
+      return location;
+    }
+  }
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("no geolocation"));
+    navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), reject, { enableHighAccuracy: true, timeout: 15000 });
+  });
 }
 
 export function openExternalLink(url: string): void {

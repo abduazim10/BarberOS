@@ -239,7 +239,8 @@ def _shop_link_flow(user: TelegramUser, slug: str) -> list[Reply]:
         return _finish(user, Reply(_with_note(text, t("booking_soon", lang))))
     owner = shops.owner_workspace(shop)
     button = web_app(
-        t("btn_choose_barber", lang), mini_app_url(mode="client", shop=shop.slug, theme=owner.theme if owner else "")
+        t("btn_choose_barber", lang),
+        mini_app_url(mode="client", shop=shop.slug, theme=owner.chosen_theme if owner else ""),
     )
     return _finish(user, Reply(text, buttons=[[button]]))
 
@@ -313,7 +314,7 @@ def _pick_barber_button(workspace: Workspace) -> Button:
     """
     if settings.MINI_APP_URL:
         return web_app(
-            workspace.display_name, mini_app_url(mode="client", barber=workspace.slug, theme=workspace.theme)
+            workspace.display_name, mini_app_url(mode="client", barber=workspace.slug, theme=workspace.chosen_theme)
         )
     return callback(workspace.display_name, CALLBACK_BARBER + workspace.slug)
 
@@ -322,7 +323,9 @@ def _barber_card(workspace: Workspace, lang: str) -> Reply:
     text = t("barber_card", lang, name=html.escape(workspace.display_name))
     if not settings.MINI_APP_URL:
         return Reply(_with_note(text, t("booking_soon", lang)))
-    button = web_app(t("btn_book", lang), mini_app_url(mode="client", barber=workspace.slug, theme=workspace.theme))
+    button = web_app(
+        t("btn_book", lang), mini_app_url(mode="client", barber=workspace.slug, theme=workspace.chosen_theme)
+    )
     return Reply(text, buttons=[[button]])
 
 

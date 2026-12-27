@@ -1,7 +1,4 @@
-"""python manage.py set_plan <адрес барбера> <1|2> — сменить тариф.
-
-Пока нет админ-панели (этап 9), тариф меняется этой командой. Тариф 2 включает предоплату.
-"""
+"""python manage.py set_plan <адрес мастера> <код тарифа> — сменить тариф без админ-панели."""
 
 from __future__ import annotations
 
@@ -12,21 +9,19 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from apps.audit.services import record_event
 from apps.workspaces.models import Plan, PlanCode, Workspace
 
-PLANS = {"1": PlanCode.TARIFF_1, "2": PlanCode.TARIFF_2}
-
 
 class Command(BaseCommand):
-    help = "Сменить тариф барбера (1 — без предоплаты, 2 — с предоплатой)"
+    help = "Сменить тариф мастера: TARIFF_1 — барбер, MASTER_1 — мастер, …_2 — с предоплатой"
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("slug", help="Адрес барбера, например demo_barber")
-        parser.add_argument("plan", choices=sorted(PLANS), help="1 или 2")
+        parser.add_argument("plan", choices=PlanCode.values, help="Код тарифа")
 
     def handle(self, *args: Any, **options: Any) -> None:
         workspace = Workspace.objects.filter(slug__iexact=options["slug"]).first()
         if workspace is None:
             raise CommandError(f"Барбер {options['slug']} не найден")
-        plan = Plan.objects.get(code=PLANS[options["plan"]])
+        plan = Plan.objects.get(code=options["plan"])
         previous = workspace.plan.code if workspace.plan else None
         workspace.plan = plan
         workspace.save(update_fields=["plan", "updated_at"])

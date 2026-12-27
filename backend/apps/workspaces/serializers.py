@@ -7,7 +7,7 @@ from typing import Any
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import RESERVED_SLUGS, BookingSettings, Shop, Workspace, WorkspacePhoto, slug_taken
+from .models import RESERVED_SLUGS, SALON_THEMES, BookingSettings, Shop, Workspace, WorkspacePhoto, slug_taken
 
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{2,31}$")
 CARD_PATTERN = re.compile(r"^\d{16}$")
@@ -47,6 +47,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     card_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
     plan = serializers.SerializerMethodField()
     is_shop_owner = serializers.BooleanField(read_only=True)
+    is_salon = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Workspace
@@ -69,6 +70,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "payment_window_min",
             "theme",  # интерфейс Mini App (D62); пусто — ещё не выбран
             "is_shop_owner",  # раздел «Барбершоп» в кабинете (3.16)
+            "is_salon",  # сфера по тарифу: какие интерфейсы предлагать (D71)
         ]
         read_only_fields = ["status", "active_until", "client_link", "plan", "payment_window_min"]
 
@@ -91,7 +93,12 @@ class ProfileSerializer(serializers.ModelSerializer):
     def validate_theme(self, value: str) -> str:
         if not value:
             raise serializers.ValidationError("Выберите интерфейс")
+        if isinstance(self.instance, Workspace) and (value in SALON_THEMES) != self.instance.is_salon:
+            raise serializers.ValidationError("Этот интерфейс не входит в ваш тариф")
         return value
+
+    def to_representation(self, workspace: Workspace) -> dict[str, Any]:
+        return {**super().to_representation(workspace), "theme": workspace.chosen_theme}
 
     def get_client_link(self, workspace: Workspace) -> str | None:
         if not settings.TELEGRAM_BOT_USERNAME:
@@ -121,6 +128,10 @@ class ProfileSerializer(serializers.ModelSerializer):
         if longitude is not None and not -180 <= longitude <= 180:
             raise serializers.ValidationError({"longitude": "Долгота от -180 до 180"})
         return attrs
+
+
+class MapLinkSerializer(serializers.Serializer):
+    link = serializers.CharField(max_length=2000)
 
 
 class PhotoSerializer(serializers.ModelSerializer):

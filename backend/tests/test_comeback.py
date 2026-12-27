@@ -11,6 +11,7 @@ from apps.booking.models import Appointment, AppointmentStatus, Party
 from apps.clients.models import Client
 from apps.core import tenant
 from apps.notifications.models import Notification, NotificationKind
+from apps.workspaces.models import Plan, PlanCode, Workspace
 from tests.test_booking import TASHKENT, client_user, open_barber
 
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=TASHKENT)
@@ -75,6 +76,8 @@ def test_only_clients_gone_for_weeks_get_one_reminder(make_user, make_workspace,
 
     # салону красоты — свой текст (D62)
     api.patch("/api/v1/barber/booking-settings", {"comeback_weeks": 4}, format="json")
+    plan, _ = Plan.objects.get_or_create(code=PlanCode.MASTER_1, defaults={"name": "Мастер"})
+    Workspace.objects.filter(pk=workspace.pk).update(plan=plan)
     api.patch("/api/v1/barber/profile", {"theme": "nude"}, format="json")
     assert send_comeback_reminders(NOW) == 1
     salon = Notification.objects.get(kind=NotificationKind.COMEBACK)

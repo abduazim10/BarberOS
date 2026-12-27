@@ -43,10 +43,10 @@ def create_workspace(owner: TelegramUser, slug: str, display_name: str, shop: Sh
     return workspace
 
 
-def start_trial(workspace: Workspace) -> None:
+def start_trial(workspace: Workspace, plan_code: PlanCode) -> None:
     """Новый кабинет сразу работает 14 дней бесплатно (D51). Потом — как обычная подписка:
     напоминания за 3 и 1 день, админ продлевает после оплаты или останавливает вручную (D29)."""
-    plan = Plan.objects.filter(code=PlanCode.SHOP_1 if workspace.shop_id else PlanCode.TARIFF_1).first()
+    plan = Plan.objects.filter(code=plan_code).first()
     if plan is None:
         return  # тарифов нет (пустая база) — кабинет ждёт ручной активации, как раньше
     tz = ZoneInfo(workspace.timezone)

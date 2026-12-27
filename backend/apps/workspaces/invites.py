@@ -15,7 +15,7 @@ from apps.audit.services import record_event
 from apps.identity.models import TelegramUser
 from apps.identity.services import hash_token
 
-from .models import Invite, InviteKind, Shop, Workspace, slug_taken
+from .models import TEAM_INVITES, TRIAL_PLANS, Invite, InviteKind, Shop, Workspace, slug_taken
 from .services import create_workspace, start_trial
 
 INVITE_PAYLOAD_PREFIX = "inv_"
@@ -50,7 +50,7 @@ def create_invite(
     max_barbers: int | None = None,
     shop: Shop | None = None,
 ) -> CreatedInvite:
-    """Приглашение барбера, владельца нового барбершопа (kind=shop) или барбера в шоп (shop=...)."""
+    """Приглашение барбера, владельца новой команды (kind=shop или salon) или мастера в команду (shop=...)."""
     if shop is not None and _shop_is_full(shop):
         raise InviteError("shop_full")
     token = secrets.token_urlsafe(16)
@@ -59,7 +59,7 @@ def create_invite(
         created_by_telegram_id=created_by_telegram_id,
         expires_at=timezone.now() + timedelta(days=settings.INVITE_TTL_DAYS),
         kind=kind,
-        max_barbers=max_barbers if kind == InviteKind.SHOP else None,
+        max_barbers=max_barbers if kind in TEAM_INVITES else None,
         shop=shop,
     )
     record_event(
@@ -110,7 +110,7 @@ def redeem_invite(token: str, user: TelegramUser) -> Workspace:
     invite = _require_usable(locked, user)
 
     shop = invite.shop
-    if invite.kind == InviteKind.SHOP:
+    if invite.kind in TEAM_INVITES:
         shop = Shop(
             owner=user,
             slug=generate_unique_slug(user),
@@ -125,8 +125,10 @@ def redeem_invite(token: str, user: TelegramUser) -> Workspace:
         display_name=user.full_name or user.username or "Мастер",
         shop=shop,
     )
-    if invite.kind == InviteKind.SHOP or shop is None:
-        start_trial(workspace)  # барбер шопа получает подписку шопа (create_workspace)
+    if invite.kind in TEAM_INVITES or shop is None:
+        start_trial(
+            workspace, TRIAL_PLANS[InviteKind(invite.kind)]
+        )  # барбер шопа получает подписку шопа (create_workspace)
     invite.used_at = timezone.now()
     invite.used_by = user
     invite.workspace = workspace

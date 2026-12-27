@@ -33,6 +33,7 @@ from apps.workspaces.models import (
     SHOP_PLAN_CODES,
     LinkEventKind,
     Plan,
+    PlanCode,
     Shop,
     Theme,
     Workspace,
@@ -138,9 +139,13 @@ class LandingView(View):
             {
                 "price": format_money(plan.price, lang) if plan.price > 0 else "",
                 "is_shop": plan.code in SHOP_PLAN_CODES,
+                "name": t[f"plan_{plan.code}"],
+                "connect": t[f"connect_{plan.code}"],
             }
             # Тариф с предоплатой пока не продаём — на сайте его нет (в админке остаётся).
-            for plan in Plan.objects.filter(has_prepayment=False).order_by("price", "code")
+            for plan in sorted(
+                Plan.objects.filter(has_prepayment=False), key=lambda plan: PlanCode.values.index(plan.code)
+            )
         ]
         return render(
             request,

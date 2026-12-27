@@ -6,8 +6,8 @@ import type { ReviewsPayload } from "../reviews";
 const BASE = "/api/v1/admin";
 
 export type BarberStatus = "pending_activation" | "active" | "stopped" | "pending_deletion";
-export type PlanCode = "TARIFF_1" | "TARIFF_2" | "SHOP_1" | "SHOP_2";
-export type InviteKind = "barber" | "shop";
+export type PlanCode = "TARIFF_1" | "TARIFF_2" | "MASTER_1" | "MASTER_2" | "SHOP_1" | "SHOP_2" | "SALON_1";
+export type InviteKind = "barber" | "master" | "shop" | "salon";
 export type PrepaymentType = "none" | "fixed" | "percent";
 
 export interface AdminBarber {

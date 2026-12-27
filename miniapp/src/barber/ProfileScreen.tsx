@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { ApiError } from "../api";
+import { currentLocation, openExternalLink } from "../telegram";
 import type { Language } from "../types";
 import { Footer, ScreenHeader } from "../ui";
 import { useLoad } from "../useLoad";
@@ -37,6 +39,8 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
   const photos = useLoad(() => barberApi.photos(), [refreshPhotos]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [mapLink, setMapLink] = useState("");
+  const [mapError, setMapError] = useState("");
 
   const set = (field: keyof typeof form) => (value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -54,18 +58,58 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
     }
   }
 
-  const save = () =>
-    run(async () => {
+  const setPoint = (point: { latitude: string; longitude: string }) => {
+    setForm((current) => ({ ...current, ...point }));
+    setMapLink("");
+  };
+
+  /** Точка на карте: ошибка — рядом с кнопками, а не внизу экрана. Вернёт null, если точку не нашли. */
+  async function findPoint(find: () => Promise<{ latitude: string; longitude: string }>, problem: (caught: unknown) => string) {
+    setBusy(true);
+    setMapError("");
+    try {
+      const point = await find();
+      setPoint(point);
+      return point;
+    } catch (caught) {
+      setMapError(problem(caught));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sendLocation = () =>
+    findPoint(
+      async () => {
+        const { latitude, longitude } = await currentLocation();
+        return { latitude: latitude.toFixed(6), longitude: longitude.toFixed(6) };
+      },
+      () => bt("map_no_access", lang),
+    );
+
+  const findByLink = () =>
+    findPoint(
+      () => barberApi.mapPoint(mapLink.trim()),
+      (caught) => (caught instanceof ApiError && caught.code === "bad_map_link" ? bt("map_bad_link", lang) : describeError(caught, lang)),
+    );
+
+  async function save() {
+    // Ссылку вставили, но «Найти» не нажали — находим точку сами.
+    const point = mapLink.trim() ? await findByLink() : { latitude: form.latitude, longitude: form.longitude };
+    if (!point) return;
+    await run(async () => {
       const updated = await barberApi.updateProfile({
         ...form,
-        latitude: form.latitude.trim() || null,
-        longitude: form.longitude.trim() || null,
+        latitude: point.latitude || null,
+        longitude: point.longitude || null,
         slug: form.slug.trim().toLowerCase(),
         card_number: form.card_number.replace(/\s/g, ""),
         card_holder: form.card_holder.trim(),
       });
       onSaved(updated);
     });
+  }
 
   return (
     <div className="screen">
@@ -77,12 +121,31 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         <TextArea label={bt("place", lang)} value={form.place_description} maxLength={1000} onChange={set("place_description")} />
         <TextArea label={bt("arrival_note", lang)} value={form.arrival_note} maxLength={500} onChange={set("arrival_note")} />
         <div className="hint">{bt("arrival_note_hint", lang)}</div>
-        <div className="field__label">{bt("map_point", lang)}</div>
-        <div className="row-2">
-          <Field label={bt("latitude", lang)} inputMode="decimal" value={form.latitude} placeholder="41.285" onChange={(event) => set("latitude")(event.target.value)} />
-          <Field label={bt("longitude", lang)} inputMode="decimal" value={form.longitude} placeholder="69.203" onChange={(event) => set("longitude")(event.target.value)} />
+        <div className="card">
+          <div style={{ fontWeight: 700 }}>{bt("map_point", lang)}</div>
+          <div className="hint">{bt(!form.latitude ? "map_unset" : form.latitude === profile.latitude && form.longitude === profile.longitude ? "map_set" : "map_new", lang)}</div>
+          {form.latitude && (
+            <div className="actions">
+              <button type="button" className="button button--small button--secondary" onClick={() => openExternalLink(`https://yandex.uz/maps/?pt=${form.longitude},${form.latitude}&z=17&l=map`)}>
+                {bt("map_open", lang)}
+              </button>
+              <button type="button" className="button button--small button--secondary" onClick={() => setPoint({ latitude: "", longitude: "" })}>
+                {bt("map_clear", lang)}
+              </button>
+            </div>
+          )}
+          <button type="button" className="button button--small" disabled={busy} onClick={() => void sendLocation()}>
+            {bt("map_send", lang)}
+          </button>
+          <div className="hint">{bt("map_send_hint", lang)}</div>
+          <Field label={bt("map_link", lang)} type="text" inputMode="url" autoCapitalize="none" value={mapLink} placeholder="https://yandex.uz/maps/…" onChange={(event) => setMapLink(event.target.value)} />
+          {mapLink.trim() && (
+            <button type="button" className="button button--small button--secondary" disabled={busy} onClick={() => void findByLink()}>
+              {bt("map_find", lang)}
+            </button>
+          )}
+          {mapError && <Notice>{mapError}</Notice>}
         </div>
-        <div className="hint">{bt("map_hint", lang)}</div>
         <Field label={bt("slug", lang)} value={form.slug} maxLength={32} autoCapitalize="none" onChange={(event) => set("slug")(event.target.value)} />
 
         <h2 className="section-title">{bt("prepayment_section", lang)}</h2>

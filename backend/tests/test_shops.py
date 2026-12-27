@@ -45,14 +45,14 @@ def admin(settings, login):  # type: ignore[no-untyped-def]
     settings.ADMIN_TELEGRAM_IDS = frozenset({ADMIN_ID})
     settings.TELEGRAM_BOT_USERNAME = "BarberOSBot"
     settings.MINI_APP_URL = "https://example.test/app/"
-    for code, prepayment in ((PlanCode.TARIFF_1, False), (PlanCode.SHOP_1, False), (PlanCode.SHOP_2, True)):
-        Plan.objects.get_or_create(code=code, defaults={"name": code, "has_prepayment": prepayment})
+    for code in PlanCode.values:
+        Plan.objects.get_or_create(code=code, defaults={"name": code, "has_prepayment": code.endswith("_2")})
     return login(ADMIN_ID)
 
 
-def new_shop(max_barbers: int = 3) -> tuple[Shop, Workspace]:
+def new_shop(max_barbers: int = 3, kind: str = InviteKind.SHOP) -> tuple[Shop, Workspace]:
     owner = person()
-    redeem_invite(token_of(create_invite(ADMIN_ID, kind=InviteKind.SHOP, max_barbers=max_barbers)), owner)
+    redeem_invite(token_of(create_invite(ADMIN_ID, kind=kind, max_barbers=max_barbers)), owner)
     shop = Shop.objects.get(owner=owner)
     return shop, Workspace.objects.get(owner=owner)
 
@@ -241,10 +241,10 @@ def test_shop_web_page_lists_barbers_with_from_price(admin, client) -> None:  # 
     assert f"start=s_{shop.slug}" in html and "от 60\u00a0000\u00a0сум" in html
     assert html.index(f'href="/{member.slug}"') < html.index(f'href="/{owner_ws.slug}"')  # свободнее — выше
 
-    Workspace.objects.filter(pk=owner_ws.pk).update(theme="dawn")
+    Workspace.objects.filter(pk=owner_ws.pk).update(theme="day")
     Shop.objects.filter(pk=shop.pk).update(photo="shops/cover.jpg")
     html = client.get(f"/{shop.slug}").content.decode()
-    assert 'data-theme="dawn"' in html and "/media/shops/cover.jpg" in html  # вид и обложка салона
+    assert 'data-theme="day"' in html and "/media/shops/cover.jpg" in html  # вид и обложка салона
 
     Workspace.objects.filter(pk=owner_ws.pk).update(status=WorkspaceStatus.STOPPED)
     assert client.get(f"/{shop.slug}").status_code == 404  # подписка шопа остановлена

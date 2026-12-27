@@ -5,7 +5,7 @@ import { layoutTimeline } from "./barber/timeline";
 import type { BarberAppointment } from "./barber/types";
 import { monthWeeks, partsOfDay } from "./format";
 import { categoriesOf } from "./services";
-import { asTheme, salonWords } from "./theme";
+import { asTheme, salonWords, themesFor } from "./theme";
 
 const TZ = "Asia/Tashkent";
 const at = (time: string) => `2026-12-28T${time}:00+05:00`;
@@ -14,6 +14,11 @@ describe("интерфейсы (D62)", () => {
   it("из ссылки и хранилища берём только известный вид", () => {
     expect(asTheme("nude")).toBe("nude");
     expect([asTheme("classic"), asTheme(null), asTheme("toString")]).toEqual([null, null, null]);
+  });
+
+  it("барберу — барберские виды, мастеру и салону — салонные (D71)", () => {
+    expect(themesFor(false)).toEqual(["night", "day"]);
+    expect(themesFor(true)).toEqual(["dawn", "nude"]);
   });
 
   it("в салонных видах барбершоп становится салоном, а barber — master", () => {

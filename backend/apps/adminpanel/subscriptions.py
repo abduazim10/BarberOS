@@ -264,9 +264,9 @@ def _ensure_future(day: date) -> None:
 def _plan(code: str, workspace: Workspace) -> Plan:
     if code not in PlanCode.values:
         raise DomainError("bad_plan", "Неизвестный тариф")
-    # Шопу — тарифы барбершопа, одиночному барберу — обычные (D46).
+    # Команде — тарифы барбершопа и салона, одиночному мастеру — остальные (D46, D71).
     if (code in SHOP_PLAN_CODES) != (workspace.shop_id is not None):
-        raise DomainError("bad_plan", "Этот тариф не подходит: у салона и отдельного мастера разные тарифы")
+        raise DomainError("bad_plan", "Этот тариф не подходит: у команды и отдельного мастера разные тарифы")
     return Plan.objects.get(code=code)
 
 

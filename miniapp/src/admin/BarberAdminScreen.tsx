@@ -77,14 +77,14 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
     [at("owner", lang), owner ? [owner.name, owner.username && `@${owner.username}`].filter(Boolean).join(" · ") || "—" : at("left_shop", lang)],
     [at("phone", lang), owner?.phone || "—"],
     ...(barber.shop
-      ? ([[at("shop", lang), `${barber.shop.name} · ${at(barber.shop.is_owner ? "shop_owner" : "shop_member", lang)}`]] as [string, string][])
+      ? ([[at(barber.plan === "SALON_1" ? "plan_SALON_1" : "plan_SHOP_1", lang), `${barber.shop.name} · ${at(barber.shop.is_owner ? "shop_owner" : "shop_member", lang)}`]] as [string, string][])
       : []),
     [at("plan", lang), barber.plan ? at(`plan_${barber.plan}`, lang) : "—"],
     [at("active_until", lang), formatDate(barber.active_until)],
     [at("payment_window", lang), at("minutes", lang, { n: String(barber.payment_window_min) })],
     [at("card", lang), at(barber.has_card ? "yes" : "no", lang)],
   ];
-  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1"] : ["TARIFF_1", "TARIFF_2"]; // в шопах предоплаты пока нет (D53)
+  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1", "SALON_1"] : ["TARIFF_1", "TARIFF_2", "MASTER_1", "MASTER_2"]; // в командах предоплаты пока нет (D53)
   const planOptions = planCodes.map((code) => ({ value: code, label: at(`plan_${code}`, lang) }));
 
   return (

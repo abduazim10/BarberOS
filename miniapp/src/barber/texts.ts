@@ -127,8 +127,6 @@ const TEXTS = {
     ru: "Этот вид увидите вы и все ваши клиенты. Поменять его можно в любой момент в разделе «Ещё».",
     uz: "Bu ko‘rinishni siz va barcha mijozlaringiz ko‘radi. Uni istalgan vaqtda «Yana» bo‘limida o‘zgartirish mumkin.",
   },
-  kind_barber: { ru: "Барбершоп", uz: "Barbershop" },
-  kind_salon: { ru: "Салон красоты", uz: "Go‘zallik saloni" },
   theme_night: { ru: "Ночь", uz: "Tun" },
   theme_day: { ru: "День", uz: "Kun" },
   theme_dawn: { ru: "Рассвет", uz: "Tong" },
@@ -387,13 +385,24 @@ const TEXTS = {
     uz: "Mijoz kela olmasligini aytdi. Yozuv bekor qilinmagan — u bilan bog‘laning yoki bekor qiling.",
   },
   address: { ru: "Адрес", uz: "Manzil" },
-  map_point: { ru: "Точка на карте: широта и долгота", uz: "Xaritadagi nuqta: kenglik va uzunlik" },
-  map_hint: {
-    ru: "Например 41.285, 69.203. Координаты видны в Яндекс Картах, если нажать на место.",
-    uz: "Masalan 41.285, 69.203. Yandex Xaritada joyni bossangiz, koordinatalar ko‘rinadi.",
+  map_point: { ru: "Точка на карте", uz: "Xaritadagi nuqta" },
+  map_set: { ru: "Точка отмечена", uz: "Nuqta belgilangan" },
+  map_new: { ru: "Новая точка отмечена. Проверьте её и сохраните профиль.", uz: "Yangi nuqta belgilandi. Tekshirib, profilni saqlang." },
+  map_unset: { ru: "Точка не отмечена: у клиентов не будет кнопок «Маршрут» и «Такси».", uz: "Nuqta belgilanmagan: mijozlarda «Yo‘nalish» va «Taksi» tugmalari bo‘lmaydi." },
+  map_open: { ru: "Открыть карту", uz: "Xaritani ochish" },
+  map_clear: { ru: "Убрать точку", uz: "Nuqtani olib tashlash" },
+  map_send: { ru: "Отправить мою локацию", uz: "Joylashuvimni yuborish" },
+  map_send_hint: { ru: "Нажмите, когда вы на рабочем месте.", uz: "Ish joyingizda turganingizda bosing." },
+  map_link: { ru: "Или ссылка из Яндекс Карт", uz: "Yoki Yandex Xarita havolasi" },
+  map_find: { ru: "Найти по ссылке", uz: "Havola bo‘yicha topish" },
+  map_bad_link: {
+    ru: "Не нашли точку по этой ссылке. Откройте место в Яндекс Картах, нажмите «Поделиться» и скопируйте ссылку.",
+    uz: "Bu havola bo‘yicha nuqta topilmadi. Yandex Xaritada joyni oching, «Ulashish» tugmasini bosib, havolani nusxalang.",
   },
-  latitude: { ru: "Широта", uz: "Kenglik" },
-  longitude: { ru: "Долгота", uz: "Uzunlik" },
+  map_no_access: {
+    ru: "Не удалось узнать, где вы. Разрешите доступ к геопозиции или вставьте ссылку из Яндекс Карт.",
+    uz: "Joylashuvingizni aniqlab bo‘lmadi. Geolokatsiyaga ruxsat bering yoki Yandex Xarita havolasini qo‘ying.",
+  },
   slug: { ru: "Адрес ссылки (латиница, цифры, _)", uz: "Havola manzili (lotin, raqam, _)" },
   photos: { ru: "Фото (до 6)", uz: "Rasmlar (6 tagacha)" },
   add_photo: { ru: "Добавить фото", uz: "Rasm qo‘shish" },
@@ -460,8 +469,8 @@ const TEXTS = {
   },
   payment_window: { ru: "На оплату у клиента {m} минут.", uz: "Mijozda to‘lov uchun {m} daqiqa bor." },
   tariff_1_hint: {
-    ru: "Предоплата есть в тарифе «Мастер с предоплатой» — обратитесь к администратору.",
-    uz: "Oldindan to‘lov «Master, oldindan to‘lov bilan» tarifida bor — administratorga murojaat qiling.",
+    ru: "Предоплата есть в тарифе с предоплатой — обратитесь к администратору.",
+    uz: "Oldindan to‘lov alohida tarifda bor — administratorga murojaat qiling.",
   },
   no_card_warning: {
     ru: "Укажите карту в «Профиль и место» — без неё предоплата не берётся.",
@@ -491,7 +500,7 @@ export type BarberTextKey = keyof typeof TEXTS;
 
 export function bt(key: BarberTextKey, lang: Language, values: Record<string, string> = {}): string {
   const template = TEXTS[key][lang] ?? TEXTS[key].ru;
-  return (key.startsWith("kind_") ? template : inThemeWords(template)).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
+  return inThemeWords(template).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
 }
 
 /** Дни недели в порядке сервера: 0 — понедельник … 6 — воскресенье. */

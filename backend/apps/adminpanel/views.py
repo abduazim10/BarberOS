@@ -27,7 +27,7 @@ from apps.reviews.models import Review
 from apps.reviews.services import set_hidden
 from apps.workspaces import shops
 from apps.workspaces.invites import InviteError, create_invite
-from apps.workspaces.models import Invite, InviteKind, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
+from apps.workspaces.models import TEAM_INVITES, Invite, InviteKind, Plan, PlanCode, Shop, Workspace, WorkspaceStatus
 
 from . import subscriptions
 from .export import send_export
@@ -132,10 +132,10 @@ class InviteCreateSerializer(serializers.Serializer):
     shop_id = serializers.UUIDField(required=False)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if attrs["kind"] == InviteKind.SHOP and not attrs.get("max_barbers"):
-            raise serializers.ValidationError({"max_barbers": "Укажите, сколько мастеров может быть в шопе"})
-        if attrs["kind"] == InviteKind.SHOP and attrs.get("shop_id"):
-            raise serializers.ValidationError({"shop_id": "Новый шоп создаётся без ссылки на существующий"})
+        if attrs["kind"] in TEAM_INVITES and not attrs.get("max_barbers"):
+            raise serializers.ValidationError({"max_barbers": "Укажите, сколько мастеров может быть в команде"})
+        if attrs["kind"] in TEAM_INVITES and attrs.get("shop_id"):
+            raise serializers.ValidationError({"shop_id": "Новая команда создаётся без ссылки на существующую"})
         return attrs
 
 
@@ -338,7 +338,8 @@ class ShopDetailView(AdminView):
 
 class PlanListView(AdminView):
     def get(self, request: Request) -> Response:
-        return Response(PlanSerializer(Plan.objects.order_by("code"), many=True).data)
+        plans = sorted(Plan.objects.all(), key=lambda plan: PlanCode.values.index(plan.code))
+        return Response(PlanSerializer(plans, many=True).data)
 
 
 class PlanDetailView(AdminView):

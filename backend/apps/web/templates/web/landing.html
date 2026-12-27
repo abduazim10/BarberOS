@@ -126,14 +126,14 @@
   <div class="plans">
     {% for plan in plans %}
     <article class="plan">
-      <div><h3>{% if plan.is_shop %}{{ t.plan_shop }}{% else %}{{ t.plan_solo }}{% endif %}</h3><p class="muted">{% if plan.is_shop %}{{ t.plan_shop_who }}{% else %}{{ t.plan_solo_who }}{% endif %}</p></div>
+      <div><h3>{{ plan.name }}</h3><p class="muted">{% if plan.is_shop %}{{ t.plan_shop_who }}{% else %}{{ t.plan_solo_who }}{% endif %}</p></div>
       {% if plan.price %}
       <p class="plan__price"><b>{{ plan.price }}</b> <span>{{ t.per_month }}</span></p>
       {% else %}
       <p class="plan__price plan__price--request">{{ t.price_on_request }}</p>
       {% endif %}
       <p class="plan__text">{% if plan.is_shop %}{{ shop_plan_text }}{% else %}{{ t.plan_includes_all }}{% endif %}</p>
-      {% if connect_url %}<a class="button button--ink" href="{{ connect_url }}" rel="noopener">{% if plan.is_shop %}{{ t.connect_shop }}{% else %}{{ t.connect_solo }}{% endif %}</a>{% endif %}
+      {% if connect_url %}<a class="button button--ink" href="{{ connect_url }}" rel="noopener">{{ plan.connect }}</a>{% endif %}
     </article>
     {% endfor %}
   </div>

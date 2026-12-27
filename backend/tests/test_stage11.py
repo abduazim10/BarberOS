@@ -25,7 +25,7 @@ from apps.notifications.models import Notification, NotificationAction, Notifica
 from apps.notifications.telegram_api import _multipart
 from apps.reviews.models import Review
 from apps.reviews.services import PUBLIC_RATING_MIN_COUNT, public_rating, rate_visit, rating_summary
-from apps.workspaces.models import Theme, Workspace
+from apps.workspaces.models import SALON_THEMES, Plan, PlanCode, Theme, Workspace
 
 from .test_notifications import at, barber_profile, book, card, client_user, move_to_past, open_barber, queued
 
@@ -187,6 +187,7 @@ def test_card_image_renders_with_and_without_long_names(barber) -> None:  # type
     corners = set()
     for theme in Theme:
         workspace.theme = theme
+        workspace.plan = Plan(code=PlanCode.MASTER_1 if theme in SALON_THEMES else PlanCode.TARIFF_1)
         with tenant.tenant_context(workspace.id):
             image = Image.open(io.BytesIO(render_booking_card(appointment, workspace, "ru")))
         corners.add(image.getpixel((4, 625)))

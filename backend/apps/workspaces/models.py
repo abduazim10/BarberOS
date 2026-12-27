@@ -23,14 +23,21 @@ slug_validator = RegexValidator(r"^[a-z0-9][a-z0-9_]{2,31}$", "Только ла
 
 
 class PlanCode(models.TextChoices):
-    TARIFF_1 = "TARIFF_1", "Тариф 1"
-    TARIFF_2 = "TARIFF_2", "Тариф 2 (с предоплатой)"
+    """Тариф задаёт и сферу (D71): барберам — «Ночь» и «День», мастерам и салонам — «Рассвет» и «Нюд»."""
+
+    TARIFF_1 = "TARIFF_1", "Барбер"
+    TARIFF_2 = "TARIFF_2", "Барбер с предоплатой"
+    MASTER_1 = "MASTER_1", "Мастер"
+    MASTER_2 = "MASTER_2", "Мастер с предоплатой"
     SHOP_1 = "SHOP_1", "Барбершоп"
-    SHOP_2 = "SHOP_2", "Барбершоп (с предоплатой)"
+    SHOP_2 = "SHOP_2", "Барбершоп с предоплатой"
+    SALON_1 = "SALON_1", "Салон"
 
 
-# Тарифы барбершопа (D46): выбираются только для шопа, у одиночного барбера — TARIFF_*.
-SHOP_PLAN_CODES = frozenset({PlanCode.SHOP_1, PlanCode.SHOP_2})
+# Тарифы команды (D46): только для шопа и салона, у одиночного мастера — остальные.
+SHOP_PLAN_CODES = frozenset({PlanCode.SHOP_1, PlanCode.SHOP_2, PlanCode.SALON_1})
+# Сфера красоты; остальные тарифы — барберские (D71).
+SALON_PLAN_CODES = frozenset({PlanCode.MASTER_1, PlanCode.MASTER_2, PlanCode.SALON_1})
 
 
 class Plan(BaseModel):
@@ -178,7 +185,8 @@ class Workspace(BaseModel):
     # Оплата мастера в барбершопе (D57): задаёт владелец шопа. Процент — от выручки мастера.
     pay_type = models.CharField(max_length=8, choices=PayType.choices, blank=True, default=PayType.NONE)
     pay_value = models.DecimalField(max_digits=14, decimal_places=2, default=0)
-    # Пусто — мастер ещё не выбирал: кабинет предложит выбор при первом входе, клиенты видят «Ночь» (D62).
+    # Пусто — мастер ещё не выбирал: кабинет предложит выбор при первом входе,
+    # клиенты видят первый интерфейс его сферы (D62, D71).
     theme = models.CharField(max_length=8, choices=Theme.choices, blank=True, default="")
 
     @property
@@ -186,8 +194,17 @@ class Workspace(BaseModel):
         return self.shop is not None and self.owner_id is not None and self.shop.owner_id == self.owner_id
 
     @property
+    def is_salon(self) -> bool:
+        return self.plan is not None and self.plan.code in SALON_PLAN_CODES
+
+    @property
+    def chosen_theme(self) -> str:
+        """Выбранный интерфейс. Пусто — не выбран или остался от другой сферы после смены тарифа (D71)."""
+        return self.theme if self.theme and (self.theme in SALON_THEMES) == self.is_salon else ""
+
+    @property
     def shown_theme(self) -> str:
-        return self.theme or Theme.NIGHT
+        return self.chosen_theme or (Theme.DAWN if self.is_salon else Theme.NIGHT)
 
     @property
     def has_prepayment(self) -> bool:
@@ -218,7 +235,20 @@ class Workspace(BaseModel):
 
 class InviteKind(models.TextChoices):
     BARBER = "barber", "Барбер"
+    MASTER = "master", "Мастер"
     SHOP = "shop", "Барбершоп"
+    SALON = "salon", "Салон"
+
+
+# Приглашения, по которым открывают команду, а не кабинет одного мастера.
+TEAM_INVITES = frozenset({InviteKind.SHOP, InviteKind.SALON})
+# С каким тарифом начинается пробный период (D51, D71).
+TRIAL_PLANS = {
+    InviteKind.BARBER: PlanCode.TARIFF_1,
+    InviteKind.MASTER: PlanCode.MASTER_1,
+    InviteKind.SHOP: PlanCode.SHOP_1,
+    InviteKind.SALON: PlanCode.SALON_1,
+}
 
 
 class Invite(BaseModel):
@@ -226,7 +256,7 @@ class Invite(BaseModel):
 
     Админ создаёт приглашение и отправляет ссылку t.me/<бот>?start=inv_<токен>.
     В БД хранится только SHA-256 токена — утечка базы не даёт рабочих ссылок.
-    Вид «Барбершоп» делает открывшего владельцем нового шопа; приглашение с shop —
+    Виды «Барбершоп» и «Салон» делают открывшего владельцем новой команды; приглашение с shop —
     барбером в существующий шоп (раздел 3.16).
     """
 

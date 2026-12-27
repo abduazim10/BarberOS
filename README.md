@@ -111,7 +111,7 @@ API: `GET /api/v1/barber/analytics`, `GET /api/v1/barber/operations`, `POST/DELE
 «Не пришли» (отмена с причиной). Неоплаченные брони снимает воркер. Код — `apps/booking/payments.py`.
 
 ```powershell
-python manage.py set_plan demo_barber 2     # тариф до появления админ-панели
+python manage.py set_plan demo_barber TARIFF_2   # сменить тариф без админ-панели
 ```
 
 Ссылки бота: `?start=inv_<токен>` — регистрация барбера, `?start=b_<slug>` — запись к барберу,
@@ -124,7 +124,8 @@ python manage.py set_plan demo_barber 2     # тариф до появления
 
 | Метод | Адрес | Что делает |
 |---|---|---|
-| GET, PATCH | `/api/v1/barber/profile` | Профиль и место: имя, описание, адрес, точка на карте, часовой пояс, адрес ссылки, `theme` — интерфейс (`night`, `day`, `dawn`, `nude`) |
+| GET, PATCH | `/api/v1/barber/profile` | Профиль и место: имя, описание, адрес, точка на карте, часовой пояс, адрес ссылки, `theme` — интерфейс (`night`, `day` — барберам; `dawn`, `nude` — мастерам и салонам, по тарифу) |
+| POST | `/api/v1/barber/map-point` | Точка на карте по ссылке Яндекс Карт: `{link}` → `{latitude, longitude}` |
 | GET, POST | `/api/v1/barber/photos` | Фото (POST — multipart, поле `image`; до 6 фото, до 8 МБ) |
 | DELETE | `/api/v1/barber/photos/<id>` | Удалить фото |
 | GET, POST | `/api/v1/barber/services` | Услуги (`category` — раздел) |

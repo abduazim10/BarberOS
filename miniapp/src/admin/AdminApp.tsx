@@ -132,15 +132,16 @@ function InvitesTab({ lang }: { lang: Language }) {
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  // Вид приглашения выбирается при создании (D46): для барбершопа — ещё и лимит барберов.
+  // Вид приглашения задаёт тариф и интерфейсы (D71); для команды — ещё и лимит мастеров (D46).
   const [kind, setKind] = useState<InviteKind>("barber");
+  const team = kind === "shop" || kind === "salon";
   const [maxBarbers, setMaxBarbers] = useState("5");
 
   async function create() {
     setError(null);
     setCopied(false);
     try {
-      const body = kind === "shop" ? { kind, max_barbers: Number(maxBarbers) } : { kind };
+      const body = team ? { kind, max_barbers: Number(maxBarbers) } : { kind };
       setLink((await adminApi.createInvite(body)).url);
       setVersion((value) => value + 1);
     } catch (caught) {
@@ -154,15 +155,12 @@ function InvitesTab({ lang }: { lang: Language }) {
       <Segmented
         value={kind}
         onChange={setKind}
-        options={[
-          { value: "barber" as const, label: at("invite_kind_barber", lang) },
-          { value: "shop" as const, label: at("invite_kind_shop", lang) },
-        ]}
+        options={(["barber", "master", "shop", "salon"] as const).map((value) => ({ value, label: at(`invite_kind_${value}`, lang) }))}
       />
-      {kind === "shop" && (
+      {team && (
         <Field label={at("max_barbers", lang)} type="number" min={1} max={100} value={maxBarbers} onChange={(event) => setMaxBarbers(event.target.value)} />
       )}
-      <button type="button" className="button" onClick={create} disabled={kind === "shop" && !(Number(maxBarbers) >= 1)}>
+      <button type="button" className="button" onClick={create} disabled={team && !(Number(maxBarbers) >= 1)}>
         {at("create_invite", lang)}
       </button>
       {link && (
@@ -185,8 +183,7 @@ function InvitesTab({ lang }: { lang: Language }) {
         <div key={invite.id} className="list-row" style={{ cursor: "default" }}>
           <span className="list-row__main">
             <span className="list-row__title">
-              {formatDate(invite.created_at)}
-              {invite.kind === "shop" ? ` · ${at("invite_kind_shop", lang)}` : invite.shop ? ` · ${invite.shop}` : ""}
+              {formatDate(invite.created_at)} · {invite.shop || at(`invite_kind_${invite.kind}`, lang)}
             </span>
             <span className="list-row__sub">
               {invite.used_by ? `${invite.used_by}${invite.workspace_slug ? ` · @${invite.workspace_slug}` : ""}` : at("until", lang, { date: formatDate(invite.expires_at) })}

@@ -22,7 +22,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "• Клиенты записываются сами по вашей ссылке\n"
             "• Напоминания клиентам за 24 и 2 часа\n"
             "• Календарь, клиенты, доходы и статистика\n"
-            "• Предоплата на вашу карту (тариф «Мастер с предоплатой»)\n\n"
+            "• Предоплата на вашу карту (в тарифе с предоплатой)\n\n"
             "Чтобы записаться к мастеру, откройте ссылку, которую он вам прислал."
         ),
         "uz": (
@@ -30,7 +30,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "• Mijozlar sizning havolangiz orqali o‘zlari yoziladi\n"
             "• Mijozlarga 24 va 2 soat oldin eslatma\n"
             "• Kalendar, mijozlar, daromad va statistika\n"
-            "• Kartangizga oldindan to‘lov («Master, oldindan to‘lov bilan» tarifi)\n\n"
+            "• Kartangizga oldindan to‘lov (oldindan to‘lovli tarifda)\n\n"
             "Masterga yozilish uchun u yuborgan havolani oching."
         ),
     },

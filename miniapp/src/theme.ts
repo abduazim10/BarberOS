@@ -12,6 +12,11 @@ export type Theme = "night" | "day" | "dawn" | "nude";
 export const BARBER_THEMES: Theme[] = ["night", "day"];
 export const SALON_THEMES: Theme[] = ["dawn", "nude"];
 
+/** Интерфейсы, из которых выбирает мастер: зависят от тарифа (D71). Первый — пока не выбрал. */
+export function themesFor(isSalon: boolean): Theme[] {
+  return isSalon ? SALON_THEMES : BARBER_THEMES;
+}
+
 /** Цвет шапки Telegram над приложением и фона под ним. */
 const CHROME: Record<Theme, [header: string, background: string]> = {
   night: ["#121315", "#121315"],

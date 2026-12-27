@@ -11,9 +11,11 @@ from apps.adminpanel.deletion import delete_workspace_data
 from apps.bot import flows
 from apps.catalog.models import Service
 from apps.core import tenant
+from apps.workspaces.invites import create_invite, redeem_invite
+from apps.workspaces.models import InviteKind, Workspace
 
 from .test_barber_setup import _jpeg_with_exif
-from .test_shops import admin, join, new_shop, open_for_booking, person  # noqa: F401  (admin — фикстура)
+from .test_shops import ADMIN_ID, admin, join, new_shop, open_for_booking, person, token_of  # noqa: F401  (admin — фикстура)
 
 pytestmark = pytest.mark.django_db
 PROFILE = "/api/v1/barber/profile"
@@ -28,17 +30,17 @@ def files(root: Path) -> list[Path]:
 
 
 def test_master_picks_theme_and_clients_see_it(admin, login) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
-    shop, owner_space = new_shop()
+    shop, owner_space = new_shop(kind=InviteKind.SALON)
     open_for_booking(owner_space, 100_000)
     assert owner_space.owner is not None
     owner, client = login(owner_space.owner.telegram_id), login(person().telegram_id)
     card, shop_card = f"/api/v1/client/barbers/{owner_space.slug}", f"/api/v1/client/shops/{shop.slug}"
 
     assert owner.get(PROFILE).json()["theme"] == ""  # не выбран — кабинет предложит выбор
-    assert client.get(card).json()["theme"] == "night"
-    assert "theme" not in flows.mini_app_url(mode="client", barber=owner_space.slug, theme=owner_space.theme)
+    assert client.get(card).json()["theme"] == "dawn"
+    assert "theme" not in flows.mini_app_url(mode="client", barber=owner_space.slug, theme=owner_space.chosen_theme)
 
-    for wrong in ("", "classic"):
+    for wrong in ("", "classic", "night"):  # «Ночь» — для барберов (D71)
         assert owner.patch(PROFILE, {"theme": wrong}, format="json").status_code == 400
     assert owner.patch(PROFILE, {"theme": "nude"}, format="json").json()["theme"] == "nude"
     assert client.get(card).json()["theme"] == "nude"
@@ -50,6 +52,41 @@ def test_master_picks_theme_and_clients_see_it(admin, login) -> None:  # type: i
     member.refresh_from_db()
     owner_space.refresh_from_db()
     assert (member.theme, owner_space.theme) == ("dawn", "nude")
+
+
+@pytest.mark.parametrize(
+    ("kind", "plan", "is_salon"),
+    [
+        ("barber", "TARIFF_1", False),
+        ("master", "MASTER_1", True),
+        ("shop", "SHOP_1", False),
+        ("salon", "SALON_1", True),
+    ],
+)
+def test_invite_kind_sets_plan_and_looks(admin, login, kind, plan, is_salon) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    owner = person()
+    redeem_invite(token_of(create_invite(ADMIN_ID, kind=kind, max_barbers=3)), owner)
+    workspace = Workspace.objects.get(owner=owner)
+    assert workspace.plan is not None and workspace.plan.code == plan
+    assert (workspace.shop is not None) == (kind in ("shop", "salon"))
+    profile = login(owner.telegram_id).get(PROFILE).json()
+    assert profile["is_salon"] is is_salon and workspace.shown_theme == ("dawn" if is_salon else "night")
+
+
+def test_plan_change_to_other_kind_asks_for_a_look_again(admin, login) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    owner = person()
+    redeem_invite(token_of(create_invite(ADMIN_ID)), owner)
+    api = login(owner.telegram_id)
+    assert api.patch(PROFILE, {"theme": "day"}, format="json").status_code == 200
+    workspace = Workspace.objects.get(owner=owner)
+
+    url = f"/api/v1/admin/barbers/{workspace.id}/plan"
+    assert admin.post(url, {"plan": "SALON_1"}, format="json").status_code == 400  # тариф команды — не для одного
+    assert admin.post(url, {"plan": "MASTER_1"}, format="json").json()["plan"] == "MASTER_1"
+    workspace.refresh_from_db()
+    assert workspace.shown_theme == "dawn" and api.get(PROFILE).json()["theme"] == ""
+    assert admin.post(url, {"plan": "TARIFF_1"}, format="json").status_code == 200
+    assert api.get(PROFILE).json()["theme"] == "day"  # вернули тариф — вернулся и прежний выбор
 
 
 def test_service_photo_category_and_files(  # type: ignore[no-untyped-def]

@@ -30,6 +30,7 @@ export const barberApi = {
   // Профиль, место, фото
   profile: () => request<Profile>("GET", `${BASE}/profile`),
   updateProfile: (changes: Partial<Profile>) => request<Profile>("PATCH", `${BASE}/profile`, { body: changes }),
+  mapPoint: (link: string) => request<{ latitude: string; longitude: string }>("POST", `${BASE}/map-point`, { body: { link } }),
   photos: () => request<Photo[]>("GET", `${BASE}/photos`),
   reviews: () => request<ReviewsPayload>("GET", `${BASE}/reviews`),
   addPhoto: (file: File) => upload<Photo>(`${BASE}/photos`, "image", file),

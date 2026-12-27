@@ -21,7 +21,7 @@ from apps.identity.models import TelegramUser
 from apps.reviews.services import PUBLIC_RATING_MIN_COUNT, add_review_text, rate_visit
 from apps.schedule.models import WorkPattern
 from apps.workspaces.invites import generate_unique_slug
-from apps.workspaces.models import RESERVED_SLUGS, Plan, PlanCode, Theme, Workspace, WorkspaceStatus
+from apps.workspaces.models import RESERVED_SLUGS, SALON_THEMES, Plan, PlanCode, Theme, Workspace, WorkspaceStatus
 
 from .test_barber_setup import _jpeg_with_exif
 from .test_notifications import at, book, card, client_user, open_barber
@@ -55,6 +55,7 @@ def test_landing_shows_plans_and_contact(site) -> None:  # type: ignore[no-untyp
     page = html(response)
     assert "Запись к\u00a0мастеру" in page
     assert "69 000 сум" in page
+    assert "Подключить барбера" in page
     assert "Тариф 2" not in page  # тариф с предоплатой на сайте пока не показываем
     assert "предоплат" not in page.lower()  # и нигде на главной о ней не говорим
     assert 'href="https://t.me/barberos_admin"' in page
@@ -203,7 +204,9 @@ def test_landing_files_exist_and_page_fits_the_server_csp(site, lang) -> None:  
 @pytest.mark.parametrize("theme", ["", *Theme.values])
 def test_barber_page_follows_the_masters_theme(site, make_user, make_workspace, theme) -> None:  # type: ignore[no-untyped-def]
     workspace, _ = open_barber(make_user, make_workspace)
-    Workspace.objects.filter(pk=workspace.pk).update(theme=theme)
+    code = PlanCode.MASTER_1 if theme in SALON_THEMES else PlanCode.TARIFF_1
+    plan, _ = Plan.objects.get_or_create(code=code, defaults={"name": code})
+    Workspace.objects.filter(pk=workspace.pk).update(theme=theme, plan=plan)
     assert f'data-theme="{theme or Theme.NIGHT}"' in html(site.get(f"/{workspace.slug}"))
 
 
@@ -225,6 +228,6 @@ def test_templates_use_only_existing_texts() -> None:
     used = set(re.findall(r"\bt\.(\w+)", templates))
     code = Path(views.__file__).read_text(encoding="utf-8").replace("'", '"')
     assert used - TEXTS.keys() == set()
-    built = ("sample_", "look_")  # ключи, которые views.py собирает по номеру или виду
+    built = ("sample_", "look_", "plan_", "connect_")  # ключи, которые views.py собирает по номеру или виду
     unused = {key for key in TEXTS.keys() - used if f'"{key}"' not in code and not key.startswith(built)}
     assert unused == set()

@@ -19,7 +19,9 @@ export interface Profile {
   status: "pending_activation" | "active" | "stopped" | "pending_deletion";
   active_until: string | null;
   client_link: string | null;
-  plan: { code: "TARIFF_1" | "TARIFF_2" | "SHOP_1" | "SHOP_2"; has_prepayment: boolean } | null;
+  plan: { code: string; has_prepayment: boolean } | null;
+  /** Сфера по тарифу: мастеру и салону — «Рассвет» и «Нюд», барберам — «Ночь» и «День» (D71). */
+  is_salon: boolean;
   card_number: string;
   card_holder: string;
   /** Сколько минут клиент держит время при оплате (меняет админ). */

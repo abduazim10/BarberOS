@@ -141,7 +141,7 @@ def _font(weight: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFon
 def render_booking_card(appointment: Appointment, workspace: Workspace, lang: str) -> bytes:
     """Картинка карточки записи в JPEG, в интерфейсе мастера. Вызывать в контексте его workspace (нужно фото)."""
     lang = lang if lang in MONTHS else "ru"
-    style = STYLES[Theme(workspace.theme or Theme.NIGHT)]  # вид ещё не выбран — «Ночь», как в приложении
+    style = STYLES[Theme(workspace.shown_theme)]
     image = Image.new("RGB", (WIDTH, HEIGHT), style.background)
     for oval, color in style.lights:
         _draw_light(image, oval, color)
