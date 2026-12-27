@@ -241,6 +241,11 @@ def test_shop_web_page_lists_barbers_with_from_price(admin, client) -> None:  # 
     assert f"start=s_{shop.slug}" in html and "от 60\u00a0000\u00a0сум" in html
     assert html.index(f'href="/{member.slug}"') < html.index(f'href="/{owner_ws.slug}"')  # свободнее — выше
 
+    Workspace.objects.filter(pk=owner_ws.pk).update(theme="dawn")
+    Shop.objects.filter(pk=shop.pk).update(photo="shops/cover.jpg")
+    html = client.get(f"/{shop.slug}").content.decode()
+    assert 'data-theme="dawn"' in html and "/media/shops/cover.jpg" in html  # вид и обложка салона
+
     Workspace.objects.filter(pk=owner_ws.pk).update(status=WorkspaceStatus.STOPPED)
     assert client.get(f"/{shop.slug}").status_code == 404  # подписка шопа остановлена
 

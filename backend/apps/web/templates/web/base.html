@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content="#0b0b0c" />
+  <meta name="color-scheme" content="{% if theme == 'night' %}dark{% else %}light{% endif %}" />
+  <meta name="theme-color" content="{{ theme_color|default:'#ffffff' }}" />
   <title>{% block title %}{{ t.meta_title }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ t.meta_description }}{% endblock %}" />
   <link rel="canonical" href="{{ canonical }}{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" />
@@ -21,17 +21,18 @@
   <link rel="apple-touch-icon" href="{% static 'web/apple-touch-icon.png' %}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?{{ fonts }}&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'web/site.css' %}?v={{ asset_version }}" />
   <script src="{% static 'web/site.js' %}?v={{ asset_version }}" defer></script>
+  {% block scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
   {% include "web/mark.svg.html" %}
   <header class="nav" data-nav>
     <div class="nav__inner">
       <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="SalonOS">
         <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#mark" /></svg>
-        <span class="brand__word">Salon<b>OS</b></span>
+        <span class="brand__word">SalonOS</span>
       </a>
       {% block nav_links %}{% endblock %}
       <div class="nav__end">
@@ -43,15 +44,14 @@
 
   <main>{% block content %}{% endblock %}</main>
 
-  <footer class="footer">
+  {% block footer %}<footer class="footer">
     <div class="footer__inner">
       <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="SalonOS">
         <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#mark" /></svg>
-        <span class="brand__word">Salon<b>OS</b></span>
+        <span class="brand__word">SalonOS</span>
       </a>
       <p>{{ t.footer_note }}</p>
-      {% if connect_url %}<a class="footer__link" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}
     </div>
-  </footer>
+  </footer>{% endblock %}
 </body>
 </html>

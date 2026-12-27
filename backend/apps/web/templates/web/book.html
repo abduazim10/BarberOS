@@ -1,0 +1,12 @@
+{# Мост из Instagram в Telegram: site.js подбирает лучшую ссылку под встроенный браузер. #}
+<div class="book" data-book data-bot="{{ bot }}" data-start="{{ start }}" data-copied="{{ t.copied }}">
+  <a class="button button--wide" href="{{ book_url }}" data-book-link rel="noopener">{{ t.book_in_telegram }}</a>
+  <div class="inapp" data-inapp hidden>
+    <h2>{{ t.inapp_title }}</h2>
+    <p>{{ t.inapp_text }}</p>
+    <div class="actions">
+      <a class="button button--ghost" href="tg://resolve?domain={{ bot }}&amp;start={{ start }}">{{ t.open_telegram }}</a>
+      <button class="button button--ghost" type="button" data-copy="{{ book_url }}">{{ t.copy_link }}</button>
+    </div>
+  </div>
+</div>

@@ -99,6 +99,8 @@ server {
     # Стили, скрипт и картинки сайта (backend/apps/web/static). Имена без хэша — кэш на день.
     location /static/ {
         alias /srv/static/;
+        gzip on;
+        gzip_types text/css application/javascript text/javascript image/svg+xml;
         expires 1d;
         add_header Cache-Control "public";
         add_header X-Content-Type-Options nosniff always;

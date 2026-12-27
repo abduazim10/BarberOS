@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -21,17 +22,19 @@ from django.views import View
 
 from apps.catalog.services import active_services
 from apps.core import tenant
-from apps.notifications.appointments import format_money
+from apps.notifications.appointments import MONTHS, WEEKDAYS_FULL, format_money
 from apps.reviews.models import Review
 from apps.reviews.services import public_rating
 from apps.schedule.models import WorkPattern
 from apps.workspaces import link_stats, shops
 from apps.workspaces.links import has_location, route_url, taxi_url
 from apps.workspaces.models import (
+    SALON_THEMES,
     SHOP_PLAN_CODES,
     LinkEventKind,
     Plan,
     Shop,
+    Theme,
     Workspace,
     WorkspacePhoto,
     WorkspaceStatus,
@@ -46,6 +49,18 @@ STATIC_DIR = Path(__file__).resolve().parent / "static" / "web"
 # Сколько последних отзывов с текстом показать на странице мастера.
 PUBLIC_REVIEWS_LIMIT = 6
 
+# Шрифты Google: у страницы мастера — только шрифт его интерфейса, у главной — ещё и для карточек-примеров.
+THEME_FONTS = {
+    Theme.NIGHT: "family=Inter+Tight:wght@400;500;600",
+    Theme.DAY: "family=Wix+Madefor+Display:wght@400;600;700",
+    Theme.DAWN: "family=Onest:wght@400;500;600",
+    Theme.NUDE: "family=Mulish:wght@400;600;700&family=Prata",
+}
+SITE_FONT = "family=Geologica:wght@400;500;600"
+LANDING_FONTS = "&".join([SITE_FONT, *THEME_FONTS.values()])
+# Цвет шапки браузера на телефоне — верх страницы в интерфейсе мастера.
+THEME_COLORS = {Theme.NIGHT: "#121315", Theme.DAY: "#f1f1ef", Theme.DAWN: "#efe6f6", Theme.NUDE: "#f8f4f1"}
+
 
 @lru_cache(maxsize=1)
 def _cached_asset_version() -> str:
@@ -56,7 +71,7 @@ def _asset_version() -> str:
     """Метка версии стилей и скрипта (?v=…): после обновления сайта браузеры сразу берут новые файлы,
     хотя Nginx разрешает кэшировать /static/ на сутки."""
     digest = hashlib.sha256()
-    for name in ("site.css", "site.js"):
+    for name in ("site.css", "site.js", "landing.js"):
         digest.update((STATIC_DIR / name).read_bytes())
     return digest.hexdigest()[:10]
 
@@ -73,7 +88,39 @@ def _base_context(request: HttpRequest) -> dict[str, Any]:
         "connect_url": f"https://t.me/{contact}" if contact else "",
         "canonical": request.build_absolute_uri(request.path),
         "og_image": request.build_absolute_uri(static("web/salonos-avatar-640.png")),
+        "fonts": SITE_FONT,
     }
+
+
+def _theme_context(theme: str) -> dict[str, str]:
+    """Страница мастера и салона выглядит так же, как приложение у его клиентов (D67)."""
+    chosen = Theme(theme)
+    return {"theme": chosen, "theme_color": THEME_COLORS[chosen], "fonts": THEME_FONTS[chosen]}
+
+
+def _samples(t: dict[str, str], lang: str) -> list[dict[str, Any]]:
+    """Три записи-примера на первом экране: барбер, маникюр, волосы — каждая в своём интерфейсе."""
+    rows: list[tuple[Theme, int, str, str, int, int]] = [
+        (Theme.NIGHT, 14, "14:00", "web/img/b-beard.webp", 900, 1350),
+        (Theme.NUDE, 15, "11:30", "web/img/s-manicure.webp", 900, 600),
+        (Theme.DAWN, 16, "17:15", "web/img/s-curl.webp", 758, 1350),
+    ]
+    return [
+        {
+            "theme": theme,
+            "day": day,
+            "month": MONTHS[lang][0],
+            "weekday": WEEKDAYS_FULL[lang][date(2027, 1, day).weekday()],
+            "time": time,
+            "photo": photo,
+            "width": width,
+            "height": height,
+            "master": t[f"sample_{number}_master"],
+            "service": t[f"sample_{number}_service"],
+            "alt": t[f"sample_{number}_alt"],
+        }
+        for number, (theme, day, time, photo, width, height) in enumerate(rows, start=1)
+    ]
 
 
 class LandingView(View):
@@ -84,18 +131,44 @@ class LandingView(View):
             query = request.META.get("QUERY_STRING", "")
             return HttpResponseRedirect(f"{MINI_APP_PATH}?{query}")
         context = _base_context(request)
-        lang = context["lang"]
+        lang, t = context["lang"], context["t"]
+        # Экраны приложения сняты на обоих языках: web/img/<экран>-<язык>.webp.
+        screen = "web/img/{}-{}.webp".format
         plans = [
             {
-                "name": plan.name,
                 "price": format_money(plan.price, lang) if plan.price > 0 else "",
-                "has_prepayment": plan.has_prepayment,
                 "is_shop": plan.code in SHOP_PLAN_CODES,
             }
             # Тариф с предоплатой пока не продаём — на сайте его нет (в админке остаётся).
             for plan in Plan.objects.filter(has_prepayment=False).order_by("price", "code")
         ]
-        return render(request, "web/landing.html", {**context, "plans": plans, "weekdays": WEEKDAYS[lang][:5]})
+        return render(
+            request,
+            "web/landing.html",
+            {
+                **context,
+                "fonts": LANDING_FONTS,
+                "samples": _samples(t, lang),
+                "looks": [
+                    {
+                        "theme": theme,
+                        "name": t[f"look_{theme}"],
+                        "who": t["look_for_salons" if theme in SALON_THEMES else "look_for_barbers"],
+                        "screen": screen(theme.value, lang),
+                    }
+                    for theme in Theme
+                ],
+                "screens": {
+                    "day": screen("day-calendar", lang),
+                    "nude": screen("nude-calendar", lang),
+                    "shop": screen("shop", lang),
+                },
+                "plans": plans,
+                "shop_plan_text": t["plan_shop_text"].format(
+                    included=shops.INCLUDED_BARBERS, extra=format_money(shops.EXTRA_BARBER_PRICE, lang)
+                ),
+            },
+        )
 
 
 class BarberPageView(View):
@@ -126,6 +199,7 @@ class BarberPageView(View):
                     "description": service.description,
                     "price": format_money(service.price, lang),
                     "duration": service.duration_min,
+                    "photo": service.photo.url if service.photo else "",
                 }
                 for service in active_services().filter(is_active=True)
             ]
@@ -142,6 +216,7 @@ class BarberPageView(View):
             "web/barber.html",
             {
                 **context,
+                **_theme_context(workspace.shown_theme),
                 "barber": workspace,
                 "photos": photos,
                 "services": services,
@@ -149,8 +224,6 @@ class BarberPageView(View):
                 "schedule": _schedule(days, lang),
                 "rating": {
                     "average": str(rating.average).replace(".", ","),
-                    "count": rating.count,
-                    "stars": round(rating.average or 0),
                 }
                 if rating and rating.average is not None
                 else None,
@@ -178,16 +251,16 @@ def _shop_page(request: HttpRequest, shop: Shop, context: dict[str, Any]) -> Htt
     cards = shops.barber_cards(shop)
     names = {"name": shop.display_name}
     start = f"{shops.SHOP_PAYLOAD_PREFIX}{shop.slug}"
-    cover = next((card.photo for card in cards if card.photo), "")
-    from_price = min((card.from_price for card in cards), default=None)
+    owner = shops.owner_workspace(shop)
+    cover = shop.photo.url if shop.photo else next((card.photo for card in cards if card.photo), "")
     return render(
         request,
         "web/shop.html",
         {
             **context,
+            **_theme_context(owner.shown_theme if owner else Theme.NIGHT),
             "shop": shop,
             "cover": cover,
-            "from_price": TEXTS["price_from"][lang].format(value=format_money(from_price, lang)) if from_price else "",
             "barbers": [
                 {
                     "slug": card.workspace.slug,

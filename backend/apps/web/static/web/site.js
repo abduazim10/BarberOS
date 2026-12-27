@@ -1,38 +1,11 @@
 /*
- * Сайт SalonOS: появление блоков при прокрутке, тень шапки и «мост» из Instagram в Telegram.
- * Без скрипта всё тоже работает: блоки видны сразу, кнопка ведёт на https://t.me/<бот>?start=...
+ * Сайт SalonOS: линия под шапкой, раскрытие вопросов и «мост» из Instagram в Telegram.
+ * Движение главной — в landing.js. Без скрипта всё тоже работает: кнопка ведёт на https://t.me/<бот>?start=...
  */
 (function () {
   "use strict";
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // --- Появление блоков ----------------------------------------------------------------
-  // То, что уже на экране, показываем сразу — до включения анимаций, чтобы ничего не мигало.
-  var blocks = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]"));
-  var viewport = window.innerHeight || document.documentElement.clientHeight;
-  blocks.forEach(function (block) {
-    if (block.getBoundingClientRect().top < viewport * 0.92) block.classList.add("is-visible");
-  });
-  if ("IntersectionObserver" in window && !reduceMotion) {
-    document.documentElement.classList.add("js");
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "0px 0px -8% 0px" }
-    );
-    blocks.forEach(function (block, index) {
-      if (block.classList.contains("is-visible")) return;
-      // Соседние карточки появляются чуть по очереди.
-      block.style.transitionDelay = (index % 4) * 70 + "ms";
-      observer.observe(block);
-    });
-  }
 
   // --- Шапка и нижняя кнопка записи ----------------------------------------------------------
   var nav = document.querySelector("[data-nav]");

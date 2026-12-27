@@ -1,0 +1,9 @@
+{# Карточка записи в одном из четырёх интерфейсов — та же, что приходит клиенту в чат (D66). #}
+<div class="ticket" data-theme="{{ s.theme }}">
+  <div class="ticket__when">
+    <span class="ticket__day">{{ s.day }}</span>
+    <span class="ticket__date"><b>{{ s.month }}</b><span>{{ s.weekday }}</span></span>
+    <span class="ticket__time">{{ s.time }}</span>
+  </div>
+  <div class="ticket__what"><b>{{ s.service }}</b><span>{{ s.master }}</span></div>
+</div>

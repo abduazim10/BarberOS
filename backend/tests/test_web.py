@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from datetime import time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+from django.contrib.staticfiles import finders
+from django.core.files.base import ContentFile
 from django.test import Client
 from django.utils import timezone
 
@@ -17,8 +21,9 @@ from apps.identity.models import TelegramUser
 from apps.reviews.services import PUBLIC_RATING_MIN_COUNT, add_review_text, rate_visit
 from apps.schedule.models import WorkPattern
 from apps.workspaces.invites import generate_unique_slug
-from apps.workspaces.models import RESERVED_SLUGS, Plan, PlanCode, WorkspaceStatus
+from apps.workspaces.models import RESERVED_SLUGS, Plan, PlanCode, Theme, Workspace, WorkspaceStatus
 
+from .test_barber_setup import _jpeg_with_exif
 from .test_notifications import at, book, card, client_user, open_barber
 
 pytestmark = pytest.mark.django_db
@@ -48,7 +53,7 @@ def test_landing_shows_plans_and_contact(site) -> None:  # type: ignore[no-untyp
     response = site.get("/")
     assert response.status_code == 200
     page = html(response)
-    assert "Запись к мастеру" in page
+    assert "Запись к\u00a0мастеру" in page
     assert "69 000 сум" in page
     assert "Тариф 2" not in page  # тариф с предоплатой на сайте пока не показываем
     assert "предоплат" not in page.lower()  # и нигде на главной о ней не говорим
@@ -182,3 +187,44 @@ def test_reserved_slugs_cover_site_paths() -> None:
 def test_auto_slug_skips_reserved_names() -> None:
     user = TelegramUser.objects.create(telegram_id=9_100_001, first_name="Тест", username="app")
     assert generate_unique_slug(user) == "app_2"
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz"])
+def test_landing_files_exist_and_page_fits_the_server_csp(site, lang) -> None:  # type: ignore[no-untyped-def]
+    page = html(site.get(f"/?lang={lang}"))
+    files = set(re.findall(r'(?:src|href)="/static/([^"?]+)', page))
+    assert len(files) > 12
+    assert [name for name in files if not finders.find(name)] == []
+    assert f"night-{lang}.webp" in page
+    # Nginx отдаёт сайт с CSP без 'unsafe-inline': стили и скрипты в разметке браузер бы отбросил.
+    assert "style=" not in page and "<style" not in page and re.search(r"<script(?![^>]* src=)", page) is None
+
+
+@pytest.mark.parametrize("theme", ["", *Theme.values])
+def test_barber_page_follows_the_masters_theme(site, make_user, make_workspace, theme) -> None:  # type: ignore[no-untyped-def]
+    workspace, _ = open_barber(make_user, make_workspace)
+    Workspace.objects.filter(pk=workspace.pk).update(theme=theme)
+    assert f'data-theme="{theme or Theme.NIGHT}"' in html(site.get(f"/{workspace.slug}"))
+
+
+def test_barber_page_shows_service_photo(site, make_user, make_workspace, settings, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    settings.MEDIA_ROOT = tmp_path
+    workspace, service = open_barber(make_user, make_workspace)
+    with tenant.tenant_context(workspace.id):
+        service.photo.save("x.jpg", ContentFile(_jpeg_with_exif(64, 64)))
+    assert f'<img src="{service.photo.url}"' in html(site.get(f"/{workspace.slug}"))
+
+
+def test_templates_use_only_existing_texts() -> None:
+    """Опечатка в {{ t.ключ }} не роняет Django, а молча оставляет пустое место; лишние ключи тоже ловим."""
+    from apps.web import views
+    from apps.web.texts import TEXTS
+
+    root = Path(views.__file__).parent
+    templates = "".join(path.read_text(encoding="utf-8") for path in root.glob("templates/web/*.html"))
+    used = set(re.findall(r"\bt\.(\w+)", templates))
+    code = Path(views.__file__).read_text(encoding="utf-8").replace("'", '"')
+    assert used - TEXTS.keys() == set()
+    built = ("sample_", "look_")  # ключи, которые views.py собирает по номеру или виду
+    unused = {key for key in TEXTS.keys() - used if f'"{key}"' not in code and not key.startswith(built)}
+    assert unused == set()

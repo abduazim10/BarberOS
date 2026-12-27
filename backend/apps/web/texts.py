@@ -8,9 +8,11 @@ from __future__ import annotations
 SUPPORTED = ("ru", "uz")
 
 TEXTS: dict[str, dict[str, str]] = {
-    # --- Общее -------------------------------------------------------------------------
-    "nav_features": {"ru": "Возможности", "uz": "Imkoniyatlar"},
+    # --- Общее -----------------------------------------------------------------------------
+    "nav_label": {"ru": "Разделы", "uz": "Bo‘limlar"},
     "nav_how": {"ru": "Как это работает", "uz": "Qanday ishlaydi"},
+    "nav_looks": {"ru": "Интерфейсы", "uz": "Ko‘rinishlar"},
+    "nav_team": {"ru": "Салонам", "uz": "Salonlarga"},
     "nav_pricing": {"ru": "Тарифы", "uz": "Tariflar"},
     "nav_faq": {"ru": "Вопросы", "uz": "Savollar"},
     "connect": {"ru": "Подключиться", "uz": "Ulanish"},
@@ -18,43 +20,36 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Онлайн-запись к мастерам в Telegram. Ташкент, Узбекистан.",
         "uz": "Telegram orqali masterlarga onlayn yozilish. Toshkent, O‘zbekiston.",
     },
-    # --- Главная: первый экран ---------------------------------------------------------
+    # --- Главная: первый экран -------------------------------------------------------------
     "meta_title": {
         "ru": "SalonOS — онлайн-запись к мастеру в Telegram",
         "uz": "SalonOS — Telegram orqali masterga onlayn yozilish",
     },
     "meta_description": {
-        "ru": "Клиент записывается за минуту прямо в Telegram, бот напоминает о визите, а мастер видит календарь, клиентов и деньги в одном кабинете.",
-        "uz": "Mijoz Telegramning o‘zida bir daqiqada yoziladi, bot tashrifni eslatadi, barber esa kalendar, mijozlar va pulni bitta kabinetda ko‘radi.",
+        "ru": "Для барберов и салонов красоты: клиент записывается за минуту прямо в Telegram, бот напоминает о визите, а мастер видит календарь, клиентов и деньги в одном кабинете.",
+        "uz": "Barberlar va go‘zallik salonlari uchun: mijoz Telegramning o‘zida bir daqiqada yoziladi, bot tashrifni eslatadi, master esa kalendar, mijozlar va pulni bitta kabinetda ko‘radi.",
     },
-    "hero_title": {
-        "ru": "Запись к мастеру — прямо в Telegram",
-        "uz": "Masterga yozilish — to‘g‘ridan-to‘g‘ri Telegramda",
-    },
+    "hero_title": {"ru": "Запись к\u00a0мастеру прямо в\u00a0Telegram", "uz": "Masterga yozilish Telegramning o‘zida"},
     "hero_text": {
-        "ru": "Клиент нажимает вашу ссылку, выбирает услугу и время — и он записан. Ничего не нужно скачивать. "
-        "Бот сам напомнит о визите, а вы видите календарь, клиентов и деньги в одном кабинете.",
-        "uz": "Mijoz havolangizni bosadi, xizmat va vaqtni tanlaydi — va yozildi. Hech narsa yuklab olish shart emas. "
-        "Bot tashrifni o‘zi eslatadi, siz esa kalendar, mijozlar va pulni bitta kabinetda ko‘rasiz.",
+        "ru": "Для барберов и салонов красоты. Клиент открывает вашу ссылку, выбирает услугу и время, а бот сам напоминает о визите.",
+        "uz": "Barberlar va go‘zallik salonlari uchun. Mijoz havolangizni ochadi, xizmat va vaqtni tanlaydi, bot esa tashrifni o‘zi eslatadi.",
     },
-    "hero_secondary": {"ru": "Как это работает", "uz": "Qanday ishlaydi"},
-    "hero_point_1": {"ru": "Работает внутри Telegram", "uz": "Telegram ichida ishlaydi"},
-    "hero_point_2": {"ru": "Русский и узбекский", "uz": "Rus va o‘zbek tillarida"},
-    "hero_point_3": {"ru": "Напоминания за 24 и 2 часа", "uz": "24 va 2 soat oldin eslatma"},
-    # Экраны в телефоне — пример, а не настоящие данные (подписано на макете).
-    "phone_sample": {"ru": "пример", "uz": "namuna"},
-    "phone_service": {"ru": "Стрижка", "uz": "Soch olish"},
-    "phone_service_2": {"ru": "Стрижка + борода", "uz": "Soch + soqol"},
-    "phone_book": {"ru": "Записаться", "uz": "Yozilish"},
-    "phone_pick_time": {"ru": "Выберите время", "uz": "Vaqtni tanlang"},
-    "phone_booked": {"ru": "Вы записаны", "uz": "Siz yozildingiz"},
-    "phone_master": {"ru": "ваш мастер", "uz": "sizning Barberingiz"},
-    "phone_reminder": {"ru": "Завтра ждём вас. Получится прийти?", "uz": "Ertaga sizni kutamiz. Kela olasizmi?"},
-    "phone_coming": {"ru": "Приду", "uz": "Kelaman"},
-    "phone_cant": {"ru": "Не смогу", "uz": "Kela olmayman"},
-    "phone_min": {"ru": "мин", "uz": "daq"},
-    # --- Как это работает ---------------------------------------------------------------
-    "how_title": {"ru": "Три шага от ссылки до визита", "uz": "Havoladan tashrifgacha uch qadam"},
+    "hero_note": {"ru": "Первые 14 дней бесплатно", "uz": "Dastlabki 14 kun bepul"},
+    # Примеры записей на первом экране и в чате, а не настоящие клиенты.
+    "sample_1_master": {"ru": "Азиз Рахимов", "uz": "Aziz Rahimov"},
+    "sample_1_service": {"ru": "Стрижка и борода", "uz": "Soch va soqol"},
+    "sample_1_alt": {
+        "ru": "Барбер ножницами оформляет бороду клиента",
+        "uz": "Barber mijozning soqoliga shakl bermoqda",
+    },
+    "sample_2_master": {"ru": "Диана", "uz": "Diana"},
+    "sample_2_service": {"ru": "Маникюр с покрытием", "uz": "Qoplamali manikyur"},
+    "sample_2_alt": {"ru": "Мастер делает маникюр клиентке", "uz": "Master mijozga manikyur qilmoqda"},
+    "sample_3_master": {"ru": "Лола Каримова", "uz": "Lola Karimova"},
+    "sample_3_service": {"ru": "Укладка", "uz": "Soch turmaklash"},
+    "sample_3_alt": {"ru": "Стилист завивает волосы клиентки", "uz": "Stilist mijozning sochini jingalak qilmoqda"},
+    # --- Три шага и чат --------------------------------------------------------------------
+    "how_title": {"ru": "Три шага от\u00a0ссылки до\u00a0визита", "uz": "Havoladan tashrifgacha uch qadam"},
     "how_1_title": {"ru": "Вы ставите ссылку", "uz": "Siz havolani joylaysiz"},
     "how_1_text": {
         "ru": "В профиль Instagram, в Telegram или на визитку. У каждого мастера своя страница с именем в адресе.",
@@ -62,72 +57,124 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "how_2_title": {"ru": "Клиент записывается", "uz": "Mijoz yoziladi"},
     "how_2_text": {
-        "ru": "Открывает бота, выбирает услугу и свободное время. Занятое время клиент просто не увидит — двойной записи не будет.",
-        "uz": "Botni ochadi, xizmat va bo‘sh vaqtni tanlaydi. Band vaqtni mijoz ko‘rmaydi — ikki marta yozilish bo‘lmaydi.",
+        "ru": "Выбирает услугу и свободное время. Занятое время он просто не увидит, поэтому двойной записи не будет.",
+        "uz": "Xizmat va bo‘sh vaqtni tanlaydi. Band vaqtni u ko‘rmaydi, shuning uchun ikki marta yozilish bo‘lmaydi.",
     },
     "how_3_title": {"ru": "Бот напоминает", "uz": "Bot eslatadi"},
     "how_3_text": {
-        "ru": "За сутки спросит «Получится прийти?», за 2 часа пришлёт адрес, маршрут и такси. Вы заранее знаете, кто не придёт.",
-        "uz": "Bir kun oldin «Kela olasizmi?» deb so‘raydi, 2 soat oldin manzil, yo‘nalish va taksini yuboradi. Kim kelmasligini oldindan bilasiz.",
+        "ru": "За сутки спросит, придёт ли клиент, за 2 часа пришлёт адрес, маршрут и такси.",
+        "uz": "Bir kun oldin mijoz kelishini so‘raydi, 2 soat oldin manzil, yo‘nalish va taksini yuboradi.",
     },
-    # --- Возможности --------------------------------------------------------------------
-    "features_title": {"ru": "Всё, что нужно мастеру", "uz": "Barberga kerak bo‘lgan hamma narsa"},
+    "chat_bot": {"ru": "бот", "uz": "bot"},
+    "chat_booked": {"ru": "Вы записаны", "uz": "Siz yozildingiz"},
+    "chat_reminder": {"ru": "Завтра ждём вас. Получится прийти?", "uz": "Ertaga sizni kutamiz. Kela olasizmi?"},
+    "chat_coming": {"ru": "Приду", "uz": "Kelaman"},
+    "chat_cant": {"ru": "Не смогу", "uz": "Kela olmayman"},
+    "chat_thanks": {
+        "ru": "Спасибо! Мастер знает, что вы придёте. Ждём вас.",
+        "uz": "Rahmat! Master kelishingizni biladi. Sizni kutamiz.",
+    },
+    "chat_soon": {
+        "ru": "Скоро визит, через 2 часа. Юнусабад, 4-й квартал.",
+        "uz": "Tez orada tashrif, 2 soatdan keyin. Yunusobod tumani.",
+    },
+    # --- Четыре интерфейса -----------------------------------------------------------------
+    "looks_title": {
+        "ru": "Четыре интерфейса. Мастер выбирает свой",
+        "uz": "To‘rtta ko‘rinish. Master o‘zinikini tanlaydi",
+    },
+    "looks_text": {
+        "ru": "Клиент видит тот же стиль на странице, при записи и на карточке «Вы записаны». Сменить его можно в настройках.",
+        "uz": "Mijoz sahifada, yozilishda va «Siz yozildingiz» kartochkasida shu uslubni ko‘radi. Uni sozlamalarda almashtirish mumkin.",
+    },
+    "look_night": {"ru": "Ночь", "uz": "Tun"},
+    "look_day": {"ru": "День", "uz": "Kun"},
+    "look_dawn": {"ru": "Рассвет", "uz": "Tong"},
+    "look_nude": {"ru": "Нюд", "uz": "Nyud"},
+    "look_for_barbers": {"ru": "для барберов", "uz": "barberlar uchun"},
+    "look_for_salons": {"ru": "для салонов красоты", "uz": "go‘zallik salonlari uchun"},
+    # --- Кабинет ---------------------------------------------------------------------------
+    "features_title": {
+        "ru": "Кабинет мастера в\u00a0том\u00a0же Telegram",
+        "uz": "Master kabineti shu\u00a0Telegramning o‘zida",
+    },
     "features_lead": {
-        "ru": "Один бот для клиентов и кабинет для вас — в том же Telegram, которым вы и так пользуетесь каждый день.",
-        "uz": "Mijozlar uchun bitta bot va siz uchun kabinet — har kuni foydalanadigan Telegramning o‘zida.",
+        "ru": "Отдельную программу ставить не нужно, всё открывается с телефона.",
+        "uz": "Alohida dastur o‘rnatish shart emas, hammasi telefondan ochiladi.",
+    },
+    "cabinet_alt_barber": {"ru": "Кабинет барбера: записи на сегодня", "uz": "Barber kabineti: bugungi yozuvlar"},
+    "cabinet_alt_salon": {
+        "ru": "Кабинет стилиста: записи на сегодня с фото услуг",
+        "uz": "Stilist kabineti: bugungi yozuvlar va xizmat rasmlari",
     },
     "f_booking_title": {"ru": "Запись круглосуточно", "uz": "Kecha-kunduz yozilish"},
     "f_booking_text": {
         "ru": "Клиенты записываются ночью и в выходные, пока вы работаете или отдыхаете.",
         "uz": "Mijozlar tunda va dam olish kunlari ham yoziladi — siz ishlayotganingizda yoki dam olayotganingizda.",
     },
-    "f_reminders_title": {"ru": "Напоминания с ответом", "uz": "Javobli eslatmalar"},
-    "f_reminders_text": {
-        "ru": "Клиент отвечает «Приду» или «Не смогу». Если не сможет — может сам перенести запись.",
-        "uz": "Mijoz «Kelaman» yoki «Kela olmayman» deb javob beradi. Kela olmasa — yozuvni o‘zi ko‘chirishi mumkin.",
-    },
-    "f_card_title": {"ru": "Карточка записи", "uz": "Yozuv kartochkasi"},
-    "f_card_text": {
-        "ru": "После записи клиент получает картинку с датой, временем и мастером — она закреплена в чате.",
-        "uz": "Yozilgandan keyin mijoz sana, vaqt va barber ko‘rsatilgan rasmni oladi — u chatda qadab qo‘yiladi.",
-    },
     "f_calendar_title": {"ru": "Календарь и клиенты", "uz": "Kalendar va mijozlar"},
     "f_calendar_text": {
-        "ru": "Все записи по дням, история каждого клиента, запись по телефону — в пару касаний.",
-        "uz": "Kunlar bo‘yicha barcha yozuvlar, har bir mijoz tarixi, telefon orqali yozish — bir necha bosishda.",
+        "ru": "Записи по дням, история каждого клиента, запись по телефону в пару касаний.",
+        "uz": "Kunlar bo‘yicha yozuvlar, har bir mijoz tarixi, telefon orqali yozish — bir necha bosishda.",
     },
-    "f_money_title": {"ru": "Деньги и аналитика", "uz": "Pul va tahlil"},
+    "f_money_title": {"ru": "Деньги без тетрадки", "uz": "Pul hisobi daftarsiz"},
     "f_money_text": {
-        "ru": "Доход за день, неделю и месяц, расходы, наличные и карта, неявки — без тетрадки.",
-        "uz": "Kunlik, haftalik va oylik daromad, xarajatlar, naqd va karta, kelmaganlar — daftarsiz.",
+        "ru": "Доход за день, неделю и месяц, расходы, наличные и карта, неявки.",
+        "uz": "Kunlik, haftalik va oylik daromad, xarajatlar, naqd va karta, kelmaganlar.",
+    },
+    "f_promo_title": {"ru": "Скидки и рассылка", "uz": "Chegirma va xabarlar"},
+    "f_promo_text": {
+        "ru": "Промокоды для клиентов и сообщение всем сразу через бота.",
+        "uz": "Mijozlar uchun promokodlar va bot orqali hammaga birdan xabar.",
+    },
+    "f_comeback_title": {"ru": "Приглашение вернуться", "uz": "Qaytishga taklif"},
+    "f_comeback_text": {
+        "ru": "Бот сам зовёт клиента, который давно не приходил.",
+        "uz": "Bot anchadan beri kelmagan mijozni o‘zi chaqiradi.",
     },
     "f_reviews_title": {"ru": "Оценки и отзывы", "uz": "Baholar va fikrlar"},
     "f_reviews_text": {
         "ru": "Через час после визита бот просит оценить мастера. Рейтинг виден клиентам.",
-        "uz": "Tashrifdan bir soat o‘tib bot barberni baholashni so‘raydi. Reyting mijozlarga ko‘rinadi.",
+        "uz": "Tashrifdan bir soat o‘tib bot masterni baholashni so‘raydi. Reyting mijozlarga ko‘rinadi.",
     },
-    "f_page_title": {"ru": "Страница для Instagram", "uz": "Instagram uchun sahifa"},
-    "f_page_text": {
-        "ru": "Ваши услуги, цены, адрес и кнопка записи. Открывается даже из встроенного браузера Instagram.",
-        "uz": "Xizmatlaringiz, narxlar, manzil va yozilish tugmasi. Instagramning ichki brauzeridan ham ochiladi.",
+    # --- Салоны с командой -----------------------------------------------------------------
+    "team_title": {"ru": "Салон и\u00a0барбершоп с\u00a0командой", "uz": "Jamoasi bor salon va barbershop"},
+    "team_text": {
+        "ru": "Клиент выбирает мастера, а владелец видит записи и деньги по каждому.",
+        "uz": "Mijoz masterni tanlaydi, egasi esa har biri bo‘yicha yozuvlar va pulni ko‘radi.",
     },
-    # --- Тарифы -------------------------------------------------------------------------
-    "pricing_title": {"ru": "Тарифы", "uz": "Tariflar"},
-    "pricing_lead": {
-        "ru": "Первые 14 дней — бесплатно, дальше — оплата за месяц. Клиенты пользуются ботом бесплатно.",
-        "uz": "Dastlabki 14 kun — bepul, keyin — oylik to‘lov. Mijozlar botdan bepul foydalanadi.",
+    "team_1": {"ru": "Одна ссылка на всех мастеров", "uz": "Barcha masterlar uchun bitta havola"},
+    "team_2": {
+        "ru": "Услуги, график и выходные каждого",
+        "uz": "Har birining xizmatlari, jadvali va dam olish kunlari",
     },
+    "team_3": {"ru": "Зарплата: процент или ставка", "uz": "Ish haqi: foiz yoki belgilangan summa"},
+    "team_4": {"ru": "Доход и расходы всего салона", "uz": "Butun salonning daromadi va xarajatlari"},
+    "team_alt_room": {"ru": "Зал барбершопа с рядом кресел", "uz": "Barbershop zali, bir qator kreslolar"},
+    "team_alt_page": {
+        "ru": "Страница салона, где клиент выбирает мастера",
+        "uz": "Salon sahifasi, mijoz masterni tanlaydi",
+    },
+    # --- Тарифы ----------------------------------------------------------------------------
+    "pricing_title": {"ru": "14 дней бесплатно, потом помесячно", "uz": "14 kun bepul, keyin oylik to‘lov"},
+    "pricing_lead": {"ru": "Клиенты пользуются ботом бесплатно.", "uz": "Mijozlar botdan bepul foydalanadi."},
     "per_month": {"ru": "в месяц", "uz": "oyiga"},
-    "price_on_request": {"ru": "Цена — по запросу", "uz": "Narx — so‘rov bo‘yicha"},
+    "price_on_request": {"ru": "Цена по запросу", "uz": "Narx so‘rov bo‘yicha"},
+    "plan_solo": {"ru": "Мастер", "uz": "Master"},
+    "plan_solo_who": {"ru": "Вы работаете один", "uz": "Yolg‘iz ishlaysiz"},
+    "plan_shop": {"ru": "Салон или барбершоп", "uz": "Salon yoki barbershop"},
+    "plan_shop_who": {"ru": "У вас команда", "uz": "Jamoangiz bor"},
     "plan_includes_all": {
-        "ru": "Запись, напоминания, карточка записи, кабинет, финансы, отзывы, страница мастера",
-        "uz": "Yozilish, eslatmalar, yozuv kartochkasi, kabinet, moliya, fikrlar, barber sahifasi",
+        "ru": "Запись, напоминания, карточка записи, кабинет, финансы, отзывы и ваша страница.",
+        "uz": "Yozilish, eslatmalar, yozuv kartochkasi, kabinet, moliya, fikrlar va o‘z sahifangiz.",
     },
-    "plan_shop_barbers": {
-        "ru": "5 мастеров включены, каждый следующий — 35 000 сум в месяц",
-        "uz": "5 ta barber kiritilgan, har bir keyingisi — oyiga 35 000 so‘m",
+    "plan_shop_text": {
+        "ru": "Всё из тарифа «Мастер» и кабинет владельца. Включено мастеров: {included}, каждый следующий {extra} в месяц.",
+        "uz": "«Master» tarifidagi hamma narsa va egasi uchun kabinet. {included} ta master kiritilgan, har bir keyingisi oyiga {extra}.",
     },
-    # --- Вопросы ------------------------------------------------------------------------
+    "connect_solo": {"ru": "Подключить мастера", "uz": "Masterni ulash"},
+    "connect_shop": {"ru": "Подключить салон", "uz": "Salonni ulash"},
+    # --- Вопросы ---------------------------------------------------------------------------
     "faq_title": {"ru": "Частые вопросы", "uz": "Ko‘p beriladigan savollar"},
     "faq_1_q": {"ru": "Клиенту нужно что-то скачивать?", "uz": "Mijoz biror narsa yuklab olishi kerakmi?"},
     "faq_1_a": {
@@ -136,7 +183,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "faq_2_q": {"ru": "Как подключиться?", "uz": "Qanday ulanish mumkin?"},
     "faq_2_a": {
-        "ru": "Напишите нам в Telegram. Мы пришлём приглашение, вы заполните услуги и график — и можно ставить ссылку.",
+        "ru": "Напишите нам в Telegram. Мы пришлём приглашение, вы заполните услуги и график, и можно ставить ссылку.",
         "uz": "Bizga Telegramda yozing. Taklif yuboramiz, siz xizmatlar va ish jadvalini to‘ldirasiz — va havolani joylash mumkin.",
     },
     "faq_3_q": {"ru": "Что, если клиент не придёт?", "uz": "Mijoz kelmasa-chi?"},
@@ -162,31 +209,33 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "Telegramda yozuvlarni qabul qilishga tayyormisiz?",
     },
     "cta_text": {
-        "ru": "Напишите нам — подключим и поможем настроить услуги и график.",
+        "ru": "Напишите нам: подключим и поможем настроить услуги и график.",
         "uz": "Bizga yozing — ulaymiz va xizmatlar hamda ish jadvalini sozlashga yordam beramiz.",
     },
+    "cta_button": {"ru": "Написать в Telegram", "uz": "Telegramda yozish"},
     # --- Страница мастера ----------------------------------------------------------------
+    "min": {"ru": "мин", "uz": "daq"},
     "barber_meta_title": {"ru": "{name} — запись онлайн в Telegram", "uz": "{name} — Telegram orqali onlayn yozilish"},
     "barber_meta_description": {
         "ru": "Услуги, цены и свободное время мастера {name}. Запись за минуту в Telegram.",
-        "uz": "{name} barberining xizmatlari, narxlari va bo‘sh vaqti. Telegramda bir daqiqada yozilish.",
+        "uz": "{name}: xizmatlari, narxlari va bo‘sh vaqti. Telegramda bir daqiqada yozilish.",
     },
     "shop_meta_title": {
-        "ru": "{name} — барбершоп, запись в Telegram",
-        "uz": "{name} — barbershop, Telegramda yozilish",
+        "ru": "{name} — запись онлайн в Telegram",
+        "uz": "{name} — Telegram orqali onlayn yozilish",
     },
     "shop_meta_description": {
-        "ru": "Мастера барбершопа {name}, цены и свободное время. Запись за минуту в Telegram.",
-        "uz": "{name} barbershopi barberlari, narxlar va bo‘sh vaqt. Telegramda bir daqiqada yozilish.",
+        "ru": "{name}: мастера, цены и свободное время. Запись за минуту в Telegram.",
+        "uz": "{name}: masterlar, narxlar va bo‘sh vaqt. Telegramda bir daqiqada yozilish.",
     },
-    "shop_barbers": {"ru": "Мастера", "uz": "Barberlar"},
-    "shop_no_barbers": {"ru": "Скоро здесь появятся мастера.", "uz": "Tez orada bu yerda barberlar paydo bo‘ladi."},
+    "shop_barbers": {"ru": "Мастера", "uz": "Masterlar"},
+    "shop_no_barbers": {"ru": "Скоро здесь появятся мастера.", "uz": "Tez orada bu yerda masterlar paydo bo‘ladi."},
     "price_from": {"ru": "от {value}", "uz": "{value} dan"},
     "book_in_telegram": {"ru": "Записаться в Telegram", "uz": "Telegramda yozilish"},
     "copy_link": {"ru": "Скопировать ссылку", "uz": "Havolani nusxalash"},
     "copied": {"ru": "Ссылка скопирована", "uz": "Havola nusxalandi"},
     "services": {"ru": "Услуги", "uz": "Xizmatlar"},
-    "no_services": {"ru": "Мастер ещё не добавил услуги.", "uz": "Barber hali xizmatlarni qo‘shmagan."},
+    "no_services": {"ru": "Мастер ещё не добавил услуги.", "uz": "Master hali xizmatlarni qo‘shmagan."},
     "where": {"ru": "Где находится", "uz": "Qayerda joylashgan"},
     "route": {"ru": "Маршрут", "uz": "Yo‘nalish"},
     "taxi": {"ru": "Вызвать такси", "uz": "Taksi chaqirish"},
@@ -211,7 +260,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "not_found_title": {"ru": "Страница не найдена", "uz": "Sahifa topilmadi"},
     "not_found_text": {
         "ru": "Возможно, мастер сменил адрес страницы или временно не принимает записи.",
-        "uz": "Ehtimol, barber sahifa manzilini o‘zgartirgan yoki vaqtincha yozuv qabul qilmayapti.",
+        "uz": "Ehtimol, master sahifa manzilini o‘zgartirgan yoki vaqtincha yozuv qabul qilmayapti.",
     },
     "to_home": {"ru": "На главную", "uz": "Bosh sahifaga"},
 }

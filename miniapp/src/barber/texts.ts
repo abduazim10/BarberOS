@@ -151,7 +151,10 @@ const TEXTS = {
     uz: "Masalan «Soch» yoki «Tirnoq». Bo‘limlar ikkita va undan ko‘p bo‘lsa, mijoz ularni xizmatlar ustida tugma ko‘rinishida ko‘radi.",
   },
   service_photo: { ru: "Фото услуги", uz: "Xizmat rasmi" },
-  service_photo_hint: { ru: "Клиенты видят его в интерфейсах «День» и «Нюд».", uz: "Mijozlar uni «Kun» va «Nyud» ko‘rinishlarida ko‘radi." },
+  service_photo_hint: {
+    ru: "Клиенты видят его на вашей странице на сайте и в интерфейсах «День» и «Нюд».",
+    uz: "Mijozlar uni saytdagi sahifangizda hamda «Kun» va «Nyud» ko‘rinishlarida ko‘radi.",
+  },
   shop_photo: { ru: "Обложка страницы", uz: "Sahifa muqovasi" },
   replace_photo: { ru: "Заменить", uz: "Almashtirish" },
 
