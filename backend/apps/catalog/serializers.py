@@ -19,12 +19,17 @@ from .models import (
 
 
 class ServiceSerializer(serializers.ModelSerializer):
+    # Ссылка на фото; загружается отдельно: POST services/<id>/photo.
+    photo = serializers.SerializerMethodField()
+
     class Meta:
         model = Service
         fields = [
             "id",
             "name",
             "description",
+            "category",
+            "photo",
             "price",
             "duration_min",
             "buffer_before_min",
@@ -40,6 +45,12 @@ class ServiceSerializer(serializers.ModelSerializer):
         if not value.strip():
             raise serializers.ValidationError("Укажите название услуги")
         return value.strip()
+
+    def get_photo(self, service: Service) -> str | None:
+        return service.photo.url if service.photo else None
+
+    def validate_category(self, value: str) -> str:
+        return " ".join(value.split())
 
     def validate_price(self, value: Decimal) -> Decimal:
         if not 0 <= value <= MAX_PRICE:

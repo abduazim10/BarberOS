@@ -212,7 +212,7 @@ export function Row({ label, value, strong = false }: { label: string; value: st
   return (
     <div className="row">
       <span className="row__label">{label}</span>
-      <span className="row__value" style={strong ? { color: "var(--gold)", fontWeight: 800 } : undefined}>
+      <span className="row__value" style={strong ? { fontWeight: 700, fontSize: 18 } : undefined}>
         {value}
       </span>
     </div>

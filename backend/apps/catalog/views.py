@@ -4,6 +4,7 @@ from uuid import UUID
 
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,10 +13,11 @@ from apps.audit.services import record_event
 from apps.identity.authentication import request_user
 from apps.identity.permissions import IsBarber
 from apps.workspaces.barber_api import BarberScopedMixin
+from apps.workspaces.serializers import PhotoUploadSerializer
 
 from .models import Promo, Service
 from .serializers import PromoSerializer, ServiceSerializer
-from .services import active_services, archive_service, create_service, update_service
+from .services import active_services, archive_service, create_service, set_service_photo, update_service
 
 
 class ServiceListView(BarberScopedMixin, APIView):
@@ -59,6 +61,26 @@ class ServiceDetailView(BarberScopedMixin, APIView):
     def _get(self, service_id: UUID) -> Service:
         # Только услуги этого барбера (менеджер + RLS): чужой ID → 404.
         return get_object_or_404(active_services(), pk=service_id)
+
+
+class ServicePhotoView(BarberScopedMixin, APIView):
+    """POST / DELETE /api/v1/barber/services/<id>/photo — фото услуги (POST: multipart, поле image)."""
+
+    shop_owner_area = "services"
+    permission_classes = [IsBarber]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request: Request, service_id: UUID) -> Response:
+        service = get_object_or_404(active_services(), pk=service_id)
+        serializer = PhotoUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        set_service_photo(request_user(request), service, serializer.validated_data["image"])
+        return Response(ServiceSerializer(service).data)
+
+    def delete(self, request: Request, service_id: UUID) -> Response:
+        service = get_object_or_404(active_services(), pk=service_id)
+        set_service_photo(request_user(request), service, None)
+        return Response(ServiceSerializer(service).data)
 
 
 class PromoListView(BarberScopedMixin, APIView):

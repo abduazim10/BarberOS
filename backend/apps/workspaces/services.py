@@ -28,6 +28,7 @@ def create_workspace(owner: TelegramUser, slug: str, display_name: str, shop: Sh
         workspace.status = owner_workspace.status
         workspace.active_until = owner_workspace.active_until
         workspace.stopped_at = owner_workspace.stopped_at
+        workspace.theme = owner_workspace.theme  # салон выглядит одинаково; мастер может сменить (D62)
     workspace.full_clean()
     workspace.save()
     with tenant.tenant_context(workspace.id):

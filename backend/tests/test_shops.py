@@ -566,11 +566,13 @@ def test_salary_percent_and_fixed_payout_becomes_shop_expense(admin, login) -> N
 
     shop, owner_ws = new_shop()
     percent_barber, fixed_barber = join(shop), join(shop)
-    served(percent_barber, "Акмал", 100000)
-    served(percent_barber, "Бобур", 50000)
+    # Точное время, а не «сутки и N часов назад»: после обеда визит уходил бы в позавчера.
+    noon = datetime.combine(date.today() - timedelta(days=1), time(12), tzinfo=ZoneInfo("Asia/Tashkent"))
+    served(percent_barber, "Акмал", 100000, start=noon)
+    served(percent_barber, "Бобур", 50000, start=noon + timedelta(hours=2))
     assert owner_ws.owner is not None
     owner = login(owner_ws.owner.telegram_id)
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday = noon.date().isoformat()
     period = f"date_from={yesterday}&date_to={yesterday}"
 
     assert owner.put(

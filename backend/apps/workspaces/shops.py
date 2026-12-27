@@ -128,6 +128,7 @@ def shop_payload(shop: Shop) -> dict[str, Any]:
         "display_name": shop.display_name,
         "description": shop.description,
         "address": shop.address,
+        "photo": shop.photo.url if shop.photo else None,
         "max_barbers": shop.max_barbers,
         "monthly_price": str(monthly_price(shop)),
         "barbers_count": shop_barbers(shop),

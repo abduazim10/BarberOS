@@ -1,9 +1,12 @@
 /** Данные кабинета барбера (см. README, раздел «API кабинета барбера»). */
 
+import type { Theme } from "../theme";
 import type { AppointmentStatus } from "../types";
 
 export interface Profile {
   slug: string;
+  /** Интерфейс мастера и его клиентов (D62); "" — ещё не выбран. */
+  theme: Theme | "";
   display_name: string;
   description: string;
   place_description: string;
@@ -32,6 +35,8 @@ export interface Shop {
   display_name: string;
   description: string;
   address: string;
+  /** Обложка страницы салона (D62). */
+  photo: string | null;
   max_barbers: number;
   barbers_count: number;
   notify_summary: boolean;
@@ -129,6 +134,8 @@ export interface BarberService {
   id: string;
   name: string;
   description: string;
+  category: string;
+  photo: string | null;
   price: string;
   duration_min: number;
   buffer_before_min: number;
@@ -195,6 +202,7 @@ export interface BarberAppointment {
   client: ClientShort;
   service_id: string;
   service_name: string;
+  service_photo: string | null;
   price: string;
   duration_min: number;
   start_at: string;

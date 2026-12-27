@@ -7,7 +7,7 @@ import { barberApi } from "./api";
 import { describeError } from "./errors";
 import { bt } from "./texts";
 import type { Profile } from "./types";
-import { Field, Notice, TextArea } from "./ui";
+import { Field, Notice, PhotoButton, TextArea } from "./ui";
 
 const MAX_PHOTOS = 6;
 
@@ -120,22 +120,16 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
           ))}
         </div>
         {(photos.data?.length ?? 0) < MAX_PHOTOS && (
-          <label className="button button--small button--secondary" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-            {bt("add_photo", lang)}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void run(async () => {
-                  await barberApi.addPhoto(file);
-                  setRefreshPhotos((value) => value + 1);
-                });
-              }}
-            />
-          </label>
+          <PhotoButton
+            label={bt("add_photo", lang)}
+            disabled={busy}
+            onPick={(file) =>
+              void run(async () => {
+                await barberApi.addPhoto(file);
+                setRefreshPhotos((value) => value + 1);
+              })
+            }
+          />
         )}
 
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}

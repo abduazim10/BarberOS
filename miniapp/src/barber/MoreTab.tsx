@@ -7,7 +7,7 @@ import { bt } from "./texts";
 import type { Profile } from "./types";
 import { Notice } from "./ui";
 
-type Screen = "profile" | "schedule" | "timeOff" | "promos" | "rules" | "reviews" | "shop";
+type Screen = "profile" | "theme" | "schedule" | "timeOff" | "promos" | "rules" | "reviews" | "shop";
 
 interface Props {
   profile: Profile;
@@ -46,7 +46,7 @@ function LinkShare({ title, hint, link, inactive, lang }: { title: string; hint?
 /** Вкладка «Ещё»: ссылка для клиентов и настройки кабинета. */
 export function MoreTab({ profile, lang, onLanguage, onOpen, acting = false }: Props) {
   const link = acting ? null : profile.client_link;
-  type Item = { screen: Screen; label: "profile" | "schedule" | "time_off" | "promos" | "booking_rules" | "reviews" | "shop" };
+  type Item = { screen: Screen; label: "profile" | "interface" | "schedule" | "time_off" | "promos" | "booking_rules" | "reviews" | "shop" };
   const actingItems: Item[] = [
     { screen: "schedule", label: "schedule" },
     { screen: "timeOff", label: "time_off" },
@@ -55,6 +55,7 @@ export function MoreTab({ profile, lang, onLanguage, onOpen, acting = false }: P
   const items: Item[] = acting ? actingItems : [
     ...(profile.is_shop_owner ? [{ screen: "shop" as const, label: "shop" as const }] : []),
     { screen: "profile", label: "profile" },
+    { screen: "theme", label: "interface" },
     { screen: "schedule", label: "schedule" },
     { screen: "timeOff", label: "time_off" },
     { screen: "promos", label: "promos" },

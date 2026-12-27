@@ -415,6 +415,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "Ko‘rishmaganimizga ancha bo‘ldi! Soch oldirish vaqti kelmadimi?\n\n"
         "<b>{name}</b> sizni kutmoqda — qulay vaqtni tanlang.",
     },
+    # Для салонов красоты (D62): «подстричься» не подходит к маникюру и уходу.
+    "comeback_salon": {
+        "ru": "Давно не виделись! Пора записаться снова?\n\nМастер <b>{name}</b> ждёт вас — выберите удобное время.",
+        "uz": "Ko‘rishmaganimizga ancha bo‘ldi! Yana yozilish vaqti kelmadimi?\n\n"
+        "<b>{name}</b> sizni kutmoqda — qulay vaqtni tanlang.",
+    },
     "broadcast_message": {
         "ru": "<b>Сообщение от мастера {name}</b>\n\n{text}",
         "uz": "<b>{name} ustadan xabar</b>\n\n{text}",

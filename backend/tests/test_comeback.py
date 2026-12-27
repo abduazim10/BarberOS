@@ -72,3 +72,10 @@ def test_only_clients_gone_for_weeks_get_one_reminder(make_user, make_workspace,
     assert api.patch("/api/v1/barber/booking-settings", {"comeback_weeks": 0}, format="json").status_code == 200
     Notification.objects.all().delete()
     assert send_comeback_reminders(NOW) == 0
+
+    # салону красоты — свой текст (D62)
+    api.patch("/api/v1/barber/booking-settings", {"comeback_weeks": 4}, format="json")
+    api.patch("/api/v1/barber/profile", {"theme": "nude"}, format="json")
+    assert send_comeback_reminders(NOW) == 1
+    salon = Notification.objects.get(kind=NotificationKind.COMEBACK)
+    assert "подстричься" not in salon.text and "theme=nude" in str(salon.buttons)

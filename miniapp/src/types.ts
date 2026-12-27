@@ -1,5 +1,7 @@
 /** Данные, которые приходят от API (см. README, раздел «API клиента»). */
 
+import type { Theme } from "./theme";
+
 export type Language = "ru" | "uz";
 
 export interface User {
@@ -32,6 +34,9 @@ export interface Service {
   id: string;
   name: string;
   description: string;
+  /** Раздел («Волосы», «Ногти»); пусто — без раздела. */
+  category: string;
+  photo: string | null;
   price: string;
   /** Цена со скидкой без промокода сегодня (D58); null — скидки нет. */
   sale_price: string | null;
@@ -42,6 +47,7 @@ export interface Service {
 
 export interface BarberCard {
   slug: string;
+  theme: Theme;
   display_name: string;
   description: string;
   place_description: string;
@@ -58,6 +64,8 @@ export interface BarberCard {
 /** Барбершоп для клиента: барберы по убыванию свободного времени (D48). */
 export interface ShopCard {
   slug: string;
+  theme: Theme;
+  photo: string | null;
   display_name: string;
   description: string;
   address: string;

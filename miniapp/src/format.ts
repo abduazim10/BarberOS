@@ -6,7 +6,7 @@
  * чтобы переход через сутки не зависел от пояса телефона.
  */
 
-import { MONTHS_GENITIVE, WEEKDAYS_FULL, WEEKDAYS_SHORT, t } from "./i18n";
+import { MONTHS_GENITIVE, MONTHS_NOMINATIVE, WEEKDAYS_FULL, WEEKDAYS_SHORT, t } from "./i18n";
 import type { Language } from "./types";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -37,6 +37,10 @@ export function timeOf(iso: string, timeZone: string): string {
 
 export function timeRange(startIso: string, endIso: string, timeZone: string): string {
   return `${timeOf(startIso, timeZone)}–${timeOf(endIso, timeZone)}`;
+}
+
+export function endOf(startIso: string, durationMin: number): string {
+  return new Date(new Date(startIso).getTime() + durationMin * 60_000).toISOString();
 }
 
 /** «Четверг, 10 декабря» / «Payshanba, 10 dekabr»; для сегодняшнего дня — «Сегодня, 10 декабря». */
@@ -91,6 +95,36 @@ export function monthBounds(day: string): { first: string; days: number } {
   const date = new Date(`${day.slice(0, 7)}-01T00:00:00Z`);
   const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
   return { first: date.toISOString().slice(0, 10), days: Math.round((next.getTime() - date.getTime()) / 86_400_000) };
+}
+
+/** «Январь 2027». */
+export function monthTitle(day: string, lang: Language): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return `${MONTHS_NOMINATIVE[lang][date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** Клетки календаря месяца с понедельника: null — пустая клетка перед первым числом. */
+export function monthWeeks(day: string): (string | null)[] {
+  const { first, days } = monthBounds(day);
+  const blanks = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return [...Array<null>(blanks).fill(null), ...Array.from({ length: days }, (_, offset) => addDays(first, offset))];
+}
+
+/** «Пн … Вс». */
+export function weekdaysMondayFirst(lang: Language): string[] {
+  const monday = weekStart("2026-12-14");
+  return Array.from({ length: 7 }, (_, index) => weekdayShort(addDays(monday, index), lang));
+}
+
+/** Свободное время по частям дня: утро до 12:00, день до 18:00, вечер. Пустых частей нет. */
+export function partsOfDay(starts: string[], timeZone: string): { part: "morning" | "afternoon" | "evening"; starts: string[] }[] {
+  const partOf = (iso: string) => {
+    const hour = Number(timeOf(iso, timeZone).slice(0, 2));
+    return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  };
+  return (["morning", "afternoon", "evening"] as const)
+    .map((part) => ({ part, starts: starts.filter((iso) => partOf(iso) === part) }))
+    .filter((group) => group.starts.length > 0);
 }
 
 /** Понедельник недели, в которую входит день. */

@@ -19,7 +19,7 @@ from apps.bot.texts import t
 from apps.core import tenant
 from apps.notifications.models import Notification, NotificationKind
 from apps.notifications.queue import enqueue, web_app_button
-from apps.workspaces.models import BookingSettings, Workspace, WorkspaceStatus
+from apps.workspaces.models import SALON_THEMES, BookingSettings, Workspace, WorkspaceStatus
 
 from .models import SLOT_HOLDING_STATUSES, Appointment, AppointmentStatus
 
@@ -66,11 +66,16 @@ def _remind_clients(workspace: Workspace, now: datetime) -> int:
         user = visit.client.telegram_user
         if key in done or user is None:
             continue
-        url = f"{settings.MINI_APP_URL}?{urlencode({'mode': 'client', 'barber': workspace.slug})}"
+        params = {"mode": "client", "barber": workspace.slug, "theme": workspace.shown_theme}
+        url = f"{settings.MINI_APP_URL}?{urlencode(params)}"
         created = enqueue(
             user,
             NotificationKind.COMEBACK,
-            t("comeback", user.language, name=html.escape(workspace.display_name)),
+            t(
+                "comeback_salon" if workspace.theme in SALON_THEMES else "comeback",
+                user.language,
+                name=html.escape(workspace.display_name),
+            ),
             buttons=[[web_app_button(t("btn_book", user.language), url)]],
             workspace_id=workspace.id,
             dedupe_key=key,

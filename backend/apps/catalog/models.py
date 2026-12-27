@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -21,6 +23,10 @@ MAX_BUFFER_MIN = 120
 MAX_PRICE = 100_000_000
 
 
+def service_photo_path(instance: Service, filename: str) -> str:
+    return f"services/{instance.workspace_id}/{uuid4().hex}.jpg"
+
+
 class Service(TenantModel):
     """Услуга барбера (раздел 7 спецификации).
 
@@ -30,6 +36,9 @@ class Service(TenantModel):
 
     name = models.CharField(max_length=128)
     description = models.CharField(max_length=1000, blank=True)
+    # Раздел в списке услуг («Волосы», «Ногти») и фото работы — для интерфейсов D62.
+    category = models.CharField(max_length=40, blank=True)
+    photo = models.ImageField(upload_to=service_photo_path, blank=True)
     price = models.DecimalField(max_digits=14, decimal_places=2)
     duration_min = models.PositiveSmallIntegerField()
     buffer_before_min = models.PositiveSmallIntegerField(default=0)

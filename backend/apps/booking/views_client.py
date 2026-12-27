@@ -35,7 +35,7 @@ from apps.notifications.appointments import receipt_requested
 from apps.reviews.api import summary_payload
 from apps.reviews.services import public_rating
 from apps.workspaces import shops
-from apps.workspaces.models import Workspace, WorkspacePhoto, WorkspaceStatus, shop_by_slug, workspace_by_slug
+from apps.workspaces.models import Theme, Workspace, WorkspacePhoto, WorkspaceStatus, shop_by_slug, workspace_by_slug
 
 from .models import Appointment, Party
 from .payments import ensure_can_pay, prepayment_for
@@ -50,7 +50,7 @@ from .serializers import (
 )
 from .services import cancel_appointment, client_free_starts, create_appointment, reschedule_appointment
 
-MAX_CLIENT_AVAILABILITY_DAYS = 14
+MAX_CLIENT_AVAILABILITY_DAYS = 31  # месяц: в интерфейсе «Нюд» дата выбирается по календарю (D62)
 
 
 class HasVerifiedPhone(permissions.BasePermission):
@@ -92,6 +92,8 @@ class BarberCardView(APIView):
                     "id": str(service.id),
                     "name": service.name,
                     "description": service.description,
+                    "category": service.category,
+                    "photo": service.photo.url if service.photo else None,
                     "price": str(service.price),
                     # Цена со скидкой без промокода на сегодня (D58); None — скидки нет.
                     "sale_price": _money_or_none(promos.sale_price(service, today)),
@@ -105,6 +107,7 @@ class BarberCardView(APIView):
         return Response(
             {
                 "slug": workspace.slug,
+                "theme": workspace.shown_theme,
                 "display_name": workspace.display_name,
                 "description": workspace.description,
                 "place_description": workspace.place_description,
@@ -130,8 +133,11 @@ class ShopCardView(APIView):
         if shop is None or shops.shop_status(shop) != WorkspaceStatus.ACTIVE:
             raise Http404
         cards = shops.barber_cards(shop)
+        owner = shops.owner_workspace(shop)
         return Response(
             {
+                "theme": owner.shown_theme if owner else Theme.NIGHT,  # шоп выглядит как кабинет владельца (D62)
+                "photo": shop.photo.url if shop.photo else None,
                 "slug": shop.slug,
                 "display_name": shop.display_name,
                 "description": shop.description,
@@ -159,7 +165,7 @@ def _prepayment_text(workspace: Workspace, service: Service) -> str | None:
 
 
 class ClientAvailabilityView(APIView):
-    """GET /api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to= (до 14 дней)."""
+    """GET /api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to= (до 31 дня)."""
 
     permission_classes = [HasVerifiedPhone]
 

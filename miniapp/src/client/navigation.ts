@@ -33,6 +33,8 @@ export function serviceOfAppointment(appointment: MyAppointment): Service {
     id: appointment.service_id,
     name: appointment.service_name,
     description: "",
+    category: "",
+    photo: null,
     price: appointment.price,
     sale_price: null, // цена со скидкой уже в записи
     duration_min: appointment.duration_min,

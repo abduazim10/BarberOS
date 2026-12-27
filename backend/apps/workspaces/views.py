@@ -16,7 +16,7 @@ from apps.identity.permissions import IsBarber
 from . import shops
 from .barber_api import BarberScopedMixin, current_workspace
 from .models import Shop, WorkspacePhoto, remember_old_slug
-from .photos import add_photo, delete_photo
+from .photos import add_photo, delete_photo, replace_photo
 from .serializers import (
     BookingSettingsSerializer,
     PhotoSerializer,
@@ -125,6 +125,25 @@ class ShopView(BarberScopedMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         remember_old_slug(old_slug, shop=shop)
+        return Response(shops.shop_payload(shop))
+
+
+class ShopPhotoView(BarberScopedMixin, APIView):
+    """POST / DELETE /api/v1/barber/shop/photo — обложка страницы шопа или салона (D62)."""
+
+    permission_classes = [IsBarber]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        serializer = PhotoUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        replace_photo(shop.photo, serializer.validated_data["image"])
+        return Response(shops.shop_payload(shop))
+
+    def delete(self, request: Request) -> Response:
+        shop = shops.owned_shop(request)
+        replace_photo(shop.photo, None)
         return Response(shops.shop_payload(shop))
 
 

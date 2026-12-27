@@ -88,6 +88,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
     client = ClientShortSerializer()
     prepayment_paid = serializers.SerializerMethodField()
     prepayment_refunded = serializers.SerializerMethodField()
+    service_photo = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -96,6 +97,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "client",
             "service_id",
             "service_name",
+            "service_photo",
             "price",
             "discount",
             "duration_min",
@@ -116,6 +118,9 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "client_reply",  # ответ клиента на «Получится прийти?» (D37)
             "client_replied_at",
         ]
+
+    def get_service_photo(self, appointment: Appointment) -> str | None:
+        return appointment.service.photo.url if appointment.service.photo else None
 
     def get_prepayment_paid(self, appointment: Appointment) -> bool:
         """Барбер подтвердил предоплату («Деньги пришли»)."""

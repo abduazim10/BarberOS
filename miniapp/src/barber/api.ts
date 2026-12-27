@@ -40,6 +40,8 @@ export const barberApi = {
   createService: (data: Partial<BarberService>) => request<BarberService>("POST", `${BASE}/services`, { body: data }),
   updateService: (id: string, data: Partial<BarberService>) =>
     request<BarberService>("PATCH", `${BASE}/services/${id}`, { body: data }),
+  setServicePhoto: (id: string, file: File) => upload<BarberService>(`${BASE}/services/${id}/photo`, "image", file),
+  deleteServicePhoto: (id: string) => request<BarberService>("DELETE", `${BASE}/services/${id}/photo`),
   archiveService: (id: string) => request<void>("DELETE", `${BASE}/services/${id}`),
 
   // График, выходные, правила записи
@@ -91,6 +93,8 @@ export const barberApi = {
   shop: () => request<Shop>("GET", `${BASE}/shop`),
   updateShop: (changes: Partial<Pick<Shop, "slug" | "display_name" | "description" | "address" | "notify_summary" | "notify_other_bookings">>) =>
     request<Shop>("PATCH", `${BASE}/shop`, { body: changes }),
+  setShopPhoto: (file: File) => upload<Shop>(`${BASE}/shop/photo`, "image", file),
+  deleteShopPhoto: () => request<Shop>("DELETE", `${BASE}/shop/photo`),
   shopInvite: () => request<{ url: string; expires_at: string }>("POST", `${BASE}/shop/invites`),
   removeShopBarber: (workspaceId: string) => request<Shop>("POST", `${BASE}/shop/barbers/${workspaceId}/remove`),
   setBarberPay: (workspaceId: string, payType: PayType, payValue: string) =>

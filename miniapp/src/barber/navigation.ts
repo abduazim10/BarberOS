@@ -21,6 +21,7 @@ export type BarberStep =
   | { name: "rules" }
   | { name: "reviews" }
   | { name: "profile" }
+  | { name: "theme" }
   | { name: "expense" }
   | { name: "shop" }
   | { name: "shopExpense" }

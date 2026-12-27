@@ -32,8 +32,6 @@ declare global {
   }
 }
 
-const BACKGROUND = "#0B0B0C";
-
 function webApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp;
 }
@@ -43,15 +41,19 @@ export function initData(): string {
   return webApp()?.initData ?? "";
 }
 
-/** Сообщить Telegram, что приложение готово, развернуть его и покрасить шапку в цвет фона. */
+/** Сообщить Telegram, что приложение готово, и развернуть его. */
 export function prepareTelegramUi(): void {
   const app = webApp();
   if (!app) return;
   app.ready();
   app.expand();
+}
+
+/** Покрасить шапку Telegram и фон под приложением в цвета интерфейса (D62). */
+export function setTelegramColors(header: string, background: string): void {
   try {
-    app.setHeaderColor(BACKGROUND);
-    app.setBackgroundColor(BACKGROUND);
+    webApp()?.setHeaderColor(header);
+    webApp()?.setBackgroundColor(background);
   } catch {
     // Старые версии Telegram не умеют менять цвета — это не мешает работе.
   }
@@ -84,9 +86,9 @@ export function vibrate(kind: "success" | "error"): void {
 }
 
 /** Кнопки выбора (день, время, вкладка, фильтр) — короткий «щелчок» выбора. */
-const SELECTION_CONTROLS = ".day, .slot, .month__day, .chip-button, .tabs button, .lang-switch button, .tabbar button";
+const SELECTION_CONTROLS = ".day, .slot, .month__day, .month-card__day, .chip-button, .tabs button, .lang-switch button, .tabbar button";
 /** Основные кнопки и строки списков — лёгкий толчок. */
-const PRESS_CONTROLS = ".button, .fab, .service, .list-row, .pill-button";
+const PRESS_CONTROLS = ".button, .fab, .service, .list-row, .pill-button, .place, .tile, .master";
 
 /**
  * Тактильный отклик Telegram на нажатия — как в нативных приложениях.

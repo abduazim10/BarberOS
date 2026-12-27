@@ -4,6 +4,7 @@
  * Узбекские тексты стоит вычитать носителю языка.
  */
 
+import { inThemeWords } from "../theme";
 import type { Language } from "../types";
 
 const TEXTS = {
@@ -119,6 +120,41 @@ const TEXTS = {
   back_to_list: { ru: "Готово", uz: "Tayyor" },
 
   // Календарь
+  // Интерфейс мастера (D62)
+  interface: { ru: "Интерфейс", uz: "Ko‘rinish" },
+  interface_first: { ru: "Как будет выглядеть ваша страница?", uz: "Sahifangiz qanday ko‘rinadi?" },
+  interface_hint: {
+    ru: "Этот вид увидите вы и все ваши клиенты. Поменять его можно в любой момент в разделе «Ещё».",
+    uz: "Bu ko‘rinishni siz va barcha mijozlaringiz ko‘radi. Uni istalgan vaqtda «Yana» bo‘limida o‘zgartirish mumkin.",
+  },
+  kind_barber: { ru: "Барбершоп", uz: "Barbershop" },
+  kind_salon: { ru: "Салон красоты", uz: "Go‘zallik saloni" },
+  theme_night: { ru: "Ночь", uz: "Tun" },
+  theme_day: { ru: "День", uz: "Kun" },
+  theme_dawn: { ru: "Рассвет", uz: "Tong" },
+  theme_nude: { ru: "Нюд", uz: "Nyud" },
+  continue: { ru: "Продолжить", uz: "Davom etish" },
+  done_theme: { ru: "Интерфейс изменён у вас и у ваших клиентов", uz: "Ko‘rinish sizda va mijozlaringizda o‘zgardi" },
+  new_short: { ru: "Запись", uz: "Yozuv" },
+  appointments_count: { ru: "записей: {n}", uz: "yozuvlar: {n}" },
+  earlier: { ru: "Раньше", uz: "Oldingi" },
+  later: { ru: "Позже", uz: "Keyingi" },
+  this_week: { ru: "Эта неделя", uz: "Shu hafta" },
+  this_month: { ru: "Этот месяц", uz: "Shu oy" },
+  back_to_today: { ru: "Вернуться к сегодня", uz: "Bugunga qaytish" },
+  next_client: { ru: "Следующий клиент", uz: "Keyingi mijoz" },
+  next_chip: { ru: "Следующая", uz: "Keyingi" },
+  open_appointment: { ru: "Открыть запись", uz: "Yozuvni ochish" },
+  service_category: { ru: "Раздел", uz: "Bo‘lim" },
+  service_category_hint: {
+    ru: "Например «Волосы» или «Ногти». Когда разделов два и больше, клиент увидит их кнопками над списком услуг.",
+    uz: "Masalan «Soch» yoki «Tirnoq». Bo‘limlar ikkita va undan ko‘p bo‘lsa, mijoz ularni xizmatlar ustida tugma ko‘rinishida ko‘radi.",
+  },
+  service_photo: { ru: "Фото услуги", uz: "Xizmat rasmi" },
+  service_photo_hint: { ru: "Клиенты видят его в интерфейсах «День» и «Нюд».", uz: "Mijozlar uni «Kun» va «Nyud» ko‘rinishlarida ko‘radi." },
+  shop_photo: { ru: "Обложка страницы", uz: "Sahifa muqovasi" },
+  replace_photo: { ru: "Заменить", uz: "Almashtirish" },
+
   view_day: { ru: "День", uz: "Kun" },
   view_week: { ru: "Неделя", uz: "Hafta" },
   view_month: { ru: "Месяц", uz: "Oy" },
@@ -452,7 +488,7 @@ export type BarberTextKey = keyof typeof TEXTS;
 
 export function bt(key: BarberTextKey, lang: Language, values: Record<string, string> = {}): string {
   const template = TEXTS[key][lang] ?? TEXTS[key].ru;
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
+  return (key.startsWith("kind_") ? template : inThemeWords(template)).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
 }
 
 /** Дни недели в порядке сервера: 0 — понедельник … 6 — воскресенье. */

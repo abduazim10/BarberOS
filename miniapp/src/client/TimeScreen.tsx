@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
-import { addDays, dayNumber, dayTitle, formatDuration, timeOf, todayIn, weekdayShort } from "../format";
+import { addDays, dayNumber, dayTitle, endOf, formatDuration, formatPrice, partsOfDay, timeOf, timeRange, todayIn, weekdayShort } from "../format";
 import { errorText, t } from "../i18n";
 import type { AvailabilityDay, BarberCard, Language, MyAppointment, Service } from "../types";
 import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
+import { MonthPicker } from "./MonthPicker";
 
-// Сколько дней показываем за раз (столько же разрешает API клиента).
-const DAYS_AHEAD = 14;
+// Сколько дней показываем: лента на две недели, а в «Нюд» — календарь на месяц (больше API клиента не отдаёт).
+const STRIP_DAYS = 14;
+const CALENDAR_DAYS = 31;
 
 /**
  * Первый день со свободным временем, если это не сегодня (D41): клиент сразу видит,
@@ -31,9 +33,11 @@ interface Props {
 /** Выбор дня и свободного времени. Время приходит от сервера — он единственный источник правды. */
 export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }: Props) {
   const today = todayIn(barber.timezone);
+  const calendar = barber.theme === "nude";
+  const daysAhead = calendar ? CALENDAR_DAYS : STRIP_DAYS;
   const { data, error, loading } = useLoad(
-    () => api.availability(barber.slug, service.id, today, addDays(today, DAYS_AHEAD - 1)),
-    [barber.slug, service.id, today],
+    () => api.availability(barber.slug, service.id, today, addDays(today, daysAhead - 1)),
+    [barber.slug, service.id, today, daysAhead],
   );
   const [day, setDay] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
@@ -43,12 +47,26 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
     if (data && day === null) setDay(data.days.find((item) => item.starts.length > 0)?.date ?? today);
   }, [data, day, today]);
 
+  const cover = barber.theme === "night" ? (barber.photos[1] ?? barber.photos[0]) : undefined;
+  const facts = `${formatPrice(service.price, lang)}, ${formatDuration(service.duration_min, lang)}`;
   const header = (
-    <ScreenHeader
-      title={t(reschedule ? "reschedule_title" : "date_and_time", lang)}
-      subtitle={`${service.name} · ${formatDuration(service.duration_min, lang)}`}
-      onBack={onBack}
-    />
+    <>
+      {cover && <img className="cover" src={cover} alt="" />}
+      <ScreenHeader
+        title={t(reschedule ? "reschedule_title" : "date_and_time", lang)}
+        subtitle={barber.theme === "day" ? undefined : `${service.name}, ${formatDuration(service.duration_min, lang)}`}
+        onBack={onBack}
+      />
+      {barber.theme === "day" && (
+        <div className="picked-service">
+          {"photo" in service && service.photo && <img src={service.photo} alt="" />}
+          <span>
+            <span className="service__name">{service.name}</span>
+            <span className="muted">{facts}</span>
+          </span>
+        </div>
+      )}
+    </>
   );
   if (loading) {
     return (
@@ -71,23 +89,25 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
 
   const selectedDay = data.days.find((item) => item.date === day);
   const nearest = nearestFreeDay(data.days, today);
+  const pickDay = (date: string) => {
+    setDay(date);
+    setStart(null);
+  };
   return (
     <div className="screen">
       {header}
       <div className="content">
-        {nearest && (
+        {nearest && nearest !== day && (
           <button
             type="button"
             className="notice notice--info nearest-day"
-            onClick={() => {
-              setDay(nearest);
-              setStart(null);
-            }}
+            onClick={() => pickDay(nearest)}
           >
             {t("nearest_free_day", lang, { day: dayTitle(nearest, lang, today) })}
           </button>
         )}
-        <div className="days" role="group" aria-label={t("date_and_time", lang)}>
+        {calendar && day && <MonthPicker key={nearest === day ? "nearest" : "month"} days={data.days} day={day} lang={lang} onPick={pickDay} />}
+        {!calendar && <div className="days" role="group" aria-label={t("date_and_time", lang)}>
           {data.days.map((item) => (
             <button
               key={item.date}
@@ -95,31 +115,29 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
               className="day"
               disabled={item.starts.length === 0}
               aria-pressed={item.date === day}
-              onClick={() => {
-                setDay(item.date);
-                setStart(null);
-              }}
+              onClick={() => pickDay(item.date)}
             >
               <span className="day__name">{item.date === today ? t("today", lang).slice(0, 3) : weekdayShort(item.date, lang)}</span>
               <span className="day__number">{dayNumber(item.date)}</span>
             </button>
           ))}
-        </div>
+        </div>}
 
-        {day && <div style={{ fontSize: 15, fontWeight: 700 }}>{dayTitle(day, lang, today)}</div>}
+        {day && <div className="day-title">{dayTitle(day, lang, today)}</div>}
 
         {selectedDay && selectedDay.starts.length > 0 ? (
-          <div className="slots">
-            {selectedDay.starts.map((moment) => (
-              <button
-                key={moment}
-                type="button"
-                className="slot"
-                aria-pressed={moment === start}
-                onClick={() => setStart(moment)}
-              >
-                {timeOf(moment, barber.timezone)}
-              </button>
+          <div className="slot-groups">
+            {partsOfDay(selectedDay.starts, barber.timezone).map(({ part, starts }) => (
+              <section key={part}>
+                <h2 className="slot-groups__title">{t(part, lang)}</h2>
+                <div className="slots">
+                  {starts.map((moment) => (
+                    <button key={moment} type="button" className="slot" aria-pressed={moment === start} onClick={() => setStart(moment)}>
+                      {timeOf(moment, barber.timezone)}
+                    </button>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         ) : (
@@ -127,9 +145,16 @@ export function TimeScreen({ barber, service, reschedule, lang, onBack, onPick }
         )}
       </div>
 
-      <Footer>
+      <Footer
+        summary={
+          start && day
+            ? { kind: "time", label: dayTitle(day, lang, today), value: timeRange(start, endOf(start, service.duration_min), barber.timezone) }
+            : undefined
+        }
+      >
         <button type="button" className="button" disabled={!start} onClick={() => start && onPick(start)}>
-          {start ? t("next_with_time", lang, { time: timeOf(start, barber.timezone) }) : t("choose_time", lang)}
+          {t(start ? "next" : "choose_time", lang)}
+          {start && <span className="button__aside">{timeOf(start, barber.timezone)}</span>}
         </button>
       </Footer>
     </div>

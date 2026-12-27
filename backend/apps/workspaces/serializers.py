@@ -67,6 +67,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "card_number",
             "card_holder",
             "payment_window_min",
+            "theme",  # интерфейс Mini App (D62); пусто — ещё не выбран
             "is_shop_owner",  # раздел «Барбершоп» в кабинете (3.16)
         ]
         read_only_fields = ["status", "active_until", "client_link", "plan", "payment_window_min"]
@@ -86,6 +87,11 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     def validate_card_holder(self, value: str) -> str:
         return " ".join(value.split())
+
+    def validate_theme(self, value: str) -> str:
+        if not value:
+            raise serializers.ValidationError("Выберите интерфейс")
+        return value
 
     def get_client_link(self, workspace: Workspace) -> str | None:
         if not settings.TELEGRAM_BOT_USERNAME:

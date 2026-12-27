@@ -27,7 +27,8 @@ def delete_workspace_data(workspace: Workspace) -> dict[str, int]:
     """Удалить кабинет и все его данные. Возвращает, сколько строк каждого вида удалено."""
     counts: dict[str, int] = {}
     with tenant.tenant_context(workspace.id):
-        photos = list(WorkspacePhoto.objects.all())
+        photos = [photo.image for photo in WorkspacePhoto.objects.all()]
+        photos += [service.photo for service in Service.objects.exclude(photo="")]
         # Порядок важен: сначала то, что ссылается на другие таблицы с защитой от удаления.
         for name, queryset in (
             ("money", MoneyEntry.objects.all()),
@@ -47,5 +48,5 @@ def delete_workspace_data(workspace: Workspace) -> dict[str, int]:
     workspace.delete()
     # Файлы удаляем после строк: если транзакция откатится, файлы ещё будут на месте
     # (лишний файл безопаснее, чем фото без файла).
-    transaction.on_commit(lambda: [photo.image.delete(save=False) for photo in photos])
+    transaction.on_commit(lambda: [photo.storage.delete(photo.name) for photo in photos])
     return counts

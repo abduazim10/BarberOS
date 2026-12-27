@@ -124,11 +124,13 @@ python manage.py set_plan demo_barber 2     # тариф до появления
 
 | Метод | Адрес | Что делает |
 |---|---|---|
-| GET, PATCH | `/api/v1/barber/profile` | Профиль и место: имя, описание, адрес, точка на карте, часовой пояс, адрес ссылки |
+| GET, PATCH | `/api/v1/barber/profile` | Профиль и место: имя, описание, адрес, точка на карте, часовой пояс, адрес ссылки, `theme` — интерфейс (`night`, `day`, `dawn`, `nude`) |
 | GET, POST | `/api/v1/barber/photos` | Фото (POST — multipart, поле `image`; до 6 фото, до 8 МБ) |
 | DELETE | `/api/v1/barber/photos/<id>` | Удалить фото |
-| GET, POST | `/api/v1/barber/services` | Услуги |
+| GET, POST | `/api/v1/barber/services` | Услуги (`category` — раздел) |
 | GET, PATCH, DELETE | `/api/v1/barber/services/<id>` | Услуга (DELETE — в архив) |
+| POST, DELETE | `/api/v1/barber/services/<id>/photo` | Фото услуги (multipart, поле `image`) |
+| POST, DELETE | `/api/v1/barber/shop/photo` | Обложка шопа (владелец) |
 | GET, PUT | `/api/v1/barber/schedule` | Недельный график целиком (`{"days": [...]}`) |
 | GET, POST | `/api/v1/barber/time-off` | Выходные и отпуска |
 | DELETE | `/api/v1/barber/time-off/<id>` | Удалить выходной |
@@ -148,7 +150,7 @@ python manage.py set_plan demo_barber 2     # тариф до появления
 | Метод | Адрес | Что делает |
 |---|---|---|
 | GET | `/api/v1/client/barbers/<slug>` | Карточка барбера: место, фото, услуги |
-| GET | `/api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to=` | Свободное время (до 14 дней) |
+| GET | `/api/v1/client/barbers/<slug>/availability?service_id=&date_from=&date_to=` | Свободное время (до 31 дня) |
 | POST | `/api/v1/client/barbers/<slug>/appointments` | Записаться (Idempotency-Key) |
 | GET | `/api/v1/client/appointments?when=upcoming\|past` | Мои записи у всех барберов |
 | POST | `/api/v1/client/appointments/<id>/reschedule` · `cancel` | Перенос — один раз на запись и не позднее чем за 12 ч; отмена — за 24 ч |

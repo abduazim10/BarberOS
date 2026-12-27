@@ -74,7 +74,9 @@ class BarberAppointmentListView(BarberScopedMixin, APIView):
         period_start = datetime.combine(days[0], time.min, tzinfo=tz)
         period_end = datetime.combine(days[-1] + timedelta(days=1), time.min, tzinfo=tz)
         appointments = list(
-            Appointment.objects.filter(start_at__gte=period_start, start_at__lt=period_end).select_related("client")
+            Appointment.objects.filter(start_at__gte=period_start, start_at__lt=period_end).select_related(
+                "client", "service"
+            )
         )
         context = money_flags(appointments)
         return Response(AppointmentSerializer(appointments, many=True, context=context).data)
@@ -171,7 +173,7 @@ class ClientHistoryView(BarberScopedMixin, APIView):
         client = get_object_or_404(Client.objects.all(), pk=client_id)  # только клиенты этого барбера
         appointments = list(
             Appointment.objects.filter(client=client)
-            .select_related("client")
+            .select_related("client", "service")
             .order_by("-start_at")[: self.HISTORY_LIMIT]
         )
         completed = [item for item in appointments if item.status == AppointmentStatus.COMPLETED]

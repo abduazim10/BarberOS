@@ -7,10 +7,11 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 
 import { newIdempotencyKey, setActingBarber } from "../api";
-import { formatDuration, formatPrice } from "../format";
 import { useScreenDirection } from "../motion";
+import { ServiceList } from "../services";
+import { useTheme, type Theme } from "../theme";
 import type { Language } from "../types";
-import { BrandMark, Message, ScreenHeader, Skeleton } from "../ui";
+import { Message, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { AppointmentScreen } from "./AppointmentScreen";
 import { BroadcastScreen } from "./BroadcastScreen";
@@ -29,6 +30,7 @@ import { ServiceForm, ServicesTab } from "./ServicesTab";
 import { ShopScreen } from "./ShopScreen";
 import { BookingRulesScreen, ReviewsScreen, ScheduleScreen, TimeOffScreen } from "./SettingsScreens";
 import { bt } from "./texts";
+import { ThemeScreen } from "./ThemeScreen";
 import { TimePicker } from "./TimePicker";
 import type { BarberAppointment, BarberService, Profile } from "./types";
 import { Notice, TabBar, type Tab } from "./ui";
@@ -37,20 +39,20 @@ interface Props {
   lang: Language;
   onLanguage: (lang: Language) => void;
   /** Владелец шопа открыл кабинет своего мастера (D56): только записи, услуги, график, выходные. */
-  acting?: { name: string; onExit: () => void };
+  acting?: { name: string; theme: Theme; onExit: () => void };
 }
 
 const ACTING_TABS: Tab[] = ["calendar", "services", "more"];
 
 /** Кабинет мастера глазами владельца шопа: все запросы идут с заголовком X-Shop-Barber. */
-function ManageBarber({ workspaceId, name, lang, onLanguage, onExit }: { workspaceId: string; name: string; onExit: () => void } & Omit<Props, "acting">) {
+function ManageBarber({ workspaceId, name, theme, lang, onLanguage, onExit }: { workspaceId: string; name: string; theme: Theme; onExit: () => void } & Omit<Props, "acting">) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setActingBarber(workspaceId);
     setReady(true);
     return () => setActingBarber(null);
   }, [workspaceId]);
-  return ready ? <BarberApp lang={lang} onLanguage={onLanguage} acting={{ name, onExit }} /> : <Skeleton />;
+  return ready ? <BarberApp lang={lang} onLanguage={onLanguage} acting={{ name, theme, onExit }} /> : <Skeleton />;
 }
 
 export function BarberApp({ lang, onLanguage, acting }: Props) {
@@ -78,11 +80,15 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
   useScreenDirection(stack.map((item) => item.name));
 
   const current = profile ?? profileLoad.data;
+  // В кабинете своего мастера владелец остаётся в своём интерфейсе.
+  const theme = acting?.theme ?? (current?.theme || "night");
+  useTheme(current ? theme : undefined);
   if (profileLoad.error) {
     const stopped = profileLoad.error.code === "subscription_stopped";
     return <Message text={stopped ? bt("stopped_notice", lang) : describeError(profileLoad.error, lang)} />;
   }
   if (!current) return <Skeleton />;
+  if (!current.theme && !acting) return <ThemeScreen current="" lang={lang} onSaved={setProfile} />;
   const tz = current.timezone;
   const step = stack[stack.length - 1];
 
@@ -220,7 +226,7 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
         />
       );
     case "manageBarber":
-      return <ManageBarber workspaceId={step.workspaceId} name={step.displayName} lang={lang} onLanguage={onLanguage} onExit={back} />;
+      return <ManageBarber workspaceId={step.workspaceId} name={step.displayName} theme={theme} lang={lang} onLanguage={onLanguage} onExit={back} />;
     case "shopExpense":
       return (
         <ExpenseForm
@@ -246,36 +252,46 @@ export function BarberApp({ lang, onLanguage, acting }: Props) {
           }}
         />
       );
+    case "theme":
+      return (
+        <ThemeScreen
+          current={theme}
+          lang={lang}
+          onBack={back}
+          onSaved={(updated) => {
+            setProfile(updated);
+            finish(bt("done_theme", lang));
+          }}
+        />
+      );
     case "tabs":
       return (
         <div className="screen screen--tabs">
-          <header className="topbar">
-            <div className="brand">
-              <BrandMark />
-              <span className="topbar__title">{acting ? acting.name : bt(`tab_${tab}`, lang)}</span>
-            </div>
-            {acting && (
-              <button type="button" className="button button--small button--secondary" onClick={acting.onExit}>
-                {bt("acting_exit", lang)}
-              </button>
-            )}
-          </header>
+          {/* У календаря свой заголовок: день и кнопка новой записи. */}
+          {(acting || tab !== "calendar") && (
+            <header className="topbar topbar--tab">
+              <h1 className="topbar__title">{acting ? acting.name : bt(`tab_${tab}`, lang)}</h1>
+              {acting && (
+                <button type="button" className="pill-button" onClick={acting.onExit}>
+                  {bt("acting_exit", lang)}
+                </button>
+              )}
+            </header>
+          )}
           {acting && <div className="hint" style={{ padding: "0 16px" }}>{bt("acting_banner", lang, { name: acting.name })}</div>}
           {flash && (
-            <div style={{ padding: "0 16px" }} role="status">
+            <div style={{ padding: "12px 16px 0" }} role="status">
               <Notice tone="info">{flash}</Notice>
             </div>
           )}
           {tab === "calendar" && (
-            <CalendarTab tz={tz} lang={lang} refreshKey={refreshKey} onOpen={(appointment) => open({ name: "appointment", appointment })} onNew={() => open({ name: "pickClient" })} />
+            <CalendarTab tz={tz} lang={lang} theme={theme} refreshKey={refreshKey} onOpen={(appointment) => open({ name: "appointment", appointment })} onNew={() => open({ name: "pickClient" })} />
           )}
           {tab === "clients" && (
             <div className="content">
-              <div className="actions">
-                <button type="button" className="button button--small button--secondary" onClick={() => open({ name: "broadcast" })}>
-                  {bt("broadcast", lang)}
-                </button>
-              </div>
+              <button type="button" className="button button--small button--secondary" onClick={() => open({ name: "broadcast" })}>
+                {bt("broadcast", lang)}
+              </button>
               <ExportButton lang={lang} run={barberApi.exportClients} />
               <ClientList lang={lang} refreshKey={refreshKey} onPick={(client) => open({ name: "client", clientId: client.id })} />
             </div>
@@ -299,17 +315,7 @@ function PickService({ lang, clientName, onBack, onPick }: { lang: Language; cli
         {error && <Notice>{describeError(error, lang)}</Notice>}
         {!data && !error && <Skeleton />}
         {data && available.length === 0 && <div className="empty">{bt("no_services", lang)}</div>}
-        {available.map((service) => (
-          <button key={service.id} type="button" className="service" onClick={() => onPick(service)}>
-            <span className="service__head">
-              <span className="service__name">{service.name}</span>
-              <span className="price">{formatPrice(service.price, lang)}</span>
-            </span>
-            <span className="tags">
-              <span className="tag">{formatDuration(service.duration_min, lang)}</span>
-            </span>
-          </button>
-        ))}
+        <ServiceList services={available} lang={lang} onPick={onPick} />
       </div>
     </div>
   );

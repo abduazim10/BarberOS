@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { formatDuration, formatPrice } from "../format";
+import { categoriesOf, ServiceList } from "../services";
 import type { Language } from "../types";
 import { Footer, ScreenHeader, Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
@@ -8,7 +8,7 @@ import { barberApi } from "./api";
 import { describeError } from "./errors";
 import { bt } from "./texts";
 import type { BarberService } from "./types";
-import { Field, Notice, Segmented, TextArea, Toggle } from "./ui";
+import { Field, Notice, PhotoField, Segmented, TextArea, Toggle } from "./ui";
 
 /** Вкладка «Услуги»: список и кнопка добавления. */
 export function ServicesTab({ lang, refreshKey, onOpen }: { lang: Language; refreshKey: number; onOpen: (service: BarberService | null) => void }) {
@@ -18,18 +18,9 @@ export function ServicesTab({ lang, refreshKey, onOpen }: { lang: Language; refr
       {error && <Notice>{describeError(error, lang)}</Notice>}
       {loading && !data && <Skeleton />}
       {data && data.length === 0 && <div className="empty">{bt("no_services", lang)}</div>}
-      {data?.map((service) => (
-        <button key={service.id} type="button" className="service" onClick={() => onOpen(service)}>
-          <span className="service__head">
-            <span className="service__name">{service.name}</span>
-            <span className="price">{formatPrice(service.price, lang)}</span>
-          </span>
-          <span className="tags">
-            <span className="tag">{formatDuration(service.duration_min, lang)}</span>
-            {!service.is_active && <span className="tag">{bt("badge_hidden", lang)}</span>}
-          </span>
-        </button>
-      ))}
+      {data && (
+        <ServiceList services={data} lang={lang} onPick={onOpen} details={(service) => !service.is_active && <span className="tag">{bt("badge_hidden", lang)}</span>} />
+      )}
       <button type="button" className="fab" onClick={() => onOpen(null)}>
         + {bt("add_service", lang)}
       </button>
@@ -54,6 +45,16 @@ export function ServiceForm({
 }) {
   const [name, setName] = useState(service?.name ?? "");
   const [description, setDescription] = useState(service?.description ?? "");
+  const [category, setCategory] = useState(service?.category ?? "");
+  // Разделы других услуг — подсказками, чтобы не появились «Ногти» и «ногти».
+  const others = useLoad(() => barberApi.services(), []);
+  const suggestions = categoriesOf(others.data ?? []).filter((item) => item !== category.trim());
+  /** Новое фото; null — убрать; undefined — не трогали. Отправляется при сохранении. */
+  const [photo, setPhoto] = useState<File | null | undefined>(undefined);
+  const photoPreview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => void (photoPreview && URL.revokeObjectURL(photoPreview)), [photoPreview]);
+  // Услуга уже создана, а фото не загрузилось: повторное «Сохранить» не должно создать вторую.
+  const [savedId, setSavedId] = useState(service?.id ?? null);
   const [price, setPrice] = useState(service ? String(Math.round(Number(service.price))) : "");
   const [duration, setDuration] = useState(String(service?.duration_min ?? 60));
   const [bufferBefore, setBufferBefore] = useState(String(service?.buffer_before_min ?? 0));
@@ -78,9 +79,21 @@ export function ServiceForm({
     }
   }
 
+  async function save() {
+    let id = savedId;
+    if (id) await barberApi.updateService(id, data);
+    else {
+      id = (await barberApi.createService(data)).id;
+      setSavedId(id);
+    }
+    if (photo) await barberApi.setServicePhoto(id, photo);
+    else if (photo === null && service?.photo) await barberApi.deleteServicePhoto(id);
+  }
+
   const data: Partial<BarberService> = {
     name: name.trim(),
     description: description.trim(),
+    category: category.trim(),
     price: price.replace(/\s/g, "") || "0",
     duration_min: Number(duration),
     buffer_before_min: Number(bufferBefore) || 0,
@@ -96,6 +109,25 @@ export function ServiceForm({
       <div className="content">
         <Field label={bt("service_name", lang)} value={name} maxLength={128} onChange={(event) => setName(event.target.value)} />
         <TextArea label={bt("description", lang)} value={description} maxLength={1000} onChange={setDescription} />
+        <Field label={bt("service_category", lang)} value={category} maxLength={40} hint={bt("service_category_hint", lang)} onChange={(event) => setCategory(event.target.value)} />
+        {suggestions.length > 0 && (
+          <div className="chips">
+            {suggestions.map((item) => (
+              <button key={item} type="button" className="chip-button" onClick={() => setCategory(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
+        <PhotoField
+          label={bt("service_photo", lang)}
+          hint={bt("service_photo_hint", lang)}
+          url={photo === undefined ? (service?.photo ?? null) : photoPreview}
+          disabled={busy}
+          lang={lang}
+          onPick={setPhoto}
+          onRemove={() => setPhoto(null)}
+        />
         <div className="row-2">
           <Field label={bt("price_sum", lang)} inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} />
           <Field label={bt("duration_min", lang)} type="number" min={5} max={720} step={5} value={duration} onChange={(event) => setDuration(event.target.value)} />
@@ -154,7 +186,7 @@ export function ServiceForm({
           type="button"
           className="button"
           disabled={busy || !name.trim() || !price}
-          onClick={() => run(() => (service ? barberApi.updateService(service.id, data) : barberApi.createService(data)))}
+          onClick={() => run(save)}
         >
           {bt("save", lang)}
         </button>

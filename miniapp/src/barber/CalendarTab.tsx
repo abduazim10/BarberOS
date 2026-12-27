@@ -1,30 +1,42 @@
 import { useState } from "react";
 
-import { addDays, dayNumber, dayOf, dayTitle, monthBounds, timeOf, todayIn, weekStart, weekdayShort } from "../format";
-import { MONTHS_NOMINATIVE } from "../i18n";
+import { addDays, dayNumber, dayOf, dayTitle, formatDuration, monthBounds, monthTitle, monthWeeks, timeOf, todayIn, weekStart, weekdayShort, weekdaysMondayFirst } from "../format";
+import { MONTHS_GENITIVE } from "../i18n";
+import { Icon } from "../icons";
+import type { Theme } from "../theme";
 import type { Language } from "../types";
 import { Skeleton } from "../ui";
 import { useLoad } from "../useLoad";
 import { barberApi } from "./api";
 import { describeError } from "./errors";
 import { bt } from "./texts";
+import { layoutTimeline } from "./timeline";
 import type { BarberAppointment } from "./types";
-import { BarberStatusChip, Notice, Segmented } from "./ui";
+import { BarberStatusChip, isUnmarked, Notice, Segmented } from "./ui";
 
 type View = "day" | "week" | "month";
-
-const ANY_MONDAY = "2026-12-14";
 
 interface Props {
   tz: string;
   lang: Language;
+  theme: Theme;
   refreshKey: number;
   onOpen: (appointment: BarberAppointment) => void;
   onNew: () => void;
 }
 
+/** Отменённые и истёкшие записи не занимают время. */
+const isOff = (appointment: BarberAppointment) => appointment.status === "cancelled" || appointment.status === "expired";
+
+/** Ближайшая запись, на которую клиент ещё придёт. */
+export function nextAppointment(appointments: BarberAppointment[], now: Date = new Date()): BarberAppointment | undefined {
+  return appointments
+    .filter((item) => item.status === "confirmed" && item.client_reply !== "cant_come" && new Date(item.end_at) > now)
+    .sort((a, b) => a.start_at.localeCompare(b.start_at))[0];
+}
+
 /** Календарь: день, неделя, месяц (раздел 3.9). Время — по часам барбера. */
-export function CalendarTab({ tz, lang, refreshKey, onOpen, onNew }: Props) {
+export function CalendarTab({ tz, lang, theme, refreshKey, onOpen, onNew }: Props) {
   const today = todayIn(tz);
   const [view, setView] = useState<View>("day");
   const [anchor, setAnchor] = useState(today);
@@ -34,9 +46,23 @@ export function CalendarTab({ tz, lang, refreshKey, onOpen, onNew }: Props) {
   const step = view === "day" ? 1 : view === "week" ? 7 : 0;
   const shift = (direction: 1 | -1) =>
     setAnchor(step ? addDays(anchor, direction * step) : addMonths(anchor, direction));
+  const [title, date] = view === "day" ? dayTitle(anchor, lang, today).split(", ") : [periodTitle(view, anchor, lang)];
+  const isNow = from <= today && today <= to;
+  const count = data && !loading ? bt("appointments_count", lang, { n: String(data.filter((item) => !isOff(item)).length) }) : "";
+  const nowLabel = date ?? bt(view === "week" ? "this_week" : "this_month", lang);
 
   return (
     <div className="content">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">{title}</h1>
+          <div className="muted">{[isNow ? "" : date, count].filter(Boolean).join(", ") || "\u00a0"}</div>
+        </div>
+        <button type="button" className="new-button" onClick={onNew}>
+          <Icon name="plus" />
+          <span className="new-button__label">{bt("new_short", lang)}</span>
+        </button>
+      </div>
       <Segmented
         value={view}
         onChange={setView}
@@ -47,20 +73,30 @@ export function CalendarTab({ tz, lang, refreshKey, onOpen, onNew }: Props) {
         ]}
       />
       <div className="nav-row">
-        <button type="button" className="icon-button" aria-label="‹" onClick={() => shift(-1)}>
-          ‹
+        <button type="button" className="icon-button" aria-label={bt("earlier", lang)} onClick={() => shift(-1)}>
+          <Icon name="left" size={20} />
         </button>
-        <button type="button" className="pill-button" onClick={() => setAnchor(today)}>
-          {periodTitle(view, anchor, today, lang)}
+        <button type="button" className="period" disabled={isNow} onClick={() => setAnchor(today)}>
+          {isNow ? nowLabel : bt("back_to_today", lang)}
         </button>
-        <button type="button" className="icon-button" aria-label="›" onClick={() => shift(1)}>
-          ›
+        <button type="button" className="icon-button" aria-label={bt("later", lang)} onClick={() => shift(1)}>
+          <Icon name="right" size={20} />
         </button>
       </div>
+      {theme === "day" && view === "day" && (
+        <div className="days days--week">
+          {Array.from({ length: 7 }, (_, offset) => addDays(weekStart(anchor), offset)).map((day) => (
+            <button key={day} type="button" className="day" aria-pressed={day === anchor} onClick={() => setAnchor(day)}>
+              <span className="day__name">{weekdayShort(day, lang)}</span>
+              <span className="day__number">{dayNumber(day)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && <Notice>{describeError(error, lang)}</Notice>}
       {loading && !data && <Skeleton />}
-      {data && view === "day" && <DayList appointments={data} tz={tz} lang={lang} onOpen={onOpen} />}
+      {data && view === "day" && <DayList appointments={data} tz={tz} lang={lang} theme={theme} onOpen={onOpen} />}
       {data && view === "week" && <WeekList from={from} appointments={data} tz={tz} lang={lang} today={today} onOpen={onOpen} />}
       {data && view === "month" && (
         <MonthGrid
@@ -75,22 +111,74 @@ export function CalendarTab({ tz, lang, refreshKey, onOpen, onNew }: Props) {
           }}
         />
       )}
-
-      <button type="button" className="fab" onClick={onNew}>
-        + {bt("new_appointment", lang)}
-      </button>
     </div>
   );
 }
 
-function DayList({ appointments, tz, lang, onOpen }: { appointments: BarberAppointment[]; tz: string; lang: Language; onOpen: (a: BarberAppointment) => void }) {
+function DayList({ appointments, tz, lang, theme, onOpen }: { appointments: BarberAppointment[]; tz: string; lang: Language; theme: Theme; onOpen: (a: BarberAppointment) => void }) {
   if (appointments.length === 0) return <div className="empty">{bt("no_appointments_day", lang)}</div>;
+  const isToday = dayOf(appointments[0].start_at, tz) === todayIn(tz);
+  const next = isToday ? nextAppointment(appointments) : undefined;
+  const list = (items: BarberAppointment[]) => (
+    <AppointmentList appointments={items} nextId={next?.id} tz={tz} lang={lang} photos={theme === "nude"} onOpen={onOpen} />
+  );
+
+  if (theme === "dawn") {
+    return (
+      <>
+        <DayTimeline appointments={appointments.filter((item) => !isOff(item))} nextId={next?.id} tz={tz} lang={lang} onOpen={onOpen} />
+        {list(appointments.filter(isOff))}
+      </>
+    );
+  }
+  if (theme === "night" && next) {
+    return (
+      <>
+        <button type="button" className="next-card" onClick={() => onOpen(next)}>
+          <span className="next-card__note">{bt("next_client", lang)}</span>
+          <span className="next-card__note">{formatDuration(next.duration_min, lang)}</span>
+          <span>
+            <span className="next-card__name">{next.client.name}</span>
+            {next.service_name}
+          </span>
+          <span className="next-card__time">{timeOf(next.start_at, tz)}</span>
+          <span className="next-card__open">{bt("open_appointment", lang)}</span>
+        </button>
+        {list(appointments.filter((item) => item !== next))}
+      </>
+    );
+  }
+  return list(appointments);
+}
+
+/** «Рассвет»: записи стоят на шкале часов, видно и свободные промежутки. */
+function DayTimeline({ appointments, nextId, tz, lang, onOpen }: { appointments: BarberAppointment[]; nextId?: string; tz: string; lang: Language; onOpen: (a: BarberAppointment) => void }) {
+  const layout = layoutTimeline(appointments, tz);
+  if (!layout) return null;
   return (
-    <>
-      {appointments.map((appointment) => (
-        <AppointmentRow key={appointment.id} appointment={appointment} tz={tz} lang={lang} onOpen={onOpen} />
+    <div className="timeline" style={{ height: layout.height }}>
+      {layout.hours.map((hour) => (
+        <div key={hour.top} className="timeline__hour" style={{ top: hour.top }} aria-hidden="true">
+          <span>{hour.label}</span>
+        </div>
       ))}
-    </>
+      {appointments.map((appointment) => (
+        <button
+          key={appointment.id}
+          type="button"
+          className={appointment.id === nextId ? "visit visit--next" : "visit"}
+          style={layout.blocks.get(appointment.id)}
+          aria-label={`${timeOf(appointment.start_at, tz)}, ${appointment.client.name}, ${appointment.service_name}`}
+          onClick={() => onOpen(appointment)}
+        >
+          <span className="visit__text">
+            <span className="visit__name">{appointment.client.name}</span>
+            <span className="visit__service">{appointment.service_name}</span>
+          </span>
+          <RowStatus appointment={appointment} lang={lang} />
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -106,7 +194,7 @@ function WeekList(props: { from: string; appointments: BarberAppointment[]; tz: 
             {items.length === 0 ? (
               <div className="hint">{bt("no_appointments_day", lang)}</div>
             ) : (
-              items.map((item) => <AppointmentRow key={item.id} appointment={item} tz={tz} lang={lang} onOpen={onOpen} />)
+              <AppointmentList appointments={items} tz={tz} lang={lang} onOpen={onOpen} />
             )}
           </section>
         );
@@ -117,47 +205,70 @@ function WeekList(props: { from: string; appointments: BarberAppointment[]; tz: 
 
 function MonthGrid(props: { first: string; appointments: BarberAppointment[]; tz: string; lang: Language; today: string; onPickDay: (day: string) => void }) {
   const { first, appointments, tz, lang, today, onPickDay } = props;
-  const { days } = monthBounds(first);
-  const leadingBlanks = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7; // неделя с понедельника
   const counts = new Map<string, number>();
   for (const item of appointments) {
-    if (item.status === "cancelled" || item.status === "expired") continue;
+    if (isOff(item)) continue;
     const day = dayOf(item.start_at, tz);
     counts.set(day, (counts.get(day) ?? 0) + 1);
   }
-  // Подписи «Пн … Вс»: берём любую неделю, начинающуюся с понедельника (14.12.2026 — понедельник).
-  const mondayFirst = Array.from({ length: 7 }, (_, index) => weekdayShort(addDays(ANY_MONDAY, index), lang));
   return (
     <div className="month">
-      {mondayFirst.map((name) => (
+      {weekdaysMondayFirst(lang).map((name) => (
         <div key={name} className="month__head">
           {name}
         </div>
       ))}
-      {Array.from({ length: leadingBlanks }, (_, index) => (
-        <div key={`blank-${index}`} />
-      ))}
-      {Array.from({ length: days }, (_, offset) => addDays(first, offset)).map((day) => (
-        <button key={day} type="button" className="month__day" aria-current={day === today ? "date" : undefined} onClick={() => onPickDay(day)}>
-          {dayNumber(day)}
-          <span className="month__count">{counts.get(day) ?? ""}</span>
-        </button>
-      ))}
+      {monthWeeks(first).map((day, cell) =>
+        day === null ? (
+          <span key={`blank-${cell}`} />
+        ) : (
+          <button key={day} type="button" className="month__day" aria-current={day === today ? "date" : undefined} onClick={() => onPickDay(day)}>
+            {dayNumber(day)}
+            <span className="month__count">{counts.get(day) ?? ""}</span>
+          </button>
+        ),
+      )}
     </div>
   );
 }
 
-function AppointmentRow({ appointment, tz, lang, onOpen }: { appointment: BarberAppointment; tz: string; lang: Language; onOpen: (a: BarberAppointment) => void }) {
-  const faded = appointment.status === "cancelled" || appointment.status === "expired";
+/** Чип статуса — только если есть что сказать: «подтверждена» видно и так. */
+function RowStatus({ appointment, isNext, lang }: { appointment: BarberAppointment; isNext?: boolean; lang: Language }) {
+  if (appointment.status !== "confirmed" || appointment.client_reply === "cant_come" || isUnmarked(appointment)) {
+    return <BarberStatusChip appointment={appointment} lang={lang} />;
+  }
+  return isNext ? <span className="chip chip--awaiting_payment">{bt("next_chip", lang)}</span> : null;
+}
+
+function AppointmentList(props: { appointments: BarberAppointment[]; nextId?: string; tz: string; lang: Language; photos?: boolean; onOpen: (a: BarberAppointment) => void }) {
+  const { appointments, nextId, tz, lang, photos = false, onOpen } = props;
+  if (appointments.length === 0) return null;
+  const withPhotos = photos && appointments.some((item) => item.service_photo);
   return (
-    <button type="button" className="list-row appointment-row" style={faded ? { opacity: 0.55 } : undefined} onClick={() => onOpen(appointment)}>
-      <span className="appointment-row__time">{timeOf(appointment.start_at, tz)}</span>
-      <span className="list-row__main">
-        <span className="list-row__title">{appointment.client.name}</span>
-        <span className="list-row__sub">{appointment.service_name}</span>
-      </span>
-      <BarberStatusChip appointment={appointment} lang={lang} />
-    </button>
+    <div className="services appointments">
+      {appointments.map((item) => {
+        const classes = ["list-row appointment-row"];
+        if (isOff(item)) classes.push("appointment-row--faded");
+        if (item.id === nextId) classes.push("appointment-row--next");
+        if (withPhotos) classes.push("appointment-row--photo");
+        return (
+          <button key={item.id} type="button" className={classes.join(" ")} onClick={() => onOpen(item)}>
+            {withPhotos && (
+              <span className="appointment-row__photo">{item.service_photo ? <img src={item.service_photo} alt="" loading="lazy" /> : <Icon name="scissors" />}</span>
+            )}
+            <span className="appointment-row__time">
+              {timeOf(item.start_at, tz)}
+              <span className="appointment-row__end">{timeOf(item.end_at, tz)}</span>
+            </span>
+            <span className="list-row__main">
+              <span className="list-row__title">{item.client.name}</span>
+              <span className="list-row__sub">{item.service_name}</span>
+            </span>
+            <RowStatus appointment={item} isNext={item.id === nextId} lang={lang} />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -180,12 +291,11 @@ function addMonths(day: string, count: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function periodTitle(view: View, anchor: string, today: string, lang: Language): string {
-  if (view === "day") return dayTitle(anchor, lang, today);
-  if (view === "week") {
-    const [from, to] = periodOf("week", anchor);
-    return `${dayNumber(from)} – ${dayNumber(to)} ${MONTHS_NOMINATIVE[lang][new Date(`${to}T00:00:00Z`).getUTCMonth()].toLowerCase()}`;
-  }
-  const date = new Date(`${anchor}T00:00:00Z`);
-  return `${MONTHS_NOMINATIVE[lang][date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+function periodTitle(view: "week" | "month", anchor: string, lang: Language): string {
+  if (view === "month") return monthTitle(anchor, lang);
+  const [from, to] = periodOf("week", anchor);
+  const month = (day: string) => MONTHS_GENITIVE[lang][Number(day.slice(5, 7)) - 1];
+  return month(from) === month(to)
+    ? `${dayNumber(from)}–${dayNumber(to)} ${month(to)}`
+    : `${dayNumber(from)} ${month(from)} – ${dayNumber(to)} ${month(to)}`;
 }

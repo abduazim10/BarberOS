@@ -60,6 +60,7 @@ export async function upload<T>(path: string, field: string, file: File): Promis
   form.append(field, file);
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (actingBarber && path.startsWith("/api/v1/barber/")) headers["X-Shop-Barber"] = actingBarber;
   let response: Response;
   try {
     response = await fetch(path, { method: "POST", headers, body: form });

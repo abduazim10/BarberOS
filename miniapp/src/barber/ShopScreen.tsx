@@ -17,7 +17,7 @@ import { LinkStatsCard, Row, Stat } from "./FinanceTab";
 import { periodFor, type Preset } from "./periods";
 import { bt, type BarberTextKey } from "./texts";
 import type { BarberPay, PayType, Shop, ShopReport } from "./types";
-import { Field, Notice, Segmented, TextArea, Toggle } from "./ui";
+import { Field, Notice, PhotoField, Segmented, TextArea, Toggle } from "./ui";
 
 type Section = "summary" | "barbers" | "clients" | "settings";
 
@@ -449,9 +449,43 @@ function Clients({ lang }: { lang: Language }) {
 function Settings({ shop, lang, onSaved }: { shop: Shop; lang: Language; onSaved: () => void }) {
   return (
     <>
+      <Cover shop={shop} lang={lang} />
       <Details shop={shop} lang={lang} onSaved={onSaved} />
       <Notifications shop={shop} lang={lang} />
     </>
+  );
+}
+
+/** Фото наверху страницы салона, которую открывают клиенты. */
+function Cover({ shop, lang }: { shop: Shop; lang: Language }) {
+  const [url, setUrl] = useState(shop.photo);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function run(action: () => Promise<Shop>) {
+    setBusy(true);
+    setError(null);
+    try {
+      setUrl((await action()).photo);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card">
+      <PhotoField
+        label={bt("shop_photo", lang)}
+        url={url}
+        disabled={busy}
+        lang={lang}
+        onPick={(file) => void run(() => barberApi.setShopPhoto(file))}
+        onRemove={() => void run(() => barberApi.deleteShopPhoto())}
+      />
+      {error !== null && <Notice>{describeError(error, lang)}</Notice>}
+    </div>
   );
 }
 

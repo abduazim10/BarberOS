@@ -8,6 +8,7 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { ApiError, api } from "../api";
 import { errorText, t } from "../i18n";
 import { useScreenDirection } from "../motion";
+import { useTheme } from "../theme";
 import type { BarberCard, Language, MyAppointment } from "../types";
 import { Message, Skeleton } from "../ui";
 import { BarberScreen } from "./BarberScreen";
@@ -64,14 +65,15 @@ export function ClientApp({ slug, lang, onLanguage, onExit }: Props) {
     if (card) dispatch({ type: "open", step: { name: "time", service: serviceOfAppointment(appointment), reschedule: appointment } });
   }
 
+  // Карточка барбера, с которым сейчас идёт запись или перенос.
+  const activeSlug = "reschedule" in step && step.reschedule ? step.reschedule.barber.slug : slug;
+  const barber = activeSlug ? cards[activeSlug] : undefined;
+  useTheme(barber?.theme);
+
   if (cardError) {
     const text = cardError.status === 404 ? t("barber_not_found", lang) : errorText(cardError.code, cardError.message, lang);
     return <Message text={text} />;
   }
-
-  // Карточка барбера, с которым сейчас идёт запись или перенос.
-  const activeSlug = "reschedule" in step && step.reschedule ? step.reschedule.barber.slug : slug;
-  const barber = activeSlug ? cards[activeSlug] : undefined;
 
   switch (step.name) {
     case "barber":
@@ -83,6 +85,7 @@ export function ClientApp({ slug, lang, onLanguage, onExit }: Props) {
           onLanguage={onLanguage}
           onBack={onExit}
           onBook={() => dispatch({ type: "open", step: { name: "services" } })}
+          onPickService={(service) => dispatch({ type: "open", step: { name: "time", service } })}
           onMyAppointments={() => dispatch({ type: "open", step: { name: "my" } })}
         />
       );

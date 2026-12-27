@@ -237,7 +237,10 @@ def _shop_link_flow(user: TelegramUser, slug: str) -> list[Reply]:
     text = t("shop_card", lang, name=name)
     if not settings.MINI_APP_URL:
         return _finish(user, Reply(_with_note(text, t("booking_soon", lang))))
-    button = web_app(t("btn_choose_barber", lang), mini_app_url(mode="client", shop=shop.slug))
+    owner = shops.owner_workspace(shop)
+    button = web_app(
+        t("btn_choose_barber", lang), mini_app_url(mode="client", shop=shop.slug, theme=owner.theme if owner else "")
+    )
     return _finish(user, Reply(text, buttons=[[button]]))
 
 
@@ -309,7 +312,9 @@ def _pick_barber_button(workspace: Workspace) -> Button:
     Без Mini App (адрес не задан) — запасной вариант: бот присылает карточку барбера.
     """
     if settings.MINI_APP_URL:
-        return web_app(workspace.display_name, mini_app_url(mode="client", barber=workspace.slug))
+        return web_app(
+            workspace.display_name, mini_app_url(mode="client", barber=workspace.slug, theme=workspace.theme)
+        )
     return callback(workspace.display_name, CALLBACK_BARBER + workspace.slug)
 
 
@@ -317,7 +322,7 @@ def _barber_card(workspace: Workspace, lang: str) -> Reply:
     text = t("barber_card", lang, name=html.escape(workspace.display_name))
     if not settings.MINI_APP_URL:
         return Reply(_with_note(text, t("booking_soon", lang)))
-    button = web_app(t("btn_book", lang), mini_app_url(mode="client", barber=workspace.slug))
+    button = web_app(t("btn_book", lang), mini_app_url(mode="client", barber=workspace.slug, theme=workspace.theme))
     return Reply(text, buttons=[[button]])
 
 
@@ -355,7 +360,8 @@ def _mini_app_buttons(text_key: str, lang: str, mode: str) -> list[list[Button]]
 
 
 def mini_app_url(**params: str) -> str:
-    return f"{settings.MINI_APP_URL}?{urlencode(params)}"
+    """theme — чтобы приложение сразу открылось в цветах мастера, до ответа сервера (D62)."""
+    return f"{settings.MINI_APP_URL}?{urlencode({key: value for key, value in params.items() if value})}"
 
 
 def _with_note(text: str, note: str) -> str:

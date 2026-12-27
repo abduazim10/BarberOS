@@ -19,8 +19,48 @@ export function ScreenHeader({ title, subtitle, onBack }: { title: string; subti
   );
 }
 
-export function Footer({ children }: { children: ReactNode }) {
-  return <div className="footer">{children}</div>;
+/** Закреплённая снизу кнопка; summary — строка над ней: «Вторник, 29 декабря · 15:30–16:30» или итоговая сумма. */
+export function Footer({ children, summary }: { children: ReactNode; summary?: { label: string; value: string; kind: "time" | "total" } }) {
+  return (
+    <div className={summary ? `footer footer--${summary.kind}` : "footer"}>
+      {summary && (
+        <div className="footer__summary">
+          <span>{summary.label}</span>
+          <span className="footer__value">{summary.value}</span>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Верх страницы мастера или салона: фото, язык и кнопка справа. Без фото остаётся только строка кнопок. */
+export function Hero({ photo, name, lang, onLanguage, children }: { photo?: string | null; name: string; lang: Language; onLanguage: (lang: Language) => void; children?: ReactNode }) {
+  const other = lang === "ru" ? "uz" : "ru";
+  return (
+    <div className={photo ? "hero" : "hero hero--empty"}>
+      {photo && <img className="hero__photo" src={photo} alt={name} />}
+      <div className="hero__bar">
+        <button type="button" className="hero-button" aria-label={other === "uz" ? "O‘zbekcha" : "Русский"} onClick={() => onLanguage(other)}>
+          {lang.toUpperCase()}
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Средняя оценка одной строкой: звезда, число и подпись. */
+export function Rating({ value, children }: { value: string; children?: ReactNode }) {
+  return (
+    <span className="rating">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5l2.9 5.9 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.1 1.2-6.5L2.5 9.3l6.6-.9Z" />
+      </svg>
+      {value}
+      {children && <span className="rating__note">{children}</span>}
+    </span>
+  );
 }
 
 /**
@@ -42,7 +82,6 @@ export function Message({ title, text, action }: { title?: string; text: string;
   return (
     <div className="center">
       <div className="center__body">
-        <BrandMark />
         {title && <h1 className="title">{title}</h1>}
         <p className="muted">{text}</p>
       </div>

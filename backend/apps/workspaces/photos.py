@@ -11,9 +11,11 @@
 from __future__ import annotations
 
 from io import BytesIO
+from typing import Any
 
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
 from django.db.models import Max
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -36,7 +38,7 @@ def add_photo(actor: TelegramUser, upload: UploadedFile) -> WorkspacePhoto:
     """Добавить фото в текущий workspace (контекст tenant уже включён)."""
     if WorkspacePhoto.objects.count() >= MAX_PHOTOS_PER_WORKSPACE:
         raise DomainError("too_many_photos", f"Можно загрузить не больше {MAX_PHOTOS_PER_WORKSPACE} фото")
-    content = _clean_image(upload)
+    content = clean_image(upload)
     next_order = (WorkspacePhoto.objects.aggregate(last=Max("sort_order"))["last"] or 0) + 1
     # workspace_id нужен заранее: из него строится путь к файлу.
     photo = WorkspacePhoto(workspace_id=require_current_workspace_id(), sort_order=next_order)
@@ -52,6 +54,21 @@ def add_photo(actor: TelegramUser, upload: UploadedFile) -> WorkspacePhoto:
     return photo
 
 
+def replace_photo(field: Any, upload: UploadedFile | None) -> None:
+    """Заменить (или убрать, если upload=None) единственное фото объекта: услуги или шопа (D62).
+
+    Имя файла каждый раз новое, иначе телефон показывал бы старое фото из кэша. Старый файл
+    удаляем после сохранения строки: при откате транзакции он ещё нужен."""
+    old_name, storage = field.name, field.storage
+    if upload is None:
+        field.instance.photo = ""
+    else:
+        field.save("photo.jpg", clean_image(upload), save=False)
+    field.instance.save(update_fields=["photo", "updated_at"])
+    if old_name:
+        transaction.on_commit(lambda: storage.delete(old_name))
+
+
 def delete_photo(actor: TelegramUser, photo: WorkspacePhoto) -> None:
     photo_id, workspace_id = photo.id, photo.workspace_id
     photo.image.delete(save=False)
@@ -65,7 +82,7 @@ def delete_photo(actor: TelegramUser, photo: WorkspacePhoto) -> None:
     )
 
 
-def _clean_image(upload: UploadedFile) -> ContentFile:
+def clean_image(upload: UploadedFile) -> ContentFile:
     if upload.size is None or upload.size > MAX_UPLOAD_BYTES:
         raise DomainError("photo_too_large", "Фото больше 8 МБ")
     try:

@@ -3,6 +3,7 @@
  * Использование: t("book", lang) или t("price_value", lang, { value: "120 000" }).
  */
 
+import { inThemeWords } from "./theme";
 import type { Language } from "./types";
 
 const TEXTS = {
@@ -38,7 +39,7 @@ const TEXTS = {
   // Карточка барбера
   my_appointments: { ru: "Мои записи", uz: "Yozuvlarim" }, // коротко: кнопка в шапке на узком экране
   open_map: { ru: "Открыть на карте", uz: "Xaritada ochish" },
-  ratings_count: { ru: "· {n} оценок", uz: "· {n} ta baho" },
+  ratings_count: { ru: "оценок: {n}", uz: "{n} ta baho" },
   nearest_free_day: { ru: "Ближайший свободный день — {day}", uz: "Eng yaqin bo‘sh kun — {day}" },
   book: { ru: "Записаться", uz: "Yozilish" },
   rules_hint: {
@@ -54,7 +55,16 @@ const TEXTS = {
   reschedule_title: { ru: "Перенос записи", uz: "Yozuvni ko‘chirish" },
   no_free_time: { ru: "В этот день свободного времени нет", uz: "Bu kunda bo‘sh vaqt yo‘q" },
   choose_time: { ru: "Выберите время", uz: "Vaqtni tanlang" },
-  next_with_time: { ru: "Далее · {time}", uz: "Davom etish · {time}" },
+  next: { ru: "Далее", uz: "Davom etish" },
+  morning: { ru: "Утро", uz: "Ertalab" },
+  afternoon: { ru: "День", uz: "Kunduzi" },
+  evening: { ru: "Вечер", uz: "Kechqurun" },
+  previous_month: { ru: "Предыдущий месяц", uz: "Oldingi oy" },
+  next_month: { ru: "Следующий месяц", uz: "Keyingi oy" },
+  all_services: { ru: "Все", uz: "Hammasi" },
+  service_sections: { ru: "Разделы услуг", uz: "Xizmat bo‘limlari" },
+  pay_on_site: { ru: "Оплата на месте", uz: "To‘lov joyida" },
+  field_address: { ru: "Адрес", uz: "Manzil" },
   today: { ru: "Сегодня", uz: "Bugun" },
 
   // Предоплата
@@ -166,7 +176,7 @@ export type TextKey = keyof typeof TEXTS;
 
 export function t(key: TextKey, lang: Language, values: Record<string, string> = {}): string {
   const template = TEXTS[key][lang] ?? TEXTS[key].ru;
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
+  return inThemeWords(template).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
 }
 
 /** Текст ошибки на языке пользователя: известные коды переводим, иначе — сообщение сервера. */

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
@@ -45,6 +47,19 @@ class Plan(BaseModel):
 
 DEFAULT_PAYMENT_WINDOW_MIN = 20
 
+
+class Theme(models.TextChoices):
+    """Интерфейс Mini App (D62): выбирает мастер, видят он и все его клиенты."""
+
+    NIGHT = "night", "Ночь"
+    DAY = "day", "День"
+    DAWN = "dawn", "Рассвет"
+    NUDE = "nude", "Нюд"
+
+
+# Интерфейсы для салонов красоты; остальные — для барберов.
+SALON_THEMES = frozenset({Theme.DAWN, Theme.NUDE})
+
 # Адреса, которые нельзя занять: страница мастера живёт на barberos.uz/<адрес>, а эти пути
 # заняты самим сервисом (Mini App, API, файлы) или могут понадобиться сайту (D44).
 RESERVED_SLUGS = frozenset(
@@ -78,6 +93,10 @@ RESERVED_SLUGS = frozenset(
 )
 
 
+def shop_photo_path(instance: Shop, filename: str) -> str:
+    return f"shops/{instance.id}/{uuid4().hex}.jpg"
+
+
 class Shop(BaseModel):
     """Барбершоп (раздел 3.16, D45): владелец и несколько барберов.
 
@@ -90,6 +109,8 @@ class Shop(BaseModel):
     display_name = models.CharField(max_length=128)
     description = models.CharField(max_length=1000, blank=True)
     address = models.CharField(max_length=255, blank=True)
+    # Обложка страницы шопа или салона (D62).
+    photo = models.ImageField(upload_to=shop_photo_path, blank=True)
     max_barbers = models.PositiveSmallIntegerField(default=5)
     notify_summary = models.BooleanField(default=True)
     notify_other_bookings = models.BooleanField(default=False)
@@ -157,10 +178,16 @@ class Workspace(BaseModel):
     # Оплата мастера в барбершопе (D57): задаёт владелец шопа. Процент — от выручки мастера.
     pay_type = models.CharField(max_length=8, choices=PayType.choices, blank=True, default=PayType.NONE)
     pay_value = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    # Пусто — мастер ещё не выбирал: кабинет предложит выбор при первом входе, клиенты видят «Ночь» (D62).
+    theme = models.CharField(max_length=8, choices=Theme.choices, blank=True, default="")
 
     @property
     def is_shop_owner(self) -> bool:
         return self.shop is not None and self.owner_id is not None and self.shop.owner_id == self.owner_id
+
+    @property
+    def shown_theme(self) -> str:
+        return self.theme or Theme.NIGHT
 
     @property
     def has_prepayment(self) -> bool:

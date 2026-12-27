@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.core.files.uploadedfile import UploadedFile
 from django.utils import timezone
 
 from apps.audit.services import record_event
 from apps.identity.models import TelegramUser
+from apps.workspaces.photos import replace_photo
 
 from .models import Service
 
@@ -31,6 +33,12 @@ def update_service(actor: TelegramUser, service: Service, changes: dict[str, Any
     service.save(update_fields=[*changes.keys(), "updated_at"])
     _audit(actor, service, "service.updated", {"before": before, "after": changes})
     return service
+
+
+def set_service_photo(actor: TelegramUser, service: Service, upload: UploadedFile | None) -> None:
+    """Поставить фото услуги; upload=None — убрать."""
+    replace_photo(service.photo, upload)
+    _audit(actor, service, "service.photo_changed", {"removed": upload is None})
 
 
 def archive_service(actor: TelegramUser, service: Service) -> None:

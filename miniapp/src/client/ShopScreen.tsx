@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../api";
 import { formatPrice } from "../format";
 import { errorText, t } from "../i18n";
-import { Stars, formatRating } from "../reviews";
+import { formatRating } from "../reviews";
+import { useTheme } from "../theme";
 import type { Language, ShopCard } from "../types";
-import { BrandMark, LanguageSwitch, Message, PoleIcon, Skeleton } from "../ui";
+import { Hero, Message, Rating, Skeleton } from "../ui";
 
 interface Props {
   slug: string;
@@ -29,55 +30,43 @@ export function ShopScreen({ slug, lang, onLanguage, onPick }: Props) {
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught : new ApiError(0, "error", "")));
   }, [slug]);
 
+  useTheme(shop?.theme);
+
   if (error) return <Message text={error.status === 404 ? t("shop_not_found", lang) : errorText(error.code, error.message, lang)} />;
   if (!shop) return <Skeleton />;
 
   return (
-    <div className="screen screen--no-footer">
-      <div className="topbar">
-        <div className="brand">
-          <BrandMark />
-          <span className="brand__word">
-            Barber<b>OS</b>
-          </span>
-        </div>
-        <LanguageSwitch lang={lang} onChange={onLanguage} />
-      </div>
+    <div className="screen screen--hero screen--no-footer">
+      <Hero photo={shop.photo} name={shop.display_name} lang={lang} onLanguage={onLanguage} />
 
       <div className="content">
-        <div>
+        <div className="intro">
           <h1 className="title">{shop.display_name}</h1>
-          {shop.from_price && <div className="price">{t("price_from", lang, { value: formatPrice(shop.from_price, lang) })}</div>}
-          {shop.address && <div className="muted">{shop.address}</div>}
+          {shop.address && <p className="muted">{shop.address}</p>}
           {shop.description && <p className="muted">{shop.description}</p>}
         </div>
 
-        <div className="section-title">{t("choose_barber", lang)}</div>
+        <h2 className="day-title">{t("choose_barber", lang)}</h2>
         {shop.barbers.length === 0 && <p className="hint">{t("no_barbers", lang)}</p>}
-        {shop.barbers.map((barber) => (
-          <button key={barber.slug} type="button" className="service shop-barber" onClick={() => onPick(barber.slug)}>
-            {barber.photo ? (
-              <img className="shop-barber__photo" src={barber.photo} alt="" />
-            ) : (
-              <span className="shop-barber__photo photo--placeholder" aria-hidden="true">
-                <PoleIcon />
-              </span>
-            )}
-            <span className="shop-barber__body">
-              <span className="service__head">
-                <span className="service__name">{barber.display_name}</span>
-                <span className="price">{t("price_from", lang, { value: formatPrice(barber.from_price, lang) })}</span>
-              </span>
-              {barber.rating?.average && (
-                <span className="rating-inline">
-                  {formatRating(barber.rating.average)}
-                  <Stars value={Number(barber.rating.average)} />
+        <div className="masters">
+          {shop.barbers.map((barber) => (
+            <button key={barber.slug} type="button" className="master" onClick={() => onPick(barber.slug)}>
+              {barber.photo ? (
+                <img className="master__photo" src={barber.photo} alt="" />
+              ) : (
+                <span className="master__photo master__photo--empty" aria-hidden="true">
+                  {barber.display_name.slice(0, 1).toUpperCase()}
                 </span>
               )}
-              {barber.free_slots < BUSY_SLOTS && <span className="hint">{t("barber_busy", lang)}</span>}
-            </span>
-          </button>
-        ))}
+              <span className="master__text">
+                <span className="master__name">{barber.display_name}</span>
+                {barber.rating?.average && <Rating value={formatRating(barber.rating.average)} />}
+                <span className="muted">{t("price_from", lang, { value: formatPrice(barber.from_price, lang) })}</span>
+                {barber.free_slots < BUSY_SLOTS && <span className="hint">{t("barber_busy", lang)}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
