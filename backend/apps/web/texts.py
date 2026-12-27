@@ -15,21 +15,21 @@ TEXTS: dict[str, dict[str, str]] = {
     "nav_faq": {"ru": "Вопросы", "uz": "Savollar"},
     "connect": {"ru": "Подключиться", "uz": "Ulanish"},
     "footer_note": {
-        "ru": "Онлайн-запись к барберам в Telegram. Ташкент, Узбекистан.",
-        "uz": "Telegram orqali barberlarga onlayn yozilish. Toshkent, O‘zbekiston.",
+        "ru": "Онлайн-запись к мастерам в Telegram. Ташкент, Узбекистан.",
+        "uz": "Telegram orqali ustalarga onlayn yozilish. Toshkent, O‘zbekiston.",
     },
     # --- Главная: первый экран ---------------------------------------------------------
     "meta_title": {
-        "ru": "BarberOS — онлайн-запись к барберу в Telegram",
-        "uz": "BarberOS — Telegram orqali barberga onlayn yozilish",
+        "ru": "SalonOS — онлайн-запись к мастеру в Telegram",
+        "uz": "SalonOS — Telegram orqali ustaga onlayn yozilish",
     },
     "meta_description": {
         "ru": "Клиент записывается за минуту прямо в Telegram, бот напоминает о визите, а мастер видит календарь, клиентов и деньги в одном кабинете.",
         "uz": "Mijoz Telegramning o‘zida bir daqiqada yoziladi, bot tashrifni eslatadi, barber esa kalendar, mijozlar va pulni bitta kabinetda ko‘radi.",
     },
     "hero_title": {
-        "ru": "Запись к барберу — прямо в Telegram",
-        "uz": "Barberga yozilish — to‘g‘ridan-to‘g‘ri Telegramda",
+        "ru": "Запись к мастеру — прямо в Telegram",
+        "uz": "Ustaga yozilish — to‘g‘ridan-to‘g‘ri Telegramda",
     },
     "hero_text": {
         "ru": "Клиент нажимает вашу ссылку, выбирает услугу и время — и он записан. Ничего не нужно скачивать. "
@@ -57,8 +57,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "how_title": {"ru": "Три шага от ссылки до визита", "uz": "Havoladan tashrifgacha uch qadam"},
     "how_1_title": {"ru": "Вы ставите ссылку", "uz": "Siz havolani joylaysiz"},
     "how_1_text": {
-        "ru": "В профиль Instagram, в Telegram или на визитку. У каждого мастера своя страница: barberos.uz/ваше_имя.",
-        "uz": "Instagram profiliga, Telegramga yoki vizitkaga. Har bir barberning o‘z sahifasi bor: barberos.uz/ismingiz.",
+        "ru": "В профиль Instagram, в Telegram или на визитку. У каждого мастера своя страница с именем в адресе.",
+        "uz": "Instagram profiliga, Telegramga yoki vizitkaga. Har bir ustaning manzilida ismi yozilgan o‘z sahifasi bor.",
     },
     "how_2_title": {"ru": "Клиент записывается", "uz": "Mijoz yoziladi"},
     "how_2_text": {
@@ -207,7 +207,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "menyuni oching (yuqori o‘ng burchakdagi uchta nuqta) va «Tashqi brauzerda ochish»ni tanlang.",
     },
     "open_telegram": {"ru": "Открыть Telegram", "uz": "Telegramni ochish"},
-    "made_with": {"ru": "Онлайн-запись работает на BarberOS", "uz": "Onlayn yozilish BarberOS’da ishlaydi"},
+    "made_with": {"ru": "Онлайн-запись работает на SalonOS", "uz": "Onlayn yozilish SalonOS’da ishlaydi"},
     "not_found_title": {"ru": "Страница не найдена", "uz": "Sahifa topilmadi"},
     "not_found_text": {
         "ru": "Возможно, мастер сменил адрес страницы или временно не принимает записи.",

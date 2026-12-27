@@ -1,4 +1,4 @@
-# Боевой запуск BarberOS на одном VPS (раздел 9 спецификации).
+# Боевой запуск SalonOS на одном VPS (раздел 9 спецификации).
 #
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
 #

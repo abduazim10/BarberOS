@@ -1,4 +1,4 @@
-"""Публичный сайт (этап 12, решение D44): главная BarberOS и страница мастера barberos.uz/<адрес>.
+"""Публичный сайт (этап 12, решение D44): главная SalonOS и страница мастера barberos.uz/<адрес>.
 
 Страницы собирает сервер, а не JavaScript: превью ссылки в Instagram и Telegram (og:*)
 видно сразу, а страница открывается даже во встроенном браузере Instagram без скриптов.
@@ -72,7 +72,7 @@ def _base_context(request: HttpRequest) -> dict[str, Any]:
         "asset_version": _asset_version() if settings.DEBUG else _cached_asset_version(),
         "connect_url": f"https://t.me/{contact}" if contact else "",
         "canonical": request.build_absolute_uri(request.path),
-        "og_image": request.build_absolute_uri(static("web/barberos-avatar-640.png")),
+        "og_image": request.build_absolute_uri(static("web/salonos-avatar-640.png")),
     }
 
 

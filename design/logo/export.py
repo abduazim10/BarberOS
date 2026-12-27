@@ -18,14 +18,14 @@ OUTPUT.mkdir(exist_ok=True)
 
 files = {
     # Аватар бота для @BotFather: квадрат 640×640, Telegram сам покажет его кругом.
-    "barberos-avatar-640.png": icon_image(640, rounded=False, mark_share=0.74),
+    "salonos-avatar-640.png": icon_image(640, rounded=False, mark_share=0.74),
     # Иконки сайта и приложения.
-    "barberos-icon-512.png": icon_image(512, rounded=True, mark_share=0.66),
-    "barberos-icon-192.png": icon_image(192, rounded=True, mark_share=0.66),
+    "salonos-icon-512.png": icon_image(512, rounded=True, mark_share=0.66),
+    "salonos-icon-192.png": icon_image(192, rounded=True, mark_share=0.66),
     "apple-touch-icon-180.png": icon_image(180, rounded=False, mark_share=0.66),
     # Знак без фона — для макетов, Instagram и презентаций.
-    "barberos-mark-gold-1024.png": mark_image(1024, GOLD),
-    "barberos-mark-ink-1024.png": mark_image(1024, INK),
+    "salonos-mark-gold-1024.png": mark_image(1024, GOLD),
+    "salonos-mark-ink-1024.png": mark_image(1024, INK),
 }
 for name, image in files.items():
     image.save(OUTPUT / name, optimize=True)

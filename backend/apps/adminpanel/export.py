@@ -115,7 +115,7 @@ def build_workbook(workspace: Workspace) -> bytes:
 def send_export(admin: TelegramUser, workspace: Workspace, transport: TelegramTransport | None = None) -> None:
     """Собрать файл и отправить админу в бот. Ошибка Telegram — понятное сообщение в панели."""
     data = build_workbook(workspace)
-    filename = f"barberos_{workspace.slug}_{timezone.now():%Y-%m-%d}.xlsx"
+    filename = f"salonos_{workspace.slug}_{timezone.now():%Y-%m-%d}.xlsx"
     response = send_document(
         admin.telegram_id, filename, data, caption=f"Экспорт: {workspace.display_name}", transport=transport
     )

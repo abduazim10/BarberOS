@@ -16,9 +16,9 @@ describe("интерфейсы (D62)", () => {
     expect([asTheme("classic"), asTheme(null), asTheme("toString")]).toEqual([null, null, null]);
   });
 
-  it("в салонных видах барбершоп становится салоном, название продукта — нет", () => {
+  it("в салонных видах барбершоп становится салоном, а barber — usta", () => {
     expect(salonWords("Убрать из барбершопа? Барбершоп")).toBe("Убрать из салона? Салон");
-    expect(salonWords("Barberni barbershopdan, BarberOS")).toBe("Ustani salondan, BarberOS");
+    expect(salonWords("Barberni barbershopdan, SalonOS")).toBe("Ustani salondan, SalonOS");
   });
 
   it("время делится на утро, день и вечер по часам мастера", () => {

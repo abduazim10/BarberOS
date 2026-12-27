@@ -125,7 +125,7 @@ export function CheckIcon() {
   );
 }
 
-/** Знак BarberOS — барберский столб (D43). Та же геометрия, что в design/logo/barberos-mark.svg. */
+/** Знак SalonOS — барберский столб (D43). Та же геометрия, что в design/logo/salonos-mark.svg. */
 export function PoleIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false">

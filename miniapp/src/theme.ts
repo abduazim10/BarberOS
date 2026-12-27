@@ -71,7 +71,7 @@ export function salonWords(text: string): string {
   return text
     .replace(/(Б|б)арбершоп/g, (_, first: string) => (first === "Б" ? "Салон" : "салон"))
     .replace(/(B|b)arbershop/g, (_, first: string) => (first === "B" ? "Salon" : "salon"))
-    .replace(/(B|b)arber(?!OS)/g, (_, first: string) => (first === "B" ? "Usta" : "usta"));
+    .replace(/(B|b)arber/g, (_, first: string) => (first === "B" ? "Usta" : "usta"));
 }
 
 export function inThemeWords(text: string): string {

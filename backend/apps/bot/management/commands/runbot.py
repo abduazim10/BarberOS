@@ -13,7 +13,7 @@ from apps.bot.telegram_app import run_polling, run_webhook
 
 
 class Command(BaseCommand):
-    help = "Запустить Telegram-бота BarberOS"
+    help = "Запустить Telegram-бота SalonOS"
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--webhook", action="store_true", help="Режим webhook (production)")

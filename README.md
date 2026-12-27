@@ -1,4 +1,4 @@
-# BarberOS
+# SalonOS
 
 Онлайн-запись к мастерам-одиночкам через Telegram-бот и Mini App.
 Спецификация: [docs/SPEC_v1.1.md](docs/SPEC_v1.1.md).

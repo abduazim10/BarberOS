@@ -351,7 +351,7 @@ def test_export_builds_three_sheets_and_sends_to_admin(admin, barber) -> None:  
 
     send_export(TelegramUser.objects.get(telegram_id=ADMIN_ID), workspace, transport=fake_transport)
     assert sent[0]["method"] == "sendDocument" and sent[0]["chat_id"] == ADMIN_ID
-    assert sent[0]["filename"].startswith(f"barberos_{workspace.slug}_") and sent[0]["size"] > 0
+    assert sent[0]["filename"].startswith(f"salonos_{workspace.slug}_") and sent[0]["size"] > 0
     assert AuditEvent.objects.filter(action="admin.exported").exists()
 
 

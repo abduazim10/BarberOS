@@ -1,4 +1,4 @@
-"""Этап 12: сайт — главная BarberOS и страница мастера barberos.uz/<адрес> (D44)."""
+"""Этап 12: сайт — главная SalonOS и страница мастера barberos.uz/<адрес> (D44)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def test_landing_shows_plans_and_contact(site) -> None:  # type: ignore[no-untyp
     response = site.get("/")
     assert response.status_code == 200
     page = html(response)
-    assert "Запись к барберу" in page
+    assert "Запись к мастеру" in page
     assert "69 000 сум" in page
     assert "Тариф 2" not in page  # тариф с предоплатой на сайте пока не показываем
     assert "предоплат" not in page.lower()  # и нигде на главной о ней не говорим
@@ -59,7 +59,7 @@ def test_landing_shows_plans_and_contact(site) -> None:  # type: ignore[no-untyp
 def test_landing_in_uzbek(site) -> None:  # type: ignore[no-untyped-def]
     page = html(site.get("/?lang=uz"))
     assert '<html lang="uz">' in page
-    assert "Barberga yozilish" in page
+    assert "Ustaga yozilish" in page
     assert "oldindan to‘lov" not in page
 
 

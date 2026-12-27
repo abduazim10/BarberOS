@@ -1,4 +1,4 @@
-/* Сайт BarberOS. Цвета и шрифт — из утверждённого дизайна (раздел 13): тёмный фон, золото — единственный акцент. */
+/* Сайт SalonOS. Цвета и шрифт — из утверждённого дизайна (раздел 13): тёмный фон, золото — единственный акцент. */
 
 :root {
   --bg: #0b0b0c;
@@ -147,6 +147,7 @@ p { margin: 0; }
 /* --- Телефон с экранами записи ----------------------------------------------------------- */
 
 .phone {
+  flex: none;
   position: relative;
   z-index: 1;
   margin-left: 220px;
@@ -336,7 +337,7 @@ p { margin: 0; }
 /* --- Телефоны и планшеты ------------------------------------------------------------------ */
 
 @media (max-width: 1000px) {
-  .hero__inner { grid-template-columns: 1fr; padding-top: 40px; }
+  .hero__inner { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
   .hero__visual { min-height: 520px; }
   .hero__pole { left: 50%; width: 210px; height: 210px; margin-left: -290px; }
   .phone { margin-left: 160px; }

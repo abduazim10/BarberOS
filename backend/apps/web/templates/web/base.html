@@ -11,7 +11,7 @@
   <link rel="alternate" hreflang="ru" href="{{ canonical }}" />
   <link rel="alternate" hreflang="uz" href="{{ canonical }}?lang=uz" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="BarberOS" />
+  <meta property="og:site_name" content="SalonOS" />
   <meta property="og:title" content="{% block og_title %}{{ t.meta_title }}{% endblock %}" />
   <meta property="og:description" content="{% block og_description %}{{ t.meta_description }}{% endblock %}" />
   <meta property="og:image" content="{{ og_image }}" />
@@ -29,9 +29,9 @@
   {% include "web/pole.svg.html" %}
   <header class="nav" data-nav>
     <div class="nav__inner">
-      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="BarberOS">
+      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="SalonOS">
         <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
-        <span class="brand__word">Barber<b>OS</b></span>
+        <span class="brand__word">Salon<b>OS</b></span>
       </a>
       {% block nav_links %}{% endblock %}
       <div class="nav__end">
@@ -45,9 +45,9 @@
 
   <footer class="footer">
     <div class="footer__inner">
-      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="BarberOS">
+      <a class="brand" href="/{% if lang != 'ru' %}?lang={{ lang }}{% endif %}" aria-label="SalonOS">
         <svg class="brand__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
-        <span class="brand__word">Barber<b>OS</b></span>
+        <span class="brand__word">Salon<b>OS</b></span>
       </a>
       <p>{{ t.footer_note }}</p>
       {% if connect_url %}<a class="footer__link" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}

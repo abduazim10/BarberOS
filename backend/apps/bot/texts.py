@@ -18,7 +18,7 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- Незнакомец (/start без ссылки) -----------------------------------------
     "info_block": {
         "ru": (
-            "<b>BarberOS</b> — онлайн-запись к мастеру прямо в Telegram.\n\n"
+            "<b>SalonOS</b> — онлайн-запись к мастеру прямо в Telegram.\n\n"
             "• Клиенты записываются сами по вашей ссылке\n"
             "• Напоминания клиентам за 24 и 2 часа\n"
             "• Календарь, клиенты, доходы и статистика\n"
@@ -26,7 +26,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "Чтобы записаться к мастеру, откройте ссылку, которую он вам прислал."
         ),
         "uz": (
-            "<b>BarberOS</b> — Telegram orqali barberga onlayn yozilish.\n\n"
+            "<b>SalonOS</b> — Telegram orqali ustaga onlayn yozilish.\n\n"
             "• Mijozlar sizning havolangiz orqali o‘zlari yoziladi\n"
             "• Mijozlarga 24 va 2 soat oldin eslatma\n"
             "• Kalendar, mijozlar, daromad va statistika\n"
@@ -42,8 +42,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "Davom etish uchun quyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "ask_contact_barber": {
-        "ru": "Регистрация мастера в BarberOS.\nПоделитесь номером телефона кнопкой ниже.",
-        "uz": "BarberOS’da barber sifatida ro‘yxatdan o‘tish.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
+        "ru": "Регистрация мастера в SalonOS.\nПоделитесь номером телефона кнопкой ниже.",
+        "uz": "SalonOS’da barber sifatida ro‘yxatdan o‘tish.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "btn_send_contact": {"ru": "Отправить мой контакт", "uz": "Kontaktimni yuborish"},
     "contact_saved": {"ru": "Спасибо, номер подтверждён.", "uz": "Rahmat, raqamingiz tasdiqlandi."},
@@ -60,7 +60,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "Raqam saqlandi. Yozilish uchun barber havolasini oching.",
     },
     # --- Клиент и ссылка барбера ------------------------------------------------
-    "barber_card": {"ru": "<b>{name}</b>\nМастер в BarberOS", "uz": "<b>{name}</b>\nBarberOS barberi"},
+    "barber_card": {"ru": "<b>{name}</b>\nМастер в SalonOS", "uz": "<b>{name}</b>\nSalonOS barberi"},
     "btn_book": {"ru": "Записаться", "uz": "Yozilish"},
     "booking_soon": {
         "ru": "Онлайн-запись через приложение откроется в ближайшее время.",
@@ -106,9 +106,9 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- Привязка клиента, заведённого барбером вручную (раздел 3.13) ----------------
     "ask_contact_client_link": {
-        "ru": "Мастер пригласил вас подключиться к BarberOS — так вы будете видеть свои записи "
+        "ru": "Мастер пригласил вас подключиться к SalonOS — так вы будете видеть свои записи "
         "и получать напоминания.\nПоделитесь номером телефона кнопкой ниже.",
-        "uz": "Barber sizni BarberOS’ga ulanishga taklif qildi — shunda yozuvlaringizni ko‘rasiz "
+        "uz": "Barber sizni SalonOS’ga ulanishga taklif qildi — shunda yozuvlaringizni ko‘rasiz "
         "va eslatmalar olasiz.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "client_linked": {
@@ -164,8 +164,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "Davom etish uchun quyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "shop_card": {
-        "ru": "<b>{name}</b>\nБарбершоп в BarberOS. Выберите мастера и время.",
-        "uz": "<b>{name}</b>\nBarberOS’dagi barbershop. Barber va vaqtni tanlang.",
+        "ru": "<b>{name}</b>\nБарбершоп в SalonOS. Выберите мастера и время.",
+        "uz": "<b>{name}</b>\nSalonOS’dagi barbershop. Barber va vaqtni tanlang.",
     },
     "btn_choose_barber": {"ru": "Выбрать мастера", "uz": "Barberni tanlash"},
     "shop_home_link": {
@@ -194,7 +194,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Кабинет в приложении откроется в ближайшее время.",
         "uz": "Ilovadagi kabinet tez orada ochiladi.",
     },
-    "admin_home": {"ru": "Вы администратор BarberOS.", "uz": "Siz BarberOS administratorisiz."},
+    "admin_home": {"ru": "Вы администратор SalonOS.", "uz": "Siz SalonOS administratorisiz."},
     "btn_admin": {"ru": "Админ-панель", "uz": "Admin panel"},
     # --- Уведомления о записях (раздел 6) -----------------------------------------
     "notify_shop_appointment": {
@@ -465,22 +465,22 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- Подписка барбера (раздел 3.11) ---------------------------------------------
     "sub_activated": {
-        "ru": "Ваш кабинет BarberOS активен до <b>{until}</b>.\nСсылка для клиентов:\n{link}",
-        "uz": "BarberOS kabinetingiz <b>{until}</b> gacha faol.\nMijozlar uchun havola:\n{link}",
+        "ru": "Ваш кабинет SalonOS активен до <b>{until}</b>.\nСсылка для клиентов:\n{link}",
+        "uz": "SalonOS kabinetingiz <b>{until}</b> gacha faol.\nMijozlar uchun havola:\n{link}",
     },
     "sub_stopped": {
         "ru": "Подписка остановлена: клиенты не могут записаться, кабинет недоступен. Свяжитесь с администратором.",
         "uz": "Obuna to‘xtatildi: mijozlar yozila olmaydi, kabinet yopiq. Administrator bilan bog‘laning.",
     },
     "sub_ending_3d": {
-        "ru": "Подписка BarberOS заканчивается <b>{until}</b> — через 3 дня. "
+        "ru": "Подписка SalonOS заканчивается <b>{until}</b> — через 3 дня. "
         "Чтобы продлить, свяжитесь с администратором.",
-        "uz": "BarberOS obunasi <b>{until}</b> da tugaydi — 3 kundan keyin. "
+        "uz": "SalonOS obunasi <b>{until}</b> da tugaydi — 3 kundan keyin. "
         "Uzaytirish uchun administratorga murojaat qiling.",
     },
     "sub_ending_1d": {
-        "ru": "Подписка BarberOS заканчивается завтра, <b>{until}</b>. Свяжитесь с администратором, чтобы продлить.",
-        "uz": "BarberOS obunasi ertaga, <b>{until}</b> da tugaydi. Uzaytirish uchun administratorga murojaat qiling.",
+        "ru": "Подписка SalonOS заканчивается завтра, <b>{until}</b>. Свяжитесь с администратором, чтобы продлить.",
+        "uz": "SalonOS obunasi ertaga, <b>{until}</b> da tugaydi. Uzaytirish uchun administratorga murojaat qiling.",
     },
     # --- Админ (раздел 3.10) ---------------------------------------------------------------
     "admin_confirm_stop": {
@@ -503,7 +503,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Не получилось: подтверждение устарело или уже использовано. Повторите действие в панели.",
         "uz": "Bajarilmadi: tasdiq eskirgan yoki ishlatilgan. Amalni paneldan qaytaring.",
     },
-    "summary_title": {"ru": "Сводка BarberOS на {date}", "uz": "BarberOS hisoboti, {date}"},
+    "summary_title": {"ru": "Сводка SalonOS на {date}", "uz": "SalonOS hisoboti, {date}"},
     "summary_ending": {"ru": "Заканчиваются в ближайшие 3 дня:", "uz": "Yaqin 3 kunda tugaydi:"},
     "summary_overdue": {
         "ru": "Срок истёк, но барбер не остановлен:",

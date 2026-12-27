@@ -1,4 +1,4 @@
-"""Нагрузочный тест BarberOS (раздел 10: API p95 ≤ 500 мс). Только стандартная библиотека Python.
+"""Нагрузочный тест SalonOS (раздел 10: API p95 ≤ 500 мс). Только стандартная библиотека Python.
 
 Сначала создать данные:   python manage.py loadtest_data --create --clients 50 [--confirm]
 Запуск:                  python infra/loadtest/loadtest.py --base-url https://barberos.uz --users 50 --seconds 120

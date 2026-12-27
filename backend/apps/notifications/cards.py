@@ -4,7 +4,7 @@
 Стиль — как в Mini App (раздел 13): тёмный фон, золото — единственный акцент.
 
     ┌──────────────────────────────────────────────────────────┐
-    │ ▥ BarberOS                        ┌──────────────────┐   │
+    │ ▥ SalonOS                        ┌──────────────────┐   │
     │                                   │      (фото)      │   │
     │ 29  декабря                       │   Имя мастера    │   │
     │     воскресенье                   │   ваш мастер     │   │
@@ -101,14 +101,14 @@ def _draw_glow(image: Image.Image) -> None:
 
 
 def _draw_brand(image: Image.Image, draw: ImageDraw.ImageDraw) -> None:
-    """Знак (барберский столб) и надпись «BarberOS» в левом верхнем углу."""
+    """Знак (барберский столб) и надпись «SalonOS» в левом верхнем углу."""
     size = 52
     mark = mark_image(size)
     image.paste(mark, (PADDING - 8, PADDING - 12), mark)  # прозрачность знака — маска вставки
     font = _font("bold", 30)
     x, center_y = PADDING - 8 + size + 6, PADDING - 12 + size // 2
-    draw.text((x, center_y), "Barber", font=font, fill=TEXT, anchor="lm")
-    draw.text((x + draw.textlength("Barber", font=font), center_y), "OS", font=font, fill=GOLD, anchor="lm")
+    draw.text((x, center_y), "Salon", font=font, fill=TEXT, anchor="lm")
+    draw.text((x + draw.textlength("Salon", font=font), center_y), "OS", font=font, fill=GOLD, anchor="lm")
 
 
 def _draw_when(draw: ImageDraw.ImageDraw, appointment: Appointment, workspace: Workspace, lang: str) -> None:

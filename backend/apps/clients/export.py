@@ -97,7 +97,7 @@ def send_clients_export(
     """Отправить Excel с базой в чат с ботом. Возвращает число клиентов в файле."""
     rows = client_rows(workspaces)
     data = clients_workbook(rows, with_barber=with_barber)
-    filename = f"barberos_clients_{name}_{timezone.now():%Y-%m-%d}.xlsx"
+    filename = f"salonos_clients_{name}_{timezone.now():%Y-%m-%d}.xlsx"
     response = send_document(user.telegram_id, filename, data, caption=f"Клиенты: {len(rows)}", transport=transport)
     if not response.get("ok"):
         raise DomainError("export_not_sent", "Не удалось отправить файл в бот. Откройте чат с ботом и нажмите /start.")

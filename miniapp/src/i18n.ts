@@ -13,8 +13,8 @@ const TEXTS = {
   close: { ru: "Закрыть", uz: "Yopish" },
   error_generic: { ru: "Что-то пошло не так. Попробуйте ещё раз.", uz: "Nimadir xato ketdi. Qayta urinib ko‘ring." },
   open_from_telegram: {
-    ru: "Откройте приложение из Telegram — через бота BarberOS.",
-    uz: "Ilovani Telegram orqali — BarberOS boti orqali oching.",
+    ru: "Откройте приложение из Telegram — через бота SalonOS.",
+    uz: "Ilovani Telegram orqali — SalonOS boti orqali oching.",
   },
   phone_required_title: { ru: "Нужен номер телефона", uz: "Telefon raqami kerak" },
   phone_required_text: {
