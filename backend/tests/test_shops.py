@@ -127,14 +127,14 @@ def test_shop_price_counts_barbers_over_five(admin) -> None:  # type: ignore[no-
 
     from apps.workspaces.shops import monthly_price
 
-    Plan.objects.filter(code="SHOP_1").update(price=Decimal(350000))
+    Plan.objects.filter(code="SHOP_1").update(price=Decimal(199000))
     shop, _ = new_shop(max_barbers=5)
-    assert monthly_price(shop) == Decimal(350000)
+    assert monthly_price(shop) == Decimal(199000)
     Shop.objects.filter(pk=shop.pk).update(max_barbers=7)
     shop.refresh_from_db()
-    assert monthly_price(shop) == Decimal(420000)  # 2 мастера сверх пяти по 35 000
+    assert monthly_price(shop) == Decimal(279000)  # 2 мастера сверх пяти по 40 000
     body = admin.get(f"/api/v1/admin/shops/{shop.id}").json()
-    assert body["monthly_price"] == "420000.00"
+    assert body["monthly_price"] == "279000.00"
 
 
 def test_owner_manages_shop_and_others_do_not_see_it(admin, login) -> None:  # type: ignore[no-untyped-def]

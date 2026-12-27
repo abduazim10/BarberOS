@@ -43,7 +43,7 @@ const TEXTS = {
   shop_owner: { ru: "владелец", uz: "egasi" },
   shop_member: { ru: "мастер", uz: "master" },
   shop_barbers_count: { ru: "Мастеров: {n} из {max}", uz: "Masterlar: {n} / {max}" },
-  shop_monthly_price: { ru: "К оплате в месяц: {price} (5 мастеров включены, каждый следующий +35 000)", uz: "Oyiga to‘lov: {price} (5 master kiritilgan, har bir keyingisi +35 000)" },
+  shop_monthly_price: { ru: "К оплате в месяц: {price} (5 мастеров включены, каждый следующий +40 000)", uz: "Oyiga to‘lov: {price} (5 master kiritilgan, har bir keyingisi +40 000)" },
   shop_managed_hint: {
     ru: "Подписка этого мастера меняется в карточке владельца.",
     uz: "Bu masterning obunasi egasining kartasida o‘zgartiriladi.",

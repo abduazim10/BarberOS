@@ -73,6 +73,8 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
   const owner = barber.owner;
   // Подписку барбера шопа ведёт владелец шопа (D46): у барбера шопа эти кнопки скрыты.
   const managedByShop = barber.shop !== null && !barber.shop.is_owner;
+  // Предоплату пока не продаём (D74): её настройки видны только у тарифа с предоплатой.
+  const prepaid = barber.plan?.endsWith("_2") ?? false;
   const rows: [string, string][] = [
     [at("owner", lang), owner ? [owner.name, owner.username && `@${owner.username}`].filter(Boolean).join(" · ") || "—" : at("left_shop", lang)],
     [at("phone", lang), owner?.phone || "—"],
@@ -81,10 +83,14 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
       : []),
     [at("plan", lang), barber.plan ? at(`plan_${barber.plan}`, lang) : "—"],
     [at("active_until", lang), formatDate(barber.active_until)],
-    [at("payment_window", lang), at("minutes", lang, { n: String(barber.payment_window_min) })],
-    [at("card", lang), at(barber.has_card ? "yes" : "no", lang)],
+    ...(prepaid
+      ? ([
+          [at("payment_window", lang), at("minutes", lang, { n: String(barber.payment_window_min) })],
+          [at("card", lang), at(barber.has_card ? "yes" : "no", lang)],
+        ] as [string, string][])
+      : []),
   ];
-  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1", "SALON_1"] : ["TARIFF_1", "TARIFF_2", "MASTER_1", "MASTER_2"]; // в командах предоплаты пока нет (D53)
+  const planCodes: PlanCode[] = barber.shop ? ["SHOP_1", "SALON_1"] : ["TARIFF_1", "MASTER_1"];
   const planOptions = planCodes.map((code) => ({ value: code, label: at(`plan_${code}`, lang) }));
 
   return (
@@ -157,15 +163,19 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
               <button type="button" className="button button--small button--secondary" disabled={busy || plan === barber.plan} onClick={() => run("plan", { plan })}>
                 {at("save", lang)}
               </button>
-              <Field label={`${at("payment_window", lang)}, мин`} type="number" min={5} max={1440} value={paymentWindow} onChange={(event) => setPaymentWindow(event.target.value)} />
-              <button
-                type="button"
-                className="button button--small button--secondary"
-                disabled={busy || Number(paymentWindow) === barber.payment_window_min}
-                onClick={() => run("payment-window", { minutes: Number(paymentWindow) })}
-              >
-                {at("save", lang)}
-              </button>
+              {prepaid && (
+                <>
+                  <Field label={`${at("payment_window", lang)}, мин`} type="number" min={5} max={1440} value={paymentWindow} onChange={(event) => setPaymentWindow(event.target.value)} />
+                  <button
+                    type="button"
+                    className="button button--small button--secondary"
+                    disabled={busy || Number(paymentWindow) === barber.payment_window_min}
+                    onClick={() => run("payment-window", { minutes: Number(paymentWindow) })}
+                  >
+                    {at("save", lang)}
+                  </button>
+                </>
+              )}
             </div>
           </>
         )}
@@ -191,7 +201,7 @@ export function BarberAdminScreen({ barberId, lang, onBack, onChanged }: Props) 
         {message && <Notice tone="info">{message}</Notice>}
         {error !== null && <Notice>{describeError(error, lang)}</Notice>}
 
-        {barber.services.length > 0 && (
+        {prepaid && barber.services.length > 0 && (
           <>
             <h2 className="section-title">{at("services_title", lang)}</h2>
             {barber.services.map((service) => (

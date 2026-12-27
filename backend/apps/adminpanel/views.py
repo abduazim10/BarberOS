@@ -338,7 +338,10 @@ class ShopDetailView(AdminView):
 
 class PlanListView(AdminView):
     def get(self, request: Request) -> Response:
-        plans = sorted(Plan.objects.all(), key=lambda plan: PlanCode.values.index(plan.code))
+        plans = sorted(
+            Plan.objects.filter(has_prepayment=False),  # предоплату пока не продаём (D74)
+            key=lambda plan: PlanCode.values.index(plan.code),
+        )
         return Response(PlanSerializer(plans, many=True).data)
 
 

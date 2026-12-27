@@ -142,7 +142,7 @@ class LandingView(View):
                 "name": t[f"plan_{plan.code}"],
                 "connect": t[f"connect_{plan.code}"],
             }
-            # Тариф с предоплатой пока не продаём — на сайте его нет (в админке остаётся).
+            # Тариф с предоплатой пока не продаём — его нет ни на сайте, ни в админке (D74).
             for plan in sorted(
                 Plan.objects.filter(has_prepayment=False), key=lambda plan: PlanCode.values.index(plan.code)
             )

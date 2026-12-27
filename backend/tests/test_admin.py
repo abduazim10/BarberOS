@@ -360,6 +360,8 @@ def test_invites_plans_and_journal(admin) -> None:  # type: ignore[no-untyped-de
     assert created.status_code == 201 and created.json()["url"].startswith("https://t.me/barberosuz_bot?start=inv_")
     assert admin.get("/api/v1/admin/invites").json()[0]["status"] == "active"
 
+    plans = admin.get("/api/v1/admin/plans").json()
+    assert plans and not any(plan["has_prepayment"] for plan in plans)  # предоплату пока не продаём (D74)
     price = admin.patch("/api/v1/admin/plans/TARIFF_2", {"price": "150000", "has_prepayment": False}, format="json")
     assert price.json()["price"] == "150000.00" and price.json()["has_prepayment"] is True  # тип тарифа не меняется
 

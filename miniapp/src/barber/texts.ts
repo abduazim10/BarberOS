@@ -468,10 +468,6 @@ const TEXTS = {
     uz: "Mijozlar oldindan to‘lov uchun raqam va ismni ko‘radi. Karta o‘zgarsa, botga xabar keladi.",
   },
   payment_window: { ru: "На оплату у клиента {m} минут.", uz: "Mijozda to‘lov uchun {m} daqiqa bor." },
-  tariff_1_hint: {
-    ru: "Предоплата есть в тарифе с предоплатой — обратитесь к администратору.",
-    uz: "Oldindan to‘lov alohida tarifda bor — administratorga murojaat qiling.",
-  },
   no_card_warning: {
     ru: "Укажите карту в «Профиль и место» — без неё предоплата не берётся.",
     uz: "«Profil va joy» bo‘limida kartani kiriting — usiz oldindan to‘lov olinmaydi.",

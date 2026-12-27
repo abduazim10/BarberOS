@@ -127,7 +127,7 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
     ["stat_no_show", data.appointments.no_show],
     ["stat_cancelled_client", data.appointments.cancelled_by_client],
     ["stat_cancelled_barber", data.appointments.cancelled_by_barber],
-    ["stat_expired", data.appointments.expired],
+    ...(data.appointments.expired > 0 ? ([["stat_expired", data.appointments.expired]] as [BarberTextKey, number][]) : []),
     ["stat_upcoming", data.appointments.upcoming],
   ];
   return (
@@ -136,7 +136,7 @@ function Summary({ data, lang }: { data: Analytics; lang: Language }) {
         <div className="row__label">{bt("income", lang)}</div>
         <div className="big-number">{money(data.income)}</div>
         <div className="rows" style={{ padding: 0 }}>
-          <Row label={bt("income_prepayments", lang)} value={money(data.income_prepayments)} />
+          {Number(data.income_prepayments) > 0 && <Row label={bt("income_prepayments", lang)} value={money(data.income_prepayments)} />}
           <Row label={bt("income_payments", lang)} value={money(data.income_payments)} />
           <Row
             label={`${bt("refunds", lang)}${data.refunds.clients ? ` · ${bt("refund_clients", lang, { n: String(data.refunds.clients) })}` : ""}`}

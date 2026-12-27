@@ -148,9 +148,9 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
         </div>
         <Field label={bt("slug", lang)} value={form.slug} maxLength={32} autoCapitalize="none" onChange={(event) => set("slug")(event.target.value)} />
 
-        <h2 className="section-title">{bt("prepayment_section", lang)}</h2>
-        {hasPrepaymentPlan ? (
+        {hasPrepaymentPlan && (
           <>
+            <h2 className="section-title">{bt("prepayment_section", lang)}</h2>
             <Field
               label={bt("card_number", lang)}
               inputMode="numeric"
@@ -164,8 +164,6 @@ export function ProfileScreen({ profile, lang, onBack, onSaved }: Props) {
               {bt("card_hint", lang)} {bt("payment_window", lang, { m: String(profile.payment_window_min) })}
             </div>
           </>
-        ) : (
-          <div className="hint">{bt("tariff_1_hint", lang)}</div>
         )}
 
         <h2 className="section-title">{bt("photos", lang)}</h2>

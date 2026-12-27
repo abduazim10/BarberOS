@@ -100,11 +100,11 @@ def remove_barber(actor: TelegramUser, shop: Shop, workspace_id: Any) -> Workspa
     return workspace
 
 
-# D52: в цену тарифа шопа входят 5 мастеров, каждый следующий — +35 000 сум в месяц.
+# D73: в цену тарифа команды входят 5 мастеров, каждый следующий — +40 000 сум в месяц.
 # Считается по лимиту мастеров, который покупает владелец.
 # shortcut: доплата за мастера — константа, не поле тарифа; вынести в админку, если цена начнёт меняться.
 INCLUDED_BARBERS = 5
-EXTRA_BARBER_PRICE = Decimal(35000)
+EXTRA_BARBER_PRICE = Decimal(40000)
 
 
 def monthly_price(shop: Shop, base: Decimal | None = None) -> Decimal:

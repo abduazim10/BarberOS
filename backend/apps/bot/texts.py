@@ -21,16 +21,14 @@ TEXTS: dict[str, dict[str, str]] = {
             "<b>SalonOS</b> — онлайн-запись к мастеру прямо в Telegram.\n\n"
             "• Клиенты записываются сами по вашей ссылке\n"
             "• Напоминания клиентам за 24 и 2 часа\n"
-            "• Календарь, клиенты, доходы и статистика\n"
-            "• Предоплата на вашу карту (в тарифе с предоплатой)\n\n"
+            "• Календарь, клиенты, доходы и статистика\n\n"
             "Чтобы записаться к мастеру, откройте ссылку, которую он вам прислал."
         ),
         "uz": (
             "<b>SalonOS</b> — Telegram orqali masterga onlayn yozilish.\n\n"
             "• Mijozlar sizning havolangiz orqali o‘zlari yoziladi\n"
             "• Mijozlarga 24 va 2 soat oldin eslatma\n"
-            "• Kalendar, mijozlar, daromad va statistika\n"
-            "• Kartangizga oldindan to‘lov (oldindan to‘lovli tarifda)\n\n"
+            "• Kalendar, mijozlar, daromad va statistika\n\n"
             "Masterga yozilish uchun u yuborgan havolani oching."
         ),
     },
