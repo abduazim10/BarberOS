@@ -11,7 +11,7 @@
     {% if cover %}
       <img class="barber__photo" src="{{ cover }}" alt="{{ shop.display_name }}" />
     {% else %}
-      <div class="barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg></div>
+      <div class="barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark" /></svg></div>
     {% endif %}
   </div>
 
@@ -45,7 +45,7 @@
         {% for barber in barbers %}
         <li class="service shop-barber">
           <a class="shop-barber__link" href="/{{ barber.slug }}{% if lang != 'ru' %}?lang={{ lang }}{% endif %}">
-            {% if barber.photo %}<img class="shop-barber__photo" src="{{ barber.photo }}" alt="" loading="lazy" />{% else %}<span class="shop-barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg></span>{% endif %}
+            {% if barber.photo %}<img class="shop-barber__photo" src="{{ barber.photo }}" alt="" loading="lazy" />{% else %}<span class="shop-barber__photo barber__photo--empty"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#mark" /></svg></span>{% endif %}
             <span>
               <span class="service__name">{{ barber.name }}</span>
               {% if barber.rating %}<span class="muted shop-barber__rating"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg> {{ barber.rating }}</span>{% endif %}

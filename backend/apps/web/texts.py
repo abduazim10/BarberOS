@@ -16,12 +16,12 @@ TEXTS: dict[str, dict[str, str]] = {
     "connect": {"ru": "Подключиться", "uz": "Ulanish"},
     "footer_note": {
         "ru": "Онлайн-запись к мастерам в Telegram. Ташкент, Узбекистан.",
-        "uz": "Telegram orqali ustalarga onlayn yozilish. Toshkent, O‘zbekiston.",
+        "uz": "Telegram orqali masterlarga onlayn yozilish. Toshkent, O‘zbekiston.",
     },
     # --- Главная: первый экран ---------------------------------------------------------
     "meta_title": {
         "ru": "SalonOS — онлайн-запись к мастеру в Telegram",
-        "uz": "SalonOS — Telegram orqali ustaga onlayn yozilish",
+        "uz": "SalonOS — Telegram orqali masterga onlayn yozilish",
     },
     "meta_description": {
         "ru": "Клиент записывается за минуту прямо в Telegram, бот напоминает о визите, а мастер видит календарь, клиентов и деньги в одном кабинете.",
@@ -29,7 +29,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "hero_title": {
         "ru": "Запись к мастеру — прямо в Telegram",
-        "uz": "Ustaga yozilish — to‘g‘ridan-to‘g‘ri Telegramda",
+        "uz": "Masterga yozilish — to‘g‘ridan-to‘g‘ri Telegramda",
     },
     "hero_text": {
         "ru": "Клиент нажимает вашу ссылку, выбирает услугу и время — и он записан. Ничего не нужно скачивать. "
@@ -58,7 +58,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "how_1_title": {"ru": "Вы ставите ссылку", "uz": "Siz havolani joylaysiz"},
     "how_1_text": {
         "ru": "В профиль Instagram, в Telegram или на визитку. У каждого мастера своя страница с именем в адресе.",
-        "uz": "Instagram profiliga, Telegramga yoki vizitkaga. Har bir ustaning manzilida ismi yozilgan o‘z sahifasi bor.",
+        "uz": "Instagram profiliga, Telegramga yoki vizitkaga. Har bir masterning manzilida ismi yozilgan o‘z sahifasi bor.",
     },
     "how_2_title": {"ru": "Клиент записывается", "uz": "Mijoz yoziladi"},
     "how_2_text": {

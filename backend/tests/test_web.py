@@ -59,7 +59,7 @@ def test_landing_shows_plans_and_contact(site) -> None:  # type: ignore[no-untyp
 def test_landing_in_uzbek(site) -> None:  # type: ignore[no-untyped-def]
     page = html(site.get("/?lang=uz"))
     assert '<html lang="uz">' in page
-    assert "Ustaga yozilish" in page
+    assert "Masterga yozilish" in page
     assert "oldindan to‘lov" not in page
 
 

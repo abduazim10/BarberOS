@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -435,7 +436,21 @@ def test_brand_mark_is_drawn_inside_its_box() -> None:
     mark = mark_image(100)
     solid = mark.getchannel("A").point(lambda alpha: 255 if alpha > 128 else 0)  # без полупрозрачного края
     left, top, right, bottom = solid.getbbox() or (0, 0, 0, 0)
-    # Знак по сетке 100×100: колпачки x 24–76, y 8–92.
-    assert (left, top, right, bottom) == pytest.approx((24, 8, 76, 92), abs=1)
-    avatar = icon_image(64, rounded=False, mark_share=0.74)
+    assert (top, bottom) == pytest.approx((3, 97), abs=1) and left > 10 and right < 90
+    avatar = icon_image(64, rounded=False, mark_share=0.6)
     assert avatar.size == (64, 64) and avatar.getchannel("A").getextrema() == (255, 255)  # фон непрозрачный
+
+
+def test_brand_mark_is_the_same_everywhere() -> None:
+    """Сайт, приложение, иконки и картинки сервера рисуют один и тот же знак."""
+    from apps.core.brand import MARK_PATH
+
+    root = Path(__file__).resolve().parents[2]
+    for name in (
+        "backend/apps/web/templates/web/mark.svg.html",
+        "backend/apps/web/static/web/favicon.svg",
+        "miniapp/public/favicon.svg",
+        "miniapp/src/ui.tsx",
+        "design/logo/salonos-mark.svg",
+    ):
+        assert MARK_PATH in (root / name).read_text(encoding="utf-8"), name

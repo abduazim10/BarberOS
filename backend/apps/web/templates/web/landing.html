@@ -41,17 +41,7 @@
     </div>
 
     <div class="hero__visual" aria-hidden="true">
-      {# Фирменная деталь: большой барберский столб, полосы которого бегут вверх. #}
-      <svg class="hero__pole" viewBox="0 0 100 100">
-        <g fill="currentColor"><rect x="24" y="8" width="52" height="8" rx="4" /><rect x="24" y="84" width="52" height="8" rx="4" /></g>
-        <rect x="31" y="21" width="38" height="58" rx="7" fill="none" stroke="currentColor" stroke-width="5" />
-        <g clip-path="url(#pole-inside)">
-          <g class="pole-stripes" stroke="currentColor" stroke-width="7">
-            <path d="M20 30 L80 -10" /><path d="M20 47 L80 7" /><path d="M20 64 L80 24" /><path d="M20 81 L80 41" />
-            <path d="M20 98 L80 58" /><path d="M20 115 L80 75" /><path d="M20 132 L80 92" />
-          </g>
-        </g>
-      </svg>
+      <svg class="hero__mark" viewBox="0 0 100 100"><use href="#mark" /></svg>
 
       <div class="phone">
         <div class="phone__notch"></div>
@@ -59,7 +49,7 @@
         <div class="phone__screens">
           {# 1. Мастер и его услуги #}
           <div class="screen screen--1">
-            <div class="mock-photo"><svg viewBox="0 0 100 100"><use href="#pole" /></svg></div>
+            <div class="mock-photo"><svg viewBox="0 0 100 100"><use href="#mark" /></svg></div>
             <div class="mock-name">Barber Aziz</div>
             <div class="mock-service"><span>{{ t.phone_service }}<small>60 {{ t.phone_min }}</small></span><b>120 000</b></div>
             <div class="mock-service"><span>{{ t.phone_service_2 }}<small>90 {{ t.phone_min }}</small></span><b>180 000</b></div>
@@ -81,7 +71,7 @@
           {# 3. Чат: карточка записи и напоминание #}
           <div class="screen screen--3">
             <div class="mock-card">
-              <div class="mock-card__brand"><svg viewBox="0 0 100 100"><use href="#pole" /></svg>{{ t.phone_booked }}</div>
+              <div class="mock-card__brand"><svg viewBox="0 0 100 100"><use href="#mark" /></svg>{{ t.phone_booked }}</div>
               <div class="mock-card__date"><b>29</b><span>14:00 — 15:00</span></div>
               <div class="mock-card__master">Barber Aziz · {{ t.phone_master }}</div>
             </div>
@@ -164,7 +154,7 @@
 
 <section class="cta" data-reveal>
   <div class="cta__inner">
-    <svg class="cta__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pole" /></svg>
+    <svg class="cta__mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#mark" /></svg>
     <h2>{{ t.cta_title }}</h2>
     <p>{{ t.cta_text }}</p>
     {% if connect_url %}<a class="button" href="{{ connect_url }}" rel="noopener">{{ t.connect }}</a>{% endif %}

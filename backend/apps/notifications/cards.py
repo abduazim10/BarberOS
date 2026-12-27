@@ -101,7 +101,7 @@ def _draw_glow(image: Image.Image) -> None:
 
 
 def _draw_brand(image: Image.Image, draw: ImageDraw.ImageDraw) -> None:
-    """Знак (барберский столб) и надпись «SalonOS» в левом верхнем углу."""
+    """Знак и надпись «SalonOS» в левом верхнем углу."""
     size = 52
     mark = mark_image(size)
     image.paste(mark, (PADDING - 8, PADDING - 12), mark)  # прозрачность знака — маска вставки

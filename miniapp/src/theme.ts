@@ -66,12 +66,12 @@ export function useTheme(theme: Theme | "" | undefined): void {
   }, [theme]);
 }
 
-/** Тексты написаны для барбершопа; в салонных видах те же слова становятся «салон» и «usta» (падежи совпадают). */
+/** Тексты написаны для барбершопа; в салонных видах те же слова становятся «салон» и «master» (падежи совпадают). */
 export function salonWords(text: string): string {
   return text
     .replace(/(Б|б)арбершоп/g, (_, first: string) => (first === "Б" ? "Салон" : "салон"))
     .replace(/(B|b)arbershop/g, (_, first: string) => (first === "B" ? "Salon" : "salon"))
-    .replace(/(B|b)arber/g, (_, first: string) => (first === "B" ? "Usta" : "usta"));
+    .replace(/(B|b)arber/g, (_, first: string) => (first === "B" ? "Master" : "master"));
 }
 
 export function inThemeWords(text: string): string {

@@ -18,7 +18,7 @@ OUTPUT.mkdir(exist_ok=True)
 
 files = {
     # Аватар бота для @BotFather: квадрат 640×640, Telegram сам покажет его кругом.
-    "salonos-avatar-640.png": icon_image(640, rounded=False, mark_share=0.74),
+    "salonos-avatar-640.png": icon_image(640, rounded=False, mark_share=0.6),
     # Иконки сайта и приложения.
     "salonos-icon-512.png": icon_image(512, rounded=True, mark_share=0.66),
     "salonos-icon-192.png": icon_image(192, rounded=True, mark_share=0.66),
