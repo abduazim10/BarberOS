@@ -25,7 +25,7 @@ from apps.notifications.models import Notification, NotificationAction, Notifica
 from apps.notifications.telegram_api import _multipart
 from apps.reviews.models import Review
 from apps.reviews.services import PUBLIC_RATING_MIN_COUNT, public_rating, rate_visit, rating_summary
-from apps.workspaces.models import Workspace
+from apps.workspaces.models import Theme, Workspace
 
 from .test_notifications import at, barber_profile, book, card, client_user, move_to_past, open_barber, queued
 
@@ -183,6 +183,14 @@ def test_card_image_renders_with_and_without_long_names(barber) -> None:  # type
             data = render_booking_card(appointment, workspace, lang)
         with Image.open(io.BytesIO(data)) as image:
             assert image.format == "JPEG" and image.size == (1200, 630)
+    # Карточка — в интерфейсе мастера (D66): у каждого вида свой фон.
+    corners = set()
+    for theme in Theme:
+        workspace.theme = theme
+        with tenant.tenant_context(workspace.id):
+            image = Image.open(io.BytesIO(render_booking_card(appointment, workspace, "ru")))
+        corners.add(image.getpixel((4, 625)))
+    assert len(corners) == len(Theme)
 
 
 def test_multipart_body_carries_file_and_json_fields() -> None:
