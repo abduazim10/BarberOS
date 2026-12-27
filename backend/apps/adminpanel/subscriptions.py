@@ -53,7 +53,7 @@ def activate(admin: TelegramUser, workspace: Workspace, plan_code: str, active_u
     workspace = _lock(workspace)
     _ensure_not_shop_member(workspace)
     if workspace.status not in (WorkspaceStatus.PENDING_ACTIVATION, WorkspaceStatus.STOPPED):
-        raise DomainError("already_active", "Барбер уже активен")
+        raise DomainError("already_active", "Мастер уже активен")
     _ensure_future(active_until)
     previous = workspace.status
     workspace.plan = _plan(plan_code, workspace)
@@ -75,7 +75,7 @@ def extend(
     workspace = _lock(workspace)
     _ensure_not_shop_member(workspace)
     if workspace.status != WorkspaceStatus.ACTIVE:
-        raise DomainError("not_active", "Продлить можно только активного барбера")
+        raise DomainError("not_active", "Продлить можно только активного мастера")
     tz = ZoneInfo(workspace.timezone)
     today = timezone.now().astimezone(tz).date()
     current = workspace.active_until.astimezone(tz).date() if workspace.active_until else None
@@ -128,7 +128,7 @@ def resume(admin: TelegramUser, workspace: Workspace, active_until: date) -> Wor
     workspace = _lock(workspace)
     _ensure_not_shop_member(workspace)
     if workspace.status not in (WorkspaceStatus.STOPPED, WorkspaceStatus.PENDING_DELETION):
-        raise DomainError("not_stopped", "Возобновить можно только остановленного барбера")
+        raise DomainError("not_stopped", "Возобновить можно только остановленного мастера")
     _ensure_future(active_until)
     previous = workspace.status
     workspace.status = WorkspaceStatus.ACTIVE
@@ -151,9 +151,9 @@ def request_confirmation(admin: TelegramUser, workspace: Workspace, action: Conf
     if action == ConfirmAction.STOP:
         _ensure_not_shop_member(workspace)
     if action == ConfirmAction.STOP and workspace.status != WorkspaceStatus.ACTIVE:
-        raise DomainError("not_active", "Остановить можно только активного барбера")
+        raise DomainError("not_active", "Остановить можно только активного мастера")
     if action == ConfirmAction.DELETE and workspace.status != WorkspaceStatus.PENDING_DELETION:
-        raise DomainError("not_in_deletion_queue", "Удалить можно только барбера из очереди на удаление")
+        raise DomainError("not_in_deletion_queue", "Удалить можно только мастера из очереди на удаление")
     confirmation = AdminConfirmation.objects.create(
         admin_telegram_id=admin.telegram_id,
         action=action,
@@ -186,11 +186,11 @@ def confirm(admin: TelegramUser, confirmation_id: str) -> str:
     confirmation.save(update_fields=["confirmed_at", "updated_at"])
     workspace = Workspace.objects.select_for_update().filter(pk=confirmation.workspace_id).first()
     if workspace is None:
-        raise DomainError("barber_not_found", "Барбер не найден")
+        raise DomainError("barber_not_found", "Мастер не найден")
 
     if confirmation.action == ConfirmAction.STOP:
         if workspace.status != WorkspaceStatus.ACTIVE:
-            raise DomainError("not_active", "Барбер уже не активен")
+            raise DomainError("not_active", "Мастер уже не активен")
         workspace.status = WorkspaceStatus.STOPPED
         workspace.stopped_at = timezone.now()
         workspace.save(update_fields=["status", "stopped_at", "updated_at"])
@@ -200,7 +200,7 @@ def confirm(admin: TelegramUser, confirmation_id: str) -> str:
         return "admin_stopped_done"
 
     if workspace.status != WorkspaceStatus.PENDING_DELETION:
-        raise DomainError("not_in_deletion_queue", "Барбер уже не в очереди на удаление")
+        raise DomainError("not_in_deletion_queue", "Мастер уже не в очереди на удаление")
     counts = delete_workspace_data(workspace)
     record_event(
         action="admin.deleted",
@@ -266,14 +266,14 @@ def _plan(code: str, workspace: Workspace) -> Plan:
         raise DomainError("bad_plan", "Неизвестный тариф")
     # Шопу — тарифы барбершопа, одиночному барберу — обычные (D46).
     if (code in SHOP_PLAN_CODES) != (workspace.shop_id is not None):
-        raise DomainError("bad_plan", "Этот тариф не подходит: у барбершопа и барбера разные тарифы")
+        raise DomainError("bad_plan", "Этот тариф не подходит: у шопа и отдельного мастера разные тарифы")
     return Plan.objects.get(code=code)
 
 
 def _ensure_not_shop_member(workspace: Workspace) -> None:
     """Подписка барбера шопа меняется только через кабинет владельца (D46)."""
     if workspace.shop_id is not None and not workspace.is_shop_owner:
-        raise DomainError("managed_by_shop", "Подписка барбера шопа меняется через владельца шопа")
+        raise DomainError("managed_by_shop", "Подписка мастера шопа меняется через владельца шопа")
 
 
 def _sync_shop(workspace: Workspace) -> None:

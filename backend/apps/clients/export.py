@@ -78,7 +78,7 @@ def clients_workbook(rows: list[dict[str, Any]], *, with_barber: bool) -> bytes:
         for row in rows
     ]
     if with_barber:
-        header.insert(0, "Барбер")
+        header.insert(0, "Мастер")
         data = [[row["barber"], *line] for row, line in zip(rows, data, strict=True)]
     write_sheet(sheet, header, data)
     buffer = io.BytesIO()

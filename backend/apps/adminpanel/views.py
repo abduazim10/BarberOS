@@ -133,9 +133,9 @@ class InviteCreateSerializer(serializers.Serializer):
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if attrs["kind"] == InviteKind.SHOP and not attrs.get("max_barbers"):
-            raise serializers.ValidationError({"max_barbers": "Укажите, сколько барберов может быть в шопе"})
+            raise serializers.ValidationError({"max_barbers": "Укажите, сколько мастеров может быть в шопе"})
         if attrs["kind"] == InviteKind.SHOP and attrs.get("shop_id"):
-            raise serializers.ValidationError({"shop_id": "Новый барбершоп создаётся без ссылки на существующий"})
+            raise serializers.ValidationError({"shop_id": "Новый шоп создаётся без ссылки на существующий"})
         return attrs
 
 
@@ -216,7 +216,7 @@ class BarberActionView(AdminView):
             return Response({"status": "sent"}, status=status.HTTP_202_ACCEPTED)
         elif action == "leave-shop":
             if workspace.shop is None:
-                raise DomainError("not_in_shop", "Барбер не в барбершопе")
+                raise DomainError("not_in_shop", "Мастер не в шопе")
             workspace = shops.remove_barber(admin, workspace.shop, workspace.id)
         else:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -308,7 +308,7 @@ class InviteListView(AdminView):
                 shop=shop,
             )
         except InviteError as error:
-            raise DomainError("shop_full", "В барбершопе нет свободных мест") from error
+            raise DomainError("shop_full", "В шопе нет свободных мест") from error
         username = settings.TELEGRAM_BOT_USERNAME
         url = f"https://t.me/{username}?start={created.start_payload}" if username else created.start_payload
         return Response({"url": url, "expires_at": created.invite.expires_at}, status=status.HTTP_201_CREATED)

@@ -31,19 +31,19 @@ TEXTS: dict[str, dict[str, str]] = {
             "• Mijozlarga 24 va 2 soat oldin eslatma\n"
             "• Kalendar, mijozlar, daromad va statistika\n"
             "• Kartangizga oldindan to‘lov (2-tarif)\n\n"
-            "Barberga yozilish uchun u yuborgan havolani oching."
+            "Ustaga yozilish uchun u yuborgan havolani oching."
         ),
     },
-    "btn_i_am_master": {"ru": "Я мастер — хочу подключиться", "uz": "Men barberman — ulanmoqchiman"},
+    "btn_i_am_master": {"ru": "Я мастер — хочу подключиться", "uz": "Men ustaman — ulanmoqchiman"},
     # --- Контакт -------------------------------------------------------------------
     "ask_contact_client": {
         "ru": "Вы записываетесь к мастеру <b>{name}</b>.\nЧтобы продолжить, поделитесь номером телефона кнопкой ниже.",
-        "uz": "Siz <b>{name}</b> barberiga yozilmoqdasiz.\n"
+        "uz": "Siz <b>{name}</b> ustaga yozilmoqdasiz.\n"
         "Davom etish uchun quyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "ask_contact_barber": {
         "ru": "Регистрация мастера в SalonOS.\nПоделитесь номером телефона кнопкой ниже.",
-        "uz": "SalonOS’da barber sifatida ro‘yxatdan o‘tish.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
+        "uz": "SalonOS’da usta sifatida ro‘yxatdan o‘tish.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "btn_send_contact": {"ru": "Отправить мой контакт", "uz": "Kontaktimni yuborish"},
     "contact_saved": {"ru": "Спасибо, номер подтверждён.", "uz": "Rahmat, raqamingiz tasdiqlandi."},
@@ -57,10 +57,10 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "contact_not_needed": {
         "ru": "Номер сохранён. Чтобы записаться, откройте ссылку мастера.",
-        "uz": "Raqam saqlandi. Yozilish uchun barber havolasini oching.",
+        "uz": "Raqam saqlandi. Yozilish uchun usta havolasini oching.",
     },
-    # --- Клиент и ссылка барбера ------------------------------------------------
-    "barber_card": {"ru": "<b>{name}</b>\nМастер в SalonOS", "uz": "<b>{name}</b>\nSalonOS barberi"},
+    # --- Клиент и ссылка мастера ------------------------------------------------
+    "barber_card": {"ru": "<b>{name}</b>\nМастер в SalonOS", "uz": "<b>{name}</b>\nSalonOS ustasi"},
     "btn_book": {"ru": "Записаться", "uz": "Yozilish"},
     "booking_soon": {
         "ru": "Онлайн-запись через приложение откроется в ближайшее время.",
@@ -68,31 +68,31 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "link_not_found": {
         "ru": "Ссылка не найдена. Попросите мастера прислать её ещё раз.",
-        "uz": "Havola topilmadi. Barberdan uni qayta yuborishini so‘rang.",
+        "uz": "Havola topilmadi. Ustadan uni qayta yuborishini so‘rang.",
     },
     "barber_not_open": {
         "ru": "Мастер ещё не открыл онлайн-запись. Попробуйте позже.",
-        "uz": "Barber hali onlayn yozilishni ochmagan. Keyinroq urinib ko‘ring.",
+        "uz": "Usta hali onlayn yozilishni ochmagan. Keyinroq urinib ko‘ring.",
     },
     "barber_unavailable": {
         "ru": "Запись к этому мастеру сейчас недоступна.",
-        "uz": "Hozircha bu barberga yozilib bo‘lmaydi.",
+        "uz": "Hozircha bu ustaga yozilib bo‘lmaydi.",
     },
     "client_blocked": {
         "ru": "Запись к этому мастеру недоступна. Свяжитесь с мастером.",
-        "uz": "Bu barberga yozilish mumkin emas. Barber bilan bog‘laning.",
+        "uz": "Bu ustaga yozilish mumkin emas. Usta bilan bog‘laning.",
     },
     "own_link": {
         "ru": "Это ваша ссылка для клиентов. Отправляйте её клиентам — по ней они будут записываться к вам.",
         "uz": "Bu mijozlar uchun sizning havolangiz. Uni mijozlarga yuboring — ular shu orqali sizga yoziladi.",
     },
     "choose_barber": {"ru": "К кому записаться в этот раз?", "uz": "Bu safar kimga yozilasiz?"},
-    # --- Приглашение барбера -----------------------------------------------------
+    # --- Приглашение мастера -----------------------------------------------------
     "invite_ok_trial": {
         "ru": "Кабинет мастера создан. <b>14 дней бесплатно</b> — до {until}.\n"
         "Настройте профиль, услуги и график — и отправляйте ссылку клиентам. "
         "Чтобы продолжить после пробного периода, свяжитесь с администратором.",
-        "uz": "Barber kabineti yaratildi. <b>14 kun bepul</b> — {until} gacha.\n"
+        "uz": "Usta kabineti yaratildi. <b>14 kun bepul</b> — {until} gacha.\n"
         "Profil, xizmatlar va ish jadvalini sozlang — va havolani mijozlarga yuboring. "
         "Sinov muddatidan keyin davom ettirish uchun administratorga murojaat qiling.",
     },
@@ -100,28 +100,28 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Кабинет мастера создан.\n"
         "Администратор активирует его после оплаты подписки. "
         "А пока можно настроить профиль, услуги и график.",
-        "uz": "Barber kabineti yaratildi.\n"
+        "uz": "Usta kabineti yaratildi.\n"
         "Obuna to‘langanidan so‘ng administrator uni faollashtiradi. "
         "Hozircha profil, xizmatlar va ish jadvalini sozlashingiz mumkin.",
     },
-    # --- Привязка клиента, заведённого барбером вручную (раздел 3.13) ----------------
+    # --- Привязка клиента, заведённого мастером вручную (раздел 3.13) ----------------
     "ask_contact_client_link": {
         "ru": "Мастер пригласил вас подключиться к SalonOS — так вы будете видеть свои записи "
         "и получать напоминания.\nПоделитесь номером телефона кнопкой ниже.",
-        "uz": "Barber sizni SalonOS’ga ulanishga taklif qildi — shunda yozuvlaringizni ko‘rasiz "
+        "uz": "Usta sizni SalonOS’ga ulanishga taklif qildi — shunda yozuvlaringizni ko‘rasiz "
         "va eslatmalar olasiz.\nQuyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "client_linked": {
         "ru": "Готово! Вы подключены к мастеру <b>{name}</b>. Напоминания о записях будут приходить сюда.",
-        "uz": "Tayyor! Siz <b>{name}</b> barberiga ulandingiz. Yozuvlar haqidagi eslatmalar shu yerga keladi.",
+        "uz": "Tayyor! Siz <b>{name}</b> ustaga ulandingiz. Yozuvlar haqidagi eslatmalar shu yerga keladi.",
     },
     "client_link_mismatch": {
         "ru": "Эта ссылка предназначена другому номеру телефона. Обратитесь к мастеру.",
-        "uz": "Bu havola boshqa telefon raqami uchun. Barber bilan bog‘laning.",
+        "uz": "Bu havola boshqa telefon raqami uchun. Usta bilan bog‘laning.",
     },
     "client_link_invalid": {
         "ru": "Ссылка недействительна или уже использована. Попросите мастера прислать новую.",
-        "uz": "Havola yaroqsiz yoki allaqachon ishlatilgan. Barberdan yangisini so‘rang.",
+        "uz": "Havola yaroqsiz yoki allaqachon ishlatilgan. Ustadan yangisini so‘rang.",
     },
     "client_link_own": {
         "ru": "Это ссылка для вашего клиента — отправьте её ему.",
@@ -154,36 +154,35 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "Bu taklifdan allaqachon foydalanilgan.",
     },
     "invite_shop_full": {
-        "ru": "В барбершопе уже нет свободных мест. Попросите владельца или администратора увеличить лимит.",
-        "uz": "Barbershopda bo‘sh joy qolmagan. Egasidan yoki administratordan limitni oshirishni so‘rang.",
+        "ru": "Свободных мест для мастеров уже нет. Попросите владельца или администратора увеличить лимит.",
+        "uz": "Ustalar uchun bo‘sh joy qolmagan. Egasidan yoki administratordan limitni oshirishni so‘rang.",
     },
     "ask_contact_shop": {
-        "ru": "Вы записываетесь в барбершоп <b>{name}</b>.\n"
-        "Чтобы продолжить, поделитесь номером телефона кнопкой ниже.",
-        "uz": "Siz <b>{name}</b> barbershopiga yozilmoqdasiz.\n"
+        "ru": "Вы записываетесь в <b>{name}</b>.\nЧтобы продолжить, поделитесь номером телефона кнопкой ниже.",
+        "uz": "Siz yozilmoqchi bo‘lgan joy: <b>{name}</b>.\n"
         "Davom etish uchun quyidagi tugma orqali telefon raqamingizni yuboring.",
     },
     "shop_card": {
-        "ru": "<b>{name}</b>\nБарбершоп в SalonOS. Выберите мастера и время.",
-        "uz": "<b>{name}</b>\nSalonOS’dagi barbershop. Barber va vaqtni tanlang.",
+        "ru": "<b>{name}</b>\nВыберите мастера и время.",
+        "uz": "<b>{name}</b>\nUsta va vaqtni tanlang.",
     },
-    "btn_choose_barber": {"ru": "Выбрать мастера", "uz": "Barberni tanlash"},
+    "btn_choose_barber": {"ru": "Выбрать мастера", "uz": "Ustani tanlash"},
     "shop_home_link": {
-        "ru": "Ссылка барбершопа:\n{link}",
-        "uz": "Barbershop havolasi:\n{link}",
+        "ru": "Общая ссылка на всех мастеров:\n{link}",
+        "uz": "Barcha ustalar uchun umumiy havola:\n{link}",
     },
     "invite_already_barber": {
         "ru": "У вас уже есть кабинет мастера.",
-        "uz": "Sizda allaqachon barber kabineti bor.",
+        "uz": "Sizda allaqachon usta kabineti bor.",
     },
     # --- Домашние экраны -----------------------------------------------------------
     "barber_home_pending": {
         "ru": "Ваш кабинет мастера ожидает активации администратором.",
-        "uz": "Barber kabinetingiz administrator tomonidan faollashtirilishini kutmoqda.",
+        "uz": "Usta kabinetingiz administrator tomonidan faollashtirilishini kutmoqda.",
     },
     "barber_home_active": {
         "ru": "Ваш кабинет мастера.\nСсылка для клиентов:\n{link}",
-        "uz": "Barber kabinetingiz.\nMijozlar uchun havola:\n{link}",
+        "uz": "Usta kabinetingiz.\nMijozlar uchun havola:\n{link}",
     },
     "barber_home_stopped": {
         "ru": "Подписка остановлена. Свяжитесь с администратором.",
@@ -199,7 +198,7 @@ TEXTS: dict[str, dict[str, str]] = {
     # --- Уведомления о записях (раздел 6) -----------------------------------------
     "notify_shop_appointment": {
         "ru": "Новая запись к мастеру <b>{barber}</b>\n{client} · {service}\n{when}",
-        "uz": "<b>{barber}</b> barberiga yangi yozuv\n{client} · {service}\n{when}",
+        "uz": "<b>{barber}</b> ustaga yangi yozuv\n{client} · {service}\n{when}",
     },
     "shop_summary_title": {"ru": "<b>{shop}</b> — сводка за {date}", "uz": "<b>{shop}</b> — {date} hisoboti"},
     "shop_summary_money": {
@@ -222,7 +221,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "btn_cancel_appointment": {"ru": "Отменить", "uz": "Bekor qilish"},
     "notify_confirmed": {
         "ru": "Вы записаны к мастеру <b>{barber}</b>\n{service}\n{when}{address}",
-        "uz": "Siz <b>{barber}</b> barberiga yozildingiz\n{service}\n{when}{address}",
+        "uz": "Siz <b>{barber}</b> ustaga yozildingiz\n{service}\n{when}{address}",
     },
     "notify_rescheduled_by_client": {
         "ru": "<b>{client}</b> перенёс(ла) запись\n{service}\nБыло: {old}\nСтало: {when}",
@@ -230,7 +229,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "notify_rescheduled_by_barber": {
         "ru": "Мастер <b>{barber}</b> перенёс вашу запись\n{service}\nБыло: {old}\nСтало: {when}{address}",
-        "uz": "<b>{barber}</b> barberi yozuvingizni ko‘chirdi\n{service}\nAvval: {old}\nEndi: {when}{address}",
+        "uz": "<b>{barber}</b> usta yozuvingizni ko‘chirdi\n{service}\nAvval: {old}\nEndi: {when}{address}",
     },
     "notify_cancelled_by_client": {
         "ru": "<b>{client}</b> отменил(а) запись\n{service}\n{when}",
@@ -238,7 +237,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "notify_cancelled_by_barber": {
         "ru": "Мастер <b>{barber}</b> отменил вашу запись\n{service}\n{when}\nПричина: {reason}",
-        "uz": "<b>{barber}</b> barberi yozuvingizni bekor qildi\n{service}\n{when}\nSabab: {reason}",
+        "uz": "<b>{barber}</b> usta yozuvingizni bekor qildi\n{service}\n{when}\nSabab: {reason}",
     },
     # --- Карточка «Вы записаны» (D39) ---------------------------------------------------
     "card_title": {"ru": "Вы записаны", "uz": "Siz yozildingiz"},
@@ -259,7 +258,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "<b>{client}</b>, sizni kutamiz.\n"
             "• Qachon — {when}\n"
             "• Xizmat — {service}\n"
-            "• Barber — {barber}\n"
+            "• Usta — {barber}\n"
             "• To‘lov — {payment}{address}\n\n"
             "Yozuvni bir marta, kamida 12 soat oldin ko‘chirish; kamida 24 soat oldin bekor qilish mumkin."
         ),
@@ -269,28 +268,28 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "предоплата {prepaid} внесена, на месте {rest}",
         "uz": "oldindan {prepaid} to‘langan, joyida {rest}",
     },
-    "card_image_master": {"ru": "ваш мастер", "uz": "sizning barberingiz"},
+    "card_image_master": {"ru": "ваш мастер", "uz": "sizning ustangiz"},
     "btn_route": {"ru": "Маршрут", "uz": "Yo‘nalish"},
     "btn_taxi": {"ru": "Вызвать такси", "uz": "Taksi chaqirish"},
     "btn_my_appointments": {"ru": "Мои записи", "uz": "Mening yozuvlarim"},
     # --- Напоминания (3.7, D37, D38) ------------------------------------------------------
     "reminder_24h": {
         "ru": "Завтра ждём вас\n<b>{when}</b>\n{service} · мастер <b>{barber}</b>{address}\n\nПолучится прийти?",
-        "uz": "Ertaga sizni kutamiz\n<b>{when}</b>\n{service} · barber <b>{barber}</b>{address}\n\nKela olasizmi?",
+        "uz": "Ertaga sizni kutamiz\n<b>{when}</b>\n{service} · usta <b>{barber}</b>{address}\n\nKela olasizmi?",
     },
     "btn_coming": {"ru": "Приду", "uz": "Kelaman"},
     "btn_cant_come": {"ru": "Не смогу", "uz": "Kela olmayman"},
     "reply_coming": {
         "ru": "Спасибо! Мастер знает, что вы придёте. Ждём вас.",
-        "uz": "Rahmat! Barber kelishingizni biladi. Sizni kutamiz.",
+        "uz": "Rahmat! Usta kelishingizni biladi. Sizni kutamiz.",
     },
     "reply_cant_come_reschedule": {
         "ru": "Мастер уже знает. Можно перенести запись на другое время — кнопка ниже.",
-        "uz": "Barber xabardor. Yozuvni boshqa vaqtga ko‘chirish mumkin — tugma pastda.",
+        "uz": "Usta xabardor. Yozuvni boshqa vaqtga ko‘chirish mumkin — tugma pastda.",
     },
     "reply_cant_come_contact": {
         "ru": "Мастер уже знает. Если нужно перенести или отменить запись, свяжитесь с ним.",
-        "uz": "Barber xabardor. Yozuvni ko‘chirish yoki bekor qilish kerak bo‘lsa, u bilan bog‘laning.",
+        "uz": "Usta xabardor. Yozuvni ko‘chirish yoki bekor qilish kerak bo‘lsa, u bilan bog‘laning.",
     },
     "btn_reschedule": {"ru": "Перенести", "uz": "Ko‘chirish"},
     "already_replied": {"ru": "Вы уже ответили на это напоминание.", "uz": "Siz bu eslatmaga javob bergansiz."},
@@ -306,14 +305,14 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Скоро визит — через 2 часа\n<b>{time}</b> · {service} · мастер <b>{barber}</b>{address}{place}{arrival}",
         "uz": (
             "Tez orada tashrif — 2 soatdan keyin\n"
-            "<b>{time}</b> · {service} · barber <b>{barber}</b>{address}{place}{arrival}"
+            "<b>{time}</b> · {service} · usta <b>{barber}</b>{address}{place}{arrival}"
         ),
     },
     "reminder_arrival": {"ru": "\n\n<b>На месте:</b>\n{note}", "uz": "\n\n<b>Joyida:</b>\n{note}"},
     # --- Оценка визита (3.14, D40) ----------------------------------------------------------
     "rating_request": {
         "ru": "Как прошёл визит к мастеру <b>{barber}</b>?\n{service} · {when}\n\nОцените одним касанием:",
-        "uz": "<b>{barber}</b> barberiga tashrif qanday o‘tdi?\n{service} · {when}\n\nBir bosishda baholang:",
+        "uz": "<b>{barber}</b> ustaga tashrif qanday o‘tdi?\n{service} · {when}\n\nBir bosishda baholang:",
     },
     "rating_thanks": {
         "ru": "Спасибо за оценку! {stars}\n\nХотите добавить пару слов? Просто напишите их сообщением.",
@@ -350,7 +349,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "Kelganini yozuv boshlangandan keyin belgilash mumkin.",
     },
     "appointment_not_found": {"ru": "Запись не найдена.", "uz": "Yozuv topilmadi."},
-    # --- Отмена записи барбером из бота -------------------------------------------
+    # --- Отмена записи мастером из бота -------------------------------------------
     "ask_cancel_reason": {
         "ru": "Напишите причину отмены одним сообщением — её получит клиент.",
         "uz": "Bekor qilish sababini bitta xabarda yozing — uni mijoz oladi.",
@@ -374,7 +373,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "Карта: {card}\nПолучатель: {holder}\n\n"
         "Оплатите до <b>{deadline}</b>, иначе бронь снимется. После перевода нажмите «Я оплатил» "
         "и пришлите сюда скриншот чека.",
-        "uz": "<b>{barber}</b> barberiga yozilish uchun <b>{amount}</b> oldindan to‘lov kerak.\n"
+        "uz": "<b>{barber}</b> ustaga yozilish uchun <b>{amount}</b> oldindan to‘lov kerak.\n"
         "{service} · {when}\n\n"
         "Karta: {card}\nQabul qiluvchi: {holder}\n\n"
         "<b>{deadline}</b> gacha to‘lang, aks holda bron bekor bo‘ladi. O‘tkazmadan so‘ng «To‘ladim» "
@@ -387,7 +386,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "receipt_accepted": {
         "ru": "Чек получен. Мастер проверит оплату — мы сообщим результат.",
-        "uz": "Chek qabul qilindi. Barber to‘lovni tekshiradi — natijani xabar qilamiz.",
+        "uz": "Chek qabul qilindi. Usta to‘lovni tekshiradi — natijani xabar qilamiz.",
     },
     "receipt_for_barber": {
         "ru": "Клиент прислал чек предоплаты <b>{amount}</b>\n<b>{client}</b> · {service}\n{when}\n\n"
@@ -403,7 +402,7 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "notify_prepayment_confirmed": {
         "ru": "Оплата подтверждена. Вы записаны к мастеру <b>{barber}</b>\n{service}\n{when}{address}",
-        "uz": "To‘lov tasdiqlandi. Siz <b>{barber}</b> barberiga yozildingiz\n{service}\n{when}{address}",
+        "uz": "To‘lov tasdiqlandi. Siz <b>{barber}</b> ustaga yozildingiz\n{service}\n{when}{address}",
     },
     "notify_hold_expired": {
         "ru": "Время на оплату истекло, бронь снята: {service}, {when}. Можно записаться заново.",
@@ -426,8 +425,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "uz": "<b>{name} ustadan xabar</b>\n\n{text}",
     },
     "notify_shop_owner_changed": {
-        "ru": "Владелец барбершопа {owner} изменил в вашем кабинете: {area}. Подробности — в кабинете.",
-        "uz": "Barbershop egasi {owner} kabinetingizda o‘zgartirdi: {area}. Batafsil — kabinetda.",
+        "ru": "Владелец {owner} изменил в вашем кабинете: {area}. Подробности — в кабинете.",
+        "uz": "Rahbar {owner} kabinetingizda o‘zgartirdi: {area}. Batafsil — kabinetda.",
     },
     "owner_area_services": {"ru": "услуги", "uz": "xizmatlar"},
     "owner_area_schedule": {"ru": "график работы", "uz": "ish jadvali"},
@@ -461,9 +460,9 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "receipt_already_sent": {
         "ru": "Чек уже отправлен — мастер проверяет оплату.",
-        "uz": "Chek allaqachon yuborilgan — barber to‘lovni tekshirmoqda.",
+        "uz": "Chek allaqachon yuborilgan — usta to‘lovni tekshirmoqda.",
     },
-    # --- Подписка барбера (раздел 3.11) ---------------------------------------------
+    # --- Подписка мастера (раздел 3.11) ---------------------------------------------
     "sub_activated": {
         "ru": "Ваш кабинет SalonOS активен до <b>{until}</b>.\nСсылка для клиентов:\n{link}",
         "uz": "SalonOS kabinetingiz <b>{until}</b> gacha faol.\nMijozlar uchun havola:\n{link}",
@@ -484,20 +483,20 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- Админ (раздел 3.10) ---------------------------------------------------------------
     "admin_confirm_stop": {
-        "ru": "Остановить барбера <b>{name}</b> (@{slug})?\n"
+        "ru": "Остановить мастера <b>{name}</b> (@{slug})?\n"
         "Клиенты не смогут записаться, кабинет и уведомления выключатся.",
-        "uz": "<b>{name}</b> (@{slug}) barberi to‘xtatilsinmi?\nMijozlar yozila olmaydi, kabinet va xabarlar o‘chadi.",
+        "uz": "<b>{name}</b> (@{slug}) usta to‘xtatilsinmi?\nMijozlar yozila olmaydi, kabinet va xabarlar o‘chadi.",
     },
     "admin_confirm_delete": {
-        "ru": "Удалить все данные барбера <b>{name}</b> (@{slug})?\n"
+        "ru": "Удалить все данные мастера <b>{name}</b> (@{slug})?\n"
         "Клиенты, записи, деньги и фото удалятся без возможности восстановления.",
-        "uz": "<b>{name}</b> (@{slug}) barberining barcha ma’lumotlari o‘chirilsinmi?\n"
+        "uz": "<b>{name}</b> (@{slug}) ustaning barcha ma’lumotlari o‘chirilsinmi?\n"
         "Mijozlar, yozuvlar, pul va rasmlar qaytarib bo‘lmaydigan tarzda o‘chadi.",
     },
     "btn_confirm": {"ru": "Подтвердить", "uz": "Tasdiqlash"},
     "btn_cancel": {"ru": "Отмена", "uz": "Bekor qilish"},
-    "admin_stopped_done": {"ru": "Барбер остановлен.", "uz": "Barber to‘xtatildi."},
-    "admin_deleted_done": {"ru": "Данные барбера удалены.", "uz": "Barber ma’lumotlari o‘chirildi."},
+    "admin_stopped_done": {"ru": "Мастер остановлен.", "uz": "Usta to‘xtatildi."},
+    "admin_deleted_done": {"ru": "Данные мастера удалены.", "uz": "Usta ma’lumotlari o‘chirildi."},
     "admin_action_cancelled": {"ru": "Действие отменено.", "uz": "Amal bekor qilindi."},
     "admin_confirm_failed": {
         "ru": "Не получилось: подтверждение устарело или уже использовано. Повторите действие в панели.",
@@ -506,8 +505,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "summary_title": {"ru": "Сводка SalonOS на {date}", "uz": "SalonOS hisoboti, {date}"},
     "summary_ending": {"ru": "Заканчиваются в ближайшие 3 дня:", "uz": "Yaqin 3 kunda tugaydi:"},
     "summary_overdue": {
-        "ru": "Срок истёк, но барбер не остановлен:",
-        "uz": "Muddati o‘tgan, lekin barber to‘xtatilmagan:",
+        "ru": "Срок истёк, но мастер не остановлен:",
+        "uz": "Muddati o‘tgan, lekin usta to‘xtatilmagan:",
     },
     "summary_deletion": {"ru": "В очереди на удаление:", "uz": "O‘chirish navbatida:"},
     "use_buttons": {

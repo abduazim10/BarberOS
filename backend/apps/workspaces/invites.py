@@ -114,7 +114,7 @@ def redeem_invite(token: str, user: TelegramUser) -> Workspace:
         shop = Shop(
             owner=user,
             slug=generate_unique_slug(user),
-            display_name=user.full_name or user.username or "Барбершоп",
+            display_name=user.full_name or user.username or "Салон",
             max_barbers=invite.max_barbers or Shop._meta.get_field("max_barbers").default,
         )
         shop.full_clean()

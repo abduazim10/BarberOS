@@ -29,7 +29,7 @@ def owned_shop(request: Request) -> Shop:
     """Шоп, которым владеет вошедший барбер. Остальным раздела нет — 404."""
     workspace: Workspace = request.workspace  # type: ignore[attr-defined]  # кладёт IsBarber
     if workspace.shop is None or not workspace.is_shop_owner:
-        raise DomainError("not_shop_owner", "Доступно только владельцу барбершопа", http_status=404)
+        raise DomainError("not_shop_owner", "Доступно только владельцу шопа", http_status=404)
     return workspace.shop
 
 
@@ -61,7 +61,7 @@ def invite_barber(actor: TelegramUser, shop: Shop) -> CreatedInvite:
     try:
         return create_invite(actor.telegram_id, shop=shop)
     except InviteError as error:
-        raise DomainError("shop_full", f"В шопе уже {shop.max_barbers} из {shop.max_barbers} барберов") from error
+        raise DomainError("shop_full", f"В шопе уже {shop.max_barbers} из {shop.max_barbers} мастеров") from error
 
 
 @transaction.atomic
@@ -71,7 +71,7 @@ def remove_barber(actor: TelegramUser, shop: Shop, workspace_id: Any) -> Workspa
 
     workspace = Workspace.objects.select_for_update().filter(pk=workspace_id, shop=shop).first()
     if workspace is None or workspace.owner_id is None:
-        raise DomainError("barber_not_found", "Такого барбера в шопе нет", http_status=404)
+        raise DomainError("barber_not_found", "Такого мастера в шопе нет", http_status=404)
     if workspace.owner_id == shop.owner_id:
         raise DomainError("cannot_remove_owner", "Владельца шопа убрать нельзя")
     upcoming_statuses = [
@@ -83,7 +83,7 @@ def remove_barber(actor: TelegramUser, shop: Shop, workspace_id: Any) -> Workspa
         upcoming = Appointment.objects.filter(status__in=upcoming_statuses, start_at__gte=timezone.now()).count()
     if upcoming:
         # Клиенты придут к тому, кого уже нет: сначала пусть барбер перенесёт или отменит записи.
-        raise DomainError("has_upcoming", f"У барбера {upcoming} будущих записей: отмените или перенесите их")
+        raise DomainError("has_upcoming", f"У мастера {upcoming} будущих записей: отмените или перенесите их")
     former = workspace.owner_id
     workspace.owner = None
     workspace.status = WorkspaceStatus.STOPPED

@@ -103,3 +103,13 @@ def test_service_photo_category_and_files(  # type: ignore[no-untyped-def]
     with django_capture_on_commit_callbacks(execute=True):
         delete_workspace_data(space)
     assert files(tmp_path) == []
+
+
+def test_bot_words_fit_both_barbers_and_salons() -> None:
+    """Бот один на всех: мастеру маникюра нельзя писать «барбер» и «барбершоп» (D64)."""
+    from apps.bot.texts import TEXTS
+
+    for key, variants in TEXTS.items():
+        for text in variants.values():
+            words = text.replace("{barber}", "").lower()
+            assert "barber" not in words and "барбер" not in words, key
