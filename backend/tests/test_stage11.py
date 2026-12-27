@@ -390,6 +390,8 @@ def test_rating_is_public_only_from_five_reviews_and_hidden_ones_do_not_count(ba
     barber_api = login(workspace.owner.telegram_id)
     data = barber_api.get("/api/v1/barber/reviews").json()
     assert data["summary"] == {"average": "4.4", "count": 5} and len(data["items"]) == 5
+    # Кто и когда оставил отзыв, мастеру не показываем (D69).
+    assert set(data["items"][0]) == {"id", "rating", "text", "service_name", "hidden"}
 
 
 @pytest.mark.django_db
@@ -408,6 +410,7 @@ def test_admin_hides_review_and_it_leaves_the_rating(barber, login, settings) ->
     with tenant.tenant_context(workspace.id):
         assert rating_summary().count == 0
     listed = admin.get(f"/api/v1/admin/barbers/{workspace.id}/reviews").json()
+    assert {"client_name", "visit_at"} <= set(listed["items"][0])  # админу для разбора жалоб видно
     assert listed["items"][0]["hidden_at"] is not None
 
     barber_api = login(workspace.owner.telegram_id)  # type: ignore[union-attr]

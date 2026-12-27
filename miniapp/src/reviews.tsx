@@ -12,11 +12,11 @@ export interface Review {
   id: string;
   rating: number;
   text: string;
-  created_at: string;
-  client_name: string;
   service_name: string;
-  visit_at: string;
   hidden: boolean;
+  /** Кто и когда — только для админа (D69). */
+  client_name?: string;
+  visit_at?: string;
 }
 
 export interface RatingSummary {
@@ -102,12 +102,11 @@ export function ReviewList({
         <div key={review.id} className={`card review${review.hidden ? " review--hidden" : ""}`}>
           <div className="review__head">
             <Stars value={review.rating} />
-            <span className="hint">{dayTitle(dayOf(review.visit_at, tz), lang)}</span>
+            {review.visit_at && <span className="hint">{dayTitle(dayOf(review.visit_at, tz), lang)}</span>}
           </div>
           {review.text && <div className="review__text">{review.text}</div>}
           <div className="hint">
-            {review.client_name} · {review.service_name}
-            {review.hidden && ` · ${reviewText("hidden", lang)}`}
+            {[review.client_name, review.service_name, review.hidden && reviewText("hidden", lang)].filter(Boolean).join(" · ")}
           </div>
           {action?.(review)}
         </div>

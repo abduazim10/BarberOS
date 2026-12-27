@@ -216,7 +216,7 @@ class BarberActionView(AdminView):
             return Response({"status": "sent"}, status=status.HTTP_202_ACCEPTED)
         elif action == "leave-shop":
             if workspace.shop is None:
-                raise DomainError("not_in_shop", "Мастер не в шопе")
+                raise DomainError("not_in_shop", "Мастер не состоит в салоне")
             workspace = shops.remove_barber(admin, workspace.shop, workspace.id)
         else:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -308,7 +308,7 @@ class InviteListView(AdminView):
                 shop=shop,
             )
         except InviteError as error:
-            raise DomainError("shop_full", "В шопе нет свободных мест") from error
+            raise DomainError("shop_full", "В команде нет свободных мест") from error
         username = settings.TELEGRAM_BOT_USERNAME
         url = f"https://t.me/{username}?start={created.start_payload}" if username else created.start_payload
         return Response({"url": url, "expires_at": created.invite.expires_at}, status=status.HTTP_201_CREATED)

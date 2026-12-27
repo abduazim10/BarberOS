@@ -266,14 +266,14 @@ def _plan(code: str, workspace: Workspace) -> Plan:
         raise DomainError("bad_plan", "Неизвестный тариф")
     # Шопу — тарифы барбершопа, одиночному барберу — обычные (D46).
     if (code in SHOP_PLAN_CODES) != (workspace.shop_id is not None):
-        raise DomainError("bad_plan", "Этот тариф не подходит: у шопа и отдельного мастера разные тарифы")
+        raise DomainError("bad_plan", "Этот тариф не подходит: у салона и отдельного мастера разные тарифы")
     return Plan.objects.get(code=code)
 
 
 def _ensure_not_shop_member(workspace: Workspace) -> None:
     """Подписка барбера шопа меняется только через кабинет владельца (D46)."""
     if workspace.shop_id is not None and not workspace.is_shop_owner:
-        raise DomainError("managed_by_shop", "Подписка мастера шопа меняется через владельца шопа")
+        raise DomainError("managed_by_shop", "Подписка этого мастера меняется через владельца салона")
 
 
 def _sync_shop(workspace: Workspace) -> None:

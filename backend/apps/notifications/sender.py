@@ -14,6 +14,7 @@
 - сбой сети или 5xx → повтор с нарастающей паузой, после MAX_ATTEMPTS — «не доставлено».
 
 Если барбер остановлен (подписка остановлена, раздел 3.11), его сообщения не отправляются.
+Напоминание, которое опоздало из-за простоя воркера, тоже снимается (D68).
 
 Особые отправки (поле action, D39):
 - карточка записи — картинка рисуется здесь же (cards.py), сообщение закрепляется в чате
@@ -29,6 +30,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.db import transaction
 from django.utils import timezone
@@ -39,7 +41,7 @@ from apps.identity.models import TelegramUser
 from apps.workspaces.models import Workspace, WorkspaceStatus
 
 from .cards import render_booking_card
-from .models import Notification, NotificationAction, NotificationStatus
+from .models import Notification, NotificationAction, NotificationKind, NotificationStatus
 from .telegram_api import TelegramTransport, http_transport
 
 logger = logging.getLogger(__name__)
@@ -82,6 +84,10 @@ def send_due(
                 _finish(notification, NotificationStatus.CANCELLED, "workspace_stopped")
                 result.cancelled += 1
                 continue
+            if _is_outdated_reminder(notification):
+                _finish(notification, NotificationStatus.CANCELLED, "outdated")
+                result.cancelled += 1
+                continue
             if notification.action == NotificationAction.BOOKING_CARD:
                 _deliver_booking_card(notification, transport, result)
             elif notification.action == NotificationAction.UNPIN_CARD:
@@ -91,6 +97,23 @@ def send_due(
             if pause:
                 time.sleep(pause)
     return result
+
+
+def _is_outdated_reminder(notification: Notification) -> bool:
+    """Воркер простаивал, и текст напоминания уже неправда: визит начался или «завтра» — это сегодня."""
+    if notification.kind not in (NotificationKind.REMINDER_24H, NotificationKind.REMINDER_2H):
+        return False
+    if notification.appointment_id is None or notification.workspace_id is None:
+        return False
+    with tenant.tenant_context(notification.workspace_id):
+        appointment = Appointment.objects.select_related("workspace").filter(pk=notification.appointment_id).first()
+    if appointment is None:
+        return False
+    now = timezone.now()
+    if notification.kind == NotificationKind.REMINDER_2H:
+        return now >= appointment.start_at
+    tz = ZoneInfo(appointment.workspace.timezone)
+    return now.astimezone(tz).date() >= appointment.start_at.astimezone(tz).date()
 
 
 def _deliver(notification: Notification, transport: TelegramTransport, result: BatchResult) -> None:

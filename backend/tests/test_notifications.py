@@ -276,6 +276,43 @@ def test_stopped_barber_messages_are_not_sent(barber) -> None:  # type: ignore[n
     assert NotificationKind.CONFIRMED in queued(appointment, NotificationStatus.CANCELLED)
 
 
+@pytest.mark.django_db
+def test_reminders_late_after_downtime_are_dropped_but_question_to_barber_stays(barber) -> None:  # type: ignore[no-untyped-def]
+    """Воркер стоял несколько дней: «визит через 2 часа» о прошедшем визите не отправляем (D68)."""
+    workspace, service = barber()
+    appointment = book(workspace, service, card(workspace, client_user()), at(3, 11), Party.CLIENT)
+    run_sender(FakeTelegram())  # «новая запись» и «подтверждена» ушли вовремя
+    move_to_past(workspace, appointment)
+    Notification.objects.filter(status=NotificationStatus.PENDING).update(send_after=timezone.now())
+
+    run_sender(FakeTelegram())
+    assert set(queued(appointment, NotificationStatus.CANCELLED)) == {
+        NotificationKind.REMINDER_24H,
+        NotificationKind.REMINDER_2H,
+    }
+    assert NotificationKind.ATTENDANCE in queued(appointment, NotificationStatus.SENT)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("day", "hour", "sent"), [(2, 20, NotificationKind.REMINDER_24H), (3, 10, NotificationKind.REMINDER_2H)]
+)
+def test_late_reminder_is_sent_while_its_text_is_still_true(barber, day, hour, sent, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Визит ещё впереди: в день визита «Завтра ждём вас» уже снимаем, «Скоро визит» отправляем."""
+    workspace, service = barber()
+    appointment = book(workspace, service, card(workspace, client_user()), at(3, 11), Party.CLIENT)
+    run_sender(FakeTelegram())
+    Notification.objects.filter(status=NotificationStatus.PENDING).exclude(
+        kind__in=(NotificationKind.REMINDER_24H, NotificationKind.REMINDER_2H)
+    ).delete()
+    now = at(day, hour)
+    monkeypatch.setattr(sender.timezone, "now", lambda: now)
+
+    run_sender(FakeTelegram())
+    reminders = {NotificationKind.REMINDER_24H, NotificationKind.REMINDER_2H}
+    assert reminders & set(queued(appointment, NotificationStatus.SENT)) == {sent}
+
+
 @pytest.mark.django_db(transaction=True)
 def test_two_workers_never_send_the_same_message() -> None:
     messages = [_one_message(f"Сообщение {n}") for n in range(30)]

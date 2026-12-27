@@ -460,8 +460,8 @@ const TEXTS = {
   },
   payment_window: { ru: "На оплату у клиента {m} минут.", uz: "Mijozda to‘lov uchun {m} daqiqa bor." },
   tariff_1_hint: {
-    ru: "Предоплата доступна на тарифе 2 — обратитесь к администратору.",
-    uz: "Oldindan to‘lov 2-tarifda mavjud — administratorga murojaat qiling.",
+    ru: "Предоплата есть в тарифе «Мастер с предоплатой» — обратитесь к администратору.",
+    uz: "Oldindan to‘lov «Master, oldindan to‘lov bilan» tarifida bor — administratorga murojaat qiling.",
   },
   no_card_warning: {
     ru: "Укажите карту в «Профиль и место» — без неё предоплата не берётся.",

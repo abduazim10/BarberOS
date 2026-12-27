@@ -20,13 +20,13 @@ def serialize_review(review: Review, tz: ZoneInfo, *, for_admin: bool = False) -
         "id": str(review.id),
         "rating": review.rating,
         "text": review.text,
-        "created_at": review.created_at.astimezone(tz).isoformat(),
-        "client_name": review.client.name,
         "service_name": review.appointment.service_name,
-        "visit_at": review.appointment.start_at.astimezone(tz).isoformat(),
         "hidden": review.hidden_at is not None,
     }
-    if for_admin:
+    if for_admin:  # мастер не видит, кто и когда оставил отзыв (D69)
+        item["created_at"] = review.created_at.astimezone(tz).isoformat()
+        item["client_name"] = review.client.name
+        item["visit_at"] = review.appointment.start_at.astimezone(tz).isoformat()
         item["hidden_at"] = review.hidden_at.astimezone(tz).isoformat() if review.hidden_at else None
     return item
 
