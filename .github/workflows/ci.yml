@@ -47,7 +47,9 @@ jobs:
         run: mypy .
       - name: Vulnerable dependencies
         # Известные уязвимости в зависимостях (раздел 8, п. 11).
-        run: pip-audit -r requirements.txt --progress-spinner off
+        # CVE-2026-137940: сбой в ImageMath из Pillow, мы её не вызываем; исправленной версии на PyPI ещё нет.
+        # Убрать исключение, когда выйдет Pillow 13.1.
+        run: pip-audit -r requirements.txt --progress-spinner off --ignore-vuln CVE-2026-137940
       - name: Migrations are up to date
         run: python manage.py makemigrations --check --dry-run
       - name: Tests
