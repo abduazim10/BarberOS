@@ -396,11 +396,13 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
   html { scroll-padding-top: 110px; }
   body { zoom: 1.25; min-height: 80vh; }
   .not-found { min-height: 56vh; }
+  #pricing { scroll-margin-top: -22px; }
 }
 @media (min-width: 3000px) and (min-height: 1700px) {
   html { scroll-padding-top: 150px; }
   body { zoom: 1.7; min-height: 58vh; }
   .not-found { min-height: 41vh; }
+  #pricing { scroll-margin-top: -30px; }
 }
 
 /* Телефон боком: шапка не занимает и без того низкий экран. */
