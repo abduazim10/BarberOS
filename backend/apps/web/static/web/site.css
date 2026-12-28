@@ -273,6 +273,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
 
 /* --- Тарифы и вопросы ------------------------------------------------------------------------------ */
 
+#pricing { scroll-margin-top: -16px; } /* иначе под шапкой видна полоска тёмного блока «Салонам» */
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
 .plan { container-type: inline-size; padding: clamp(24px, 2.2vw, 40px); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 28px; }
 .plan h3 { font-size: 26px; line-height: 1.25; letter-spacing: -0.02em; }
@@ -396,7 +397,7 @@ h1, h2, h3 { font-family: var(--font-title); font-weight: var(--title-weight); l
   body { zoom: 1.25; min-height: 80vh; }
   .not-found { min-height: 56vh; }
 }
-@media (min-width: 3000px) {
+@media (min-width: 3000px) and (min-height: 1700px) {
   html { scroll-padding-top: 150px; }
   body { zoom: 1.7; min-height: 58vh; }
   .not-found { min-height: 41vh; }
